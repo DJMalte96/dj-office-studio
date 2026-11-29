@@ -68,7 +68,7 @@ function renderAusgaben() {
       <div class="datei-icon">${TYP_KURZ[a.beleg_typ] || "DATEI"}</div>
       <div class="was"><strong>${esc(a.lieferant || a.beleg_name)}</strong>
         <small>${esc(a.beschreibung || a.beleg_name)} · ${fmtDate(a.belegdatum)} · ${info}${zuAbo ? ` · <b>gehört zum Abo ${esc(zuAbo.lieferant)} (oben)</b>` : ""}</small></div>
-      <div class="betrag">${a.betrag != null ? euro2(a.betrag) : "– €"}</div>
+      <div class="betrag">${a.betrag != null ? euro2(a.betrag) : "– €"}${fxNeben(a)}</div>
       <button type="button" class="small${a === neu[0] ? "" : " secondary"}" data-act="pruefen">${a.betrag != null || ocrLaeuft(a) ? "Prüfen" : "Eintragen"}</button>
     </div>`;
   }).join("");
@@ -79,12 +79,13 @@ function renderAusgaben() {
   $$("#ausgaben-ansicht button").forEach(b => b.classList.toggle("an", b.dataset.ansicht === fin.ansicht));
   const ok = fin.ausgaben.filter(a => a.status === "ok" && (!kat || a.kategorie === kat)
     && (!q || [a.lieferant, a.beschreibung, a.notiz, a.kategorie_name].join(" ").toLowerCase().includes(q)));
+  const geteilt = new Set(fin.ausgaben.map(a => a.teil_von).filter(Boolean));   // seit 1.18: aufgeteilte Belege
   const zeile = (a, kind = false) => `<tr data-id="${a.id}"${kind ? ' class="kind"' : ""}>
       <td>${fmtDate(a.bezahlt_am || a.belegdatum)}${a.gesperrt ? schlossChip(a.jahr) : ""}${a.abo_id ? ` <span class="chip-abo" title="aus einem Abo${a.beleg_datei ? "" : " – Beleg fehlt"}">ABO${a.beleg_datei ? "" : " · ohne Beleg"}</span>` : ""}${a.jahr !== (a.bezahlt_am || a.belegdatum || "").slice(0, 4)
         ? ` <span class="lock" title="Nach der 10-Tage-Regel dem Jahr ${a.jahr} zugeordnet">→ ${a.jahr}</span>` : ""}</td><td>${esc(a.lieferant)}</td>
-      <td>${esc(a.beschreibung)}${a.privatanteil ? ` <small class="muted">(${a.privatanteil} % privat)</small>` : ""}</td>
+      <td>${esc(a.beschreibung)}${a.privatanteil ? ` <small class="muted">(${a.privatanteil} % privat)</small>` : ""}${a.teil_von || geteilt.has(a.id) ? ` <span class="chip-abo" title="Teil eines aufgeteilten Belegs">TEIL</span>` : ""}</td>
       <td><span class="chip k-${a.kategorie}">${esc(a.kategorie_name)}</span></td>
-      <td class="num">${euro2(a.betrag)}</td>
+      <td class="num">${euro2(a.betrag)}${fxNeben(a, true)}</td>
       <td>${a.beleg_datei ? `<a href="#" class="beleg-link" data-act="beleg" title="Beleg öffnen">📎</a>`
         : `<span class="muted" title="${esc(a.notiz || "ohne Beleg")}">—</span>`}</td>
       <td class="btns"><button type="button" class="small secondary" data-act="bearbeiten" title="${a.gesperrt ? "Ansehen" : "Bearbeiten"}">${a.gesperrt ? "Ansehen" : "✎"}</button></td>
@@ -335,6 +336,14 @@ async function oeffneBeleg(id) {
   f.elements.betrag.value = w.betrag != null ? Number(w.betrag).toFixed(2).replace(".", ",") : "";
   f.elements.ust_satz.value = w.ust_satz ? String(Math.round(w.ust_satz)) : "";
   f.elements.rechnung_id.value = w.rechnung_id || "";
+  // seit 1.18: Fremdwährung
+  f.elements.waehrung.value = w.waehrung || "";
+  f.elements.betrag_original.value = w.betrag_original != null ? Number(w.betrag_original).toFixed(2).replace(".", ",") : "";
+  f.elements.kurs.value = w.kurs ?? "";
+  f.elements.kurs_datum.value = w.kurs_datum || "";
+  fin.fxEuro = w.waehrung && w.betrag != null ? f.elements.betrag.value : null;
+  fxZeigen();
+  teileZuruecksetzen(a);
   const ohneBeleg = !a || !a.beleg_datei;
   f.elements.notiz.required = ohneBeleg;
   lesemodus($("#tab-beleg"), a && a.gesperrt ? Number(a.jahr) : null);      // abgeschlossenes Jahr: nur ansehen
@@ -408,10 +417,15 @@ $("#beleg-form").addEventListener("submit", async e => {
   e.preventDefault();
   const f = e.target;
   const d = Object.fromEntries(["lieferant", "belegdatum", "bezahlt_am", "beschreibung", "kategorie", "notiz", "privatanteil",
-    "betrag", "ust_satz", "rechnung_id"].map(k => [k, f.elements[k].value]));
+    "betrag", "ust_satz", "rechnung_id", "waehrung", "betrag_original", "kurs", "kurs_datum"].map(k => [k, f.elements[k].value]));
   const a = fin.aktuell;
   if (a?.status === "neu" && a.doppelt_verdacht && !confirm(`${doppeltText(a.doppelt_verdacht)}\n\nTrotzdem übernehmen?`)) return;
   try {
+    if (a && fin.teile) {   // seit 1.18: auf mehrere Kategorien aufgeteilt
+      const r = await api(`ausgaben/${a.id}/aufteilen`, { method: "POST", body: { werte: d, teile: teileLesen() } });
+      toast(`${d.lieferant}: in ${r.teile.length} Teile aufgeteilt und übernommen`);
+      return naechsterOderListe();
+    }
     if (!a) {
       await api("ausgaben", { method: "POST", body: d });
       toast(`Ausgabe ${d.lieferant} gespeichert`);
@@ -707,7 +721,8 @@ async function ladeUebersicht() {
   $("#finanzen-kacheln").innerHTML = `
     <div class="card"><div class="kachel-titel">Einnahmen</div><div class="stat-gross">${euro2(d.einnahmen)}<small>${d.anzahl_rechnungen} bezahlte Rechnung${d.anzahl_rechnungen === 1 ? "" : "en"}</small></div></div>
     <div class="card"><div class="kachel-titel">Ausgaben</div><div class="stat-gross">${euro2(d.ausgaben)}<small>${fahrtAfa ? "inkl. " + fahrtAfa : "&nbsp;"}</small></div></div>
-    <div class="card kachel-gewinn"><div class="kachel-titel">Gewinn</div><div class="stat-gross">${euro2(d.gewinn)}<small>${stand}</small></div></div>`;
+    <div class="card kachel-gewinn"><div class="kachel-titel">Gewinn</div><div class="stat-gross">${euro2(d.gewinn)}<small>${stand}</small></div>
+      ${ruecklageText(d.gewinn) ? `<div class="ruecklage" title="Grobe Richtgröße für Einkommensteuer – einstellbar unter ⚙ Einstellungen → Finanzen &amp; Fahrten">${ruecklageText(d.gewinn)}</div>` : ""}</div>`;
   zeichneGrenzen(d.grenzen);
   $("#finanzen-hinweise").innerHTML = d.pruefliste.filter(p => p.stufe === "warn" && p.aktion !== "grenzen").map(p =>
     `<li class="gelb">${esc(p.text)}${p.aktion ? ` – <a href="#" data-pruef="${p.aktion}">${p.aktion === "bezahlt_am" ? "nachtragen" : "ansehen"}</a>` : ""}</li>`).join("");
@@ -1146,7 +1161,7 @@ async function ladePapierkorb() {
       <div class="was"><strong>${esc(a.lieferant || a.beleg_name || "Ausgabe")}</strong>
         <small>${esc(a.beschreibung || a.beleg_name || a.notiz || "")}${a.belegdatum ? ` · ${fmtDate(a.belegdatum)}` : ""}</small>
         <small>${war} · ${wann}</small></div>
-      <div class="betrag">${a.betrag != null ? euro2(a.betrag) : "– €"}</div>
+      <div class="betrag">${a.betrag != null ? euro2(a.betrag) : "– €"}${fxNeben(a)}</div>
       <div class="papierkorb-knoepfe">
         ${a.beleg_datei ? `<button type="button" class="small secondary" data-act="vorschau">Vorschau</button>` : ""}
         <button type="button" class="small" data-act="holen">Wiederherstellen</button>
@@ -1786,3 +1801,153 @@ $("#abos-dialog").addEventListener("click", async e => {
       ladeAusgaben();
   }
 });
+
+// ---------- Fremdwährung (seit 1.18): Betrag in Dollar, Pfund, Franken → Euro zum EZB-Kurs ----------
+
+/** Originalbetrag neben dem Euro-Betrag in Listen: „ · 49,00 USD“ oder (umbruch) in einer eigenen Zeile. */
+function fxNeben(a, umbruch = false) {
+  if (!a.waehrung || a.betrag_original == null) return "";
+  const b = Number(a.betrag_original).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `${umbruch ? "<br>" : ""}<small class="hint">${umbruch ? "" : " · "}${b} ${esc(a.waehrung)}</small>`;
+}
+
+function fxZeigen(text) {
+  const f = $("#beleg-form").elements, w = f.waehrung.value;
+  $(".fx-original").classList.toggle("hidden", !w);
+  $("#fx-info").classList.toggle("fehler", false);
+  if (!w) { $("#fx-info").textContent = ""; return; }
+  if (text !== undefined) { $("#fx-info").innerHTML = text; return; }
+  const k = Number(f.kurs.value);
+  $("#fx-info").innerHTML = k && f.kurs_datum.value
+    ? `Umgerechnet mit dem EZB-Kurs vom ${esc(fmtDate(f.kurs_datum.value))}: 1 € = ${esc(String(k).replace(".", ","))} ${esc(w)}. `
+      + "Steht auf dem Kontoauszug ein anderer Euro-Betrag (z. B. mit Auslandsgebühr), trag ihn oben bei „Betrag brutto“ ein."
+    : "Betrag auf dem Beleg eintragen – der Euro-Betrag wird zum Kurs vom Zahltag ausgerechnet.";
+}
+
+let fxUhr = null;
+function fxUmrechnen() {
+  clearTimeout(fxUhr);
+  fxUhr = setTimeout(async () => {
+    const f = $("#beleg-form").elements, w = f.waehrung.value;
+    const original = String(f.betrag_original.value).replace(",", ".");
+    if (!w || !Number(original)) { fxZeigen(); return; }   // leer, 0 oder keine Zahl
+    const tag = f.bezahlt_am.value || f.belegdatum.value;
+    fxZeigen("Kurs wird abgerufen …");
+    try {
+      const u = await api(`waehrung/umrechnen?${new URLSearchParams({ betrag: original, waehrung: w, datum: tag })}`);
+      const euro = Number(u.euro).toFixed(2).replace(".", ",");
+      // nur überschreiben, solange dort noch der zuletzt gerechnete Wert (oder nichts) steht – nie den Betrag vom Kontoauszug
+      if (!f.betrag.value || f.betrag.value === fin.fxEuro) f.betrag.value = euro;
+      fin.fxEuro = euro;
+      f.kurs.value = u.kurs;
+      f.kurs_datum.value = u.kurs_datum;
+      fxZeigen();
+    } catch (e) {
+      fxZeigen(`${esc(e.message)} – bitte den abgebuchten Euro-Betrag oben eintragen.`);
+      $("#fx-info").classList.add("fehler");
+    }
+  }, 350);
+}
+$("#beleg-form").addEventListener("input", e => { if (e.target.name === "betrag_original") fxUmrechnen(); });
+$("#beleg-form").addEventListener("change", e => {
+  if (e.target.name === "waehrung") {
+    if (!e.target.value) { e.target.form.elements.betrag_original.value = ""; e.target.form.elements.kurs.value = ""; fxZeigen(); return; }
+    fxUmrechnen();
+  }
+  if (["bezahlt_am", "belegdatum"].includes(e.target.name) && e.target.form.elements.waehrung.value) fxUmrechnen();
+});
+
+// ---------- Beleg aufteilen (seit 1.18): ein Beleg, mehrere Kategorien ----------
+
+const zahlAus = s => Number(String(s || "").replace(/\./g, "").replace(",", ".")) || 0;
+const zahlIn = x => (Math.round(x * 100) / 100).toFixed(2).replace(".", ",");
+
+function teileZuruecksetzen(a) {
+  fin.teile = false;
+  $("#teile").classList.add("hidden");
+  $$("#beleg-form .einzeln").forEach(e => e.classList.remove("hidden"));
+  $("#beleg-form").elements.kategorie.required = true;
+  const teil = a?.teil_von;
+  $("#teile-an").classList.toggle("hidden", !a || !!teil || !!a.gesperrt);
+  $("#teil-info").classList.toggle("hidden", !teil);
+  $("#teil-info").textContent = teil ? "Teil eines aufgeteilten Belegs – die anderen Teile stehen als eigene Ausgaben in der Liste." : "";
+}
+
+function teilZeile(t = {}) {
+  const opts = $("#beleg-form").elements.kategorie.innerHTML;
+  const z = document.createElement("div");
+  z.className = "teil-zeile";
+  z.innerHTML = `<input data-t="beschreibung" maxlength="120" placeholder="z. B. Kabel" aria-label="Beschreibung">
+    <select data-t="kategorie" aria-label="Kategorie">${opts}</select>
+    <input data-t="betrag" inputmode="decimal" aria-label="Betrag">
+    <input data-t="privatanteil" type="number" min="0" max="100" step="1" aria-label="Privatanteil">
+    <button type="button" class="icon" data-teil-weg title="Teil entfernen" aria-label="Teil entfernen">✕</button>`;
+  $("[data-t=beschreibung]", z).value = t.beschreibung || "";
+  $("[data-t=kategorie]", z).value = t.kategorie || "sonstiges";
+  $("[data-t=betrag]", z).value = t.betrag != null ? zahlIn(t.betrag) : "";
+  $("[data-t=privatanteil]", z).value = t.privatanteil ?? 0;
+  $("#teile-zeilen").append(z);
+  return z;
+}
+
+function teileLesen() {
+  return $$("#teile-zeilen .teil-zeile").map(z => ({
+    beschreibung: $("[data-t=beschreibung]", z).value, kategorie: $("[data-t=kategorie]", z).value,
+    betrag: $("[data-t=betrag]", z).value, privatanteil: $("[data-t=privatanteil]", z).value || 0 }));
+}
+
+function teileStand() {
+  const gesamt = zahlAus($("#beleg-form").elements.betrag.value);
+  const summe = teileLesen().reduce((s, t) => s + zahlAus(t.betrag), 0), rest = Math.round((gesamt - summe) * 100) / 100;
+  const box = $("#teile-stand");
+  box.className = "teile-stand " + (Math.abs(rest) < 0.005 ? "ok" : "offen");
+  box.textContent = Math.abs(rest) < 0.005 ? `✓ ergibt ${euro2(gesamt)}`
+    : rest > 0 ? `noch ${euro2(rest)} zu verteilen` : `${euro2(-rest)} zu viel`;
+  $$("#teile-zeilen [data-teil-weg]").forEach(b => { b.disabled = $$("#teile-zeilen .teil-zeile").length <= 2; });
+}
+
+$("#teile-an").addEventListener("click", () => {
+  const f = $("#beleg-form").elements;
+  fin.teile = true;
+  $("#teile-zeilen").innerHTML = "";
+  const gesamt = zahlAus(f.betrag.value);
+  teilZeile({ beschreibung: f.beschreibung.value, kategorie: f.kategorie.value, betrag: gesamt, privatanteil: f.privatanteil.value });
+  $("[data-t=beschreibung]", teilZeile({ kategorie: "sonstiges", betrag: 0 })).focus();
+  $$("#beleg-form .einzeln").forEach(e => e.classList.add("hidden"));
+  f.kategorie.required = false;
+  $("#teile").classList.remove("hidden");
+  $("#teile-an").classList.add("hidden");
+  teileStand();
+});
+$("#teile-aus").addEventListener("click", () => {
+  const erster = teileLesen()[0], f = $("#beleg-form").elements;
+  if (erster) { f.kategorie.value = erster.kategorie; f.beschreibung.value = erster.beschreibung; }
+  teileZuruecksetzen(fin.aktuell);
+});
+$("#teil-neu").addEventListener("click", () => {
+  const gesamt = zahlAus($("#beleg-form").elements.betrag.value), summe = teileLesen().reduce((s, t) => s + zahlAus(t.betrag), 0);
+  $("[data-t=beschreibung]", teilZeile({ kategorie: "sonstiges", betrag: Math.max(0, gesamt - summe) })).focus();
+  teileStand();
+});
+$("#teile").addEventListener("click", e => {
+  const weg = e.target.closest("[data-teil-weg]");
+  if (weg && !weg.disabled) { weg.closest(".teil-zeile").remove(); teileStand(); }
+});
+$("#teile").addEventListener("input", e => {
+  // Betrag in einem späteren Teil geändert → den ersten Teil so anpassen, dass es aufgeht (solange er nicht negativ wird)
+  const z = e.target.closest(".teil-zeile"), zeilen = $$("#teile-zeilen .teil-zeile");
+  if (e.target.dataset.t === "betrag" && z !== zeilen[0]) {
+    const gesamt = zahlAus($("#beleg-form").elements.betrag.value);
+    const andere = zeilen.slice(1).reduce((s, x) => s + zahlAus($("[data-t=betrag]", x).value), 0);
+    if (gesamt - andere >= 0) $("[data-t=betrag]", zeilen[0]).value = zahlIn(gesamt - andere);
+  }
+  teileStand();
+});
+$("#beleg-form").elements.betrag.addEventListener("input", () => { if (fin.teile) teileStand(); });
+
+/* Seit 1.18: Rücklage fürs Finanzamt – ein einstellbarer Anteil vom Gewinn (grobe Richtgröße für die Einkommensteuer). */
+function ruecklageText(gewinn) {
+  const p = Number(state.absender?.ruecklage_prozent ?? 25);
+  if (!p || !(gewinn > 0)) return "";
+  return `Fürs Finanzamt zurücklegen: <b>~${euroGanz(Math.round(gewinn * p / 100 / 10) * 10)}</b> (${p} % vom Gewinn)`;
+}

@@ -34,6 +34,8 @@ def lauf(pg, URL, ok, ENGINE, B, DATEIEN):
     schritt("QR-Dialog", "api('rechnungen/1').then(oeffneQr)", warte=1000); pg.keyboard.press("Escape")
     schritt("Beleg-Dialog", "showTab('ausgaben'); api('ausgaben').then(l => oeffneBeleg(l.find(a => a.status === 'neu')?.id ?? l[0].id))", warte=1800)
     pg.keyboard.press("Escape")
+    schritt("Beleg in Fremdwährung (seit 1.18)", "showTab('ausgaben'); api('ausgaben').then(l => oeffneBeleg(l.find(a => a.lieferant === 'FX-Probe').id))", warte=1500)
+    pg.keyboard.press("Escape")
     schritt("Abos-Dialog", "showTab('start'); showTab('ausgaben')", warte=900)
     pg.click("#abos-oeffnen"); pg.wait_for_timeout(900); pg.locator("[data-abos=bearbeiten]").first.click(); pg.wait_for_timeout(600)
     pg.keyboard.press("Escape")

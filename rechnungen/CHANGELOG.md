@@ -2,6 +2,20 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.18.0 – 2026-11-29
+
+### Neu
+- **Belege in Dollar, Pfund und Franken**: Die App erkennt US-Dollar, Britische Pfund und Schweizer Franken in PDFs, Kauf-Mails und E-Rechnungen, rechnet zum Referenzkurs der Europäischen Zentralbank vom Zahltag in Euro um (am Wochenende der Kurs davor) und trägt den Betrag ins Feld ein. Der Betrag vom Kontoauszug lässt sich jederzeit eintragen und wird nicht überschrieben. An die EZB gehen nur Währung und Datum; Kurse werden zwischengespeichert. Hinweis auf § 13b UStG bei Firmen außerhalb der EU; Originalbetrag, Währung und Kurs in Liste und Export.
+- **Beleg aufteilen**: Eine Rechnung auf mehrere Kategorien verteilen (z. B. Mischpult als Anschaffung, Kabel als Technik, Kopfhörer privat). Jeder Teil wird eine eigene Ausgabe mit demselben Beleg; gespeichert wird nur, wenn die Teile den Belegbetrag ergeben.
+- **Rücklage fürs Finanzamt**: Unter dem Gewinn (Finanzen und Startseite) steht, wie viel man ungefähr zurücklegen sollte – Anteil vom Gewinn einstellbar unter ⚙ Einstellungen → Finanzen & Fahrten (Standard 25 %, 0 = aus).
+
+### Geändert
+- Das Einstellungs-Thema „Fahrten“ heißt jetzt „Finanzen & Fahrten“.
+
+### Intern
+- Neue Tabelle `wechselkurse`, neue Spalten bei den Ausgaben (Währung, Originalbetrag, Kurs, Kursdatum, Teil von).
+- Browser-Tests um 1.18 erweitert (nachgestellte EZB im Testserver); XSS-Test deckt die neuen Felder ab, auch aus einer präparierten Sicherung.
+
 ## 1.17.0 – 2026-11-29
 
 ### Neu

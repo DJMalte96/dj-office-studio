@@ -453,6 +453,12 @@
             </div>
           </div>
         </div>
+        <div class="card" id="ruecklage-karte" data-thema="fahrten">
+          <h2>Rücklage fürs Finanzamt <span class="h2-sub">unter Finanzen und auf der Startseite</span></h2>
+          <label>Vom Gewinn zurücklegen <span class="opt">(%, 0 = nicht anzeigen)</span>
+            <input name="ruecklage_prozent" type="number" min="0" max="60" step="1"></label>
+          <p class="hint">Die App zeigt, wie viel du vom bisherigen Gewinn ungefähr für die Einkommensteuer beiseitelegen solltest. Das ist nur eine grobe Richtgröße – wie viel es wirklich ist, hängt von deinen übrigen Einkünften ab; im Zweifel den Steuerberater fragen. Häufig genommen werden 20–30 %.</p>
+        </div>
         <div class="card" id="fahrten-karte" data-thema="fahrten">
           <h2>Finanzen &amp; Fahrten <span class="h2-sub">für die Fahrten zu Veranstaltungen (Finanzen → Fahrten)</span></h2>
           <div class="grid2">
@@ -730,11 +736,29 @@
               <label>Umsatzsteuer auf dem Beleg<select name="ust_satz"><option value="">keine / unbekannt</option><option value="19">19 %</option><option value="7">7 %</option></select></label>
             </div>
             <p class="erkannt" id="erkannt-betrag"></p>
-            <label>Kategorie<select name="kategorie" required></select></label>
-            <p class="erkannt" id="erkannt-kategorie"></p>
-            <label>Beschreibung<input name="beschreibung" placeholder="z. B. 2 × XLR-Kabel 10 m"></label>
+            <div class="row fx-zeile">
+              <label>Währung auf dem Beleg<select name="waehrung"><option value="">Euro</option><option value="USD">US-Dollar (USD)</option>
+                <option value="GBP">Britisches Pfund (GBP)</option><option value="CHF">Schweizer Franken (CHF)</option></select></label>
+              <label class="fx-original">Betrag auf dem Beleg<input name="betrag_original" inputmode="decimal" placeholder="z. B. 12,99"></label>
+            </div>
+            <input type="hidden" name="kurs"><input type="hidden" name="kurs_datum">
+            <p class="erkannt fx-info" id="fx-info" role="status"></p>
+            <div class="einzeln">
+              <label>Kategorie<select name="kategorie" required></select></label>
+              <p class="erkannt" id="erkannt-kategorie"></p>
+              <label>Beschreibung<input name="beschreibung" placeholder="z. B. 2 × XLR-Kabel 10 m"></label>
+            </div>
+            <button type="button" class="link teile-an" id="teile-an">⤷ Auf mehrere Kategorien aufteilen</button>
+            <p class="hint teil-info hidden" id="teil-info"></p>
+            <div class="teile hidden" id="teile">
+              <div class="teile-kopf"><span>Beschreibung</span><span>Kategorie</span><span>Betrag (€)</span><span>Privat %</span><span></span></div>
+              <div id="teile-zeilen"></div>
+              <div class="row teile-fuss"><button type="button" class="small secondary" id="teil-neu">＋ Teil</button>
+                <span class="teile-stand" id="teile-stand" role="status"></span>
+                <button type="button" class="link" id="teile-aus">Doch nicht aufteilen</button></div>
+            </div>
             <div class="row">
-              <label>Privatanteil <span class="opt">(%)</span><input name="privatanteil" type="number" min="0" max="100" step="1" value="0"></label>
+              <label class="einzeln">Privatanteil <span class="opt">(%)</span><input name="privatanteil" type="number" min="0" max="100" step="1" value="0"></label>
               <label>Zu einer Rechnung gehörig <span class="opt">(optional)</span><select name="rechnung_id"><option value="">– keine –</option></select></label>
             </div>
             <label id="beleg-notiz-label">Notiz <span class="opt" id="notiz-hinweis">(optional)</span><input name="notiz"></label>

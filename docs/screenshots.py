@@ -24,10 +24,14 @@ import abschluss  # noqa: E402
 import db  # noqa: E402
 import finanzen  # noqa: E402
 import main  # noqa: E402
+import waehrung  # noqa: E402
 
 abschluss.abschliessbar_ab = lambda j: date(int(j) + 1, 1, 1)   # Vorjahr auch in den ersten Januartagen abschließbar (nur für die Bilder)
 
 finanzen.HINTERGRUND = False   # keine Streckenberechnung im Hintergrund (kein Internet nötig)
+# EZB nachstellen (fester Kurs, kein Internet): Montag bis Freitag 1 € = 1,0957 US-Dollar
+waehrung._abrufen = lambda w, von, bis: {(von + timedelta(days=i)).isoformat(): 1.0957 for i in range((bis - von).days + 1)
+                                         if (von + timedelta(days=i)).weekday() < 5}
 # Belege-Ordner /share/belege (Standard in Home Assistant) nachstellen – leer, damit die Bilder den Normalfall zeigen
 _ordner_liste = finanzen._ordner_liste
 finanzen._ordner_liste = lambda muster: ["/share/belege"] if muster == "/share/belege" else _ordner_liste(muster)
@@ -281,6 +285,57 @@ with sync_playwright() as p:
     page.once("dialog", lambda d: d.accept())     # danach wieder wegräumen, die übrigen Bilder bleiben ohne sie
     page.locator("#beleg-verwerfen").click()
     page.wait_for_timeout(6000)     # bis die Meldung unten verschwunden ist
+
+    # seit 1.18: Beleg in US-Dollar und ein Beleg, der auf mehrere Kategorien aufgeteilt wird
+    from email.message import EmailMessage
+
+    def kaufmail(von, betreff, text):
+        m = EmailMessage()
+        m["From"], m["Subject"], m["Message-ID"] = von, betreff, f"<{betreff.replace(' ', '')}@example.com>"
+        m["Date"] = (heute - timedelta(days=3)).strftime("%a, %d %b %Y 10:00:00 +0000")
+        m.set_content(text)
+        return m.as_bytes()
+    for name, mail in (("plugin.eml", kaufmail("Plugin Shop <billing@example.com>", "Your receipt 4711",
+                                               "Thanks for your order!\nReverb Pro (license)\nSubtotal $49.00\nTax $0.00\nOrder total: $49.00\n")),
+                       ("musikhaus.eml", kaufmail("Musikhaus Probe <shop@example.de>", "Ihre Bestellung 2026-118",
+                                                  "1 x Mischpult MX-12   949,00 €\n4 x XLR-Kabel 10 m   99,96 €\n1 x Kopfhörer   51,04 €\n"
+                                                  "Gesamtbetrag 1.100,00 €\nenthaltene MwSt. 19 %   175,63 €\n"))):
+        page.set_input_files("#beleg-dateien", files=[{"name": name, "mimeType": "message/rfc822", "buffer": mail}])
+        page.wait_for_timeout(1500)
+    page.locator("#ausgaben-neu .neu-beleg", has_text="Plugin Shop").locator("[data-act=pruefen]").click()
+    page.wait_for_timeout(1500)
+    page.mouse.move(5, 890)
+    page.screenshot(path=str(ZIEL / "beleg-dollar.png"))
+    page.locator("#beleg-schliessen").click()
+    page.wait_for_timeout(800)
+    page.locator("#ausgaben-neu .neu-beleg", has_text="Musikhaus Probe").locator("[data-act=pruefen]").click()
+    page.wait_for_timeout(1500)
+    page.click("#teile-an")
+    zeilen = page.locator("#teile-zeilen .teil-zeile")
+    zeilen.nth(0).locator("[data-t=beschreibung]").fill("Mischpult MX-12")
+    zeilen.nth(0).locator("[data-t=kategorie]").select_option("anschaffung")
+    zeilen.nth(1).locator("[data-t=beschreibung]").fill("XLR-Kabel")
+    zeilen.nth(1).locator("[data-t=kategorie]").select_option("technik")
+    zeilen.nth(1).locator("[data-t=betrag]").fill("99,96")
+    page.click("#teil-neu")
+    zeilen.nth(0).locator("[data-t=betrag]").fill("949,00")
+    zeilen.nth(2).locator("[data-t=betrag]").fill("51,04")
+    zeilen.nth(2).locator("[data-t=beschreibung]").fill("Kopfhörer für zu Hause")
+    zeilen.nth(2).locator("[data-t=privatanteil]").fill("100")
+    zeilen.nth(2).locator("[data-t=privatanteil]").dispatch_event("input")
+    page.evaluate("document.activeElement && document.activeElement.blur()")
+    page.wait_for_timeout(400)
+    page.mouse.move(5, 890)
+    page.screenshot(path=str(ZIEL / "beleg-aufteilen.png"))
+    page.locator("#beleg-schliessen").click()
+    page.wait_for_timeout(800)
+    for lieferant in ("Plugin Shop", "Musikhaus Probe"):   # wieder wegräumen, die übrigen Bilder bleiben ohne sie
+        page.locator("#ausgaben-neu .neu-beleg", has_text=lieferant).locator("[data-act=pruefen]").click()
+        page.wait_for_timeout(1200)
+        page.once("dialog", lambda d: d.accept())
+        page.locator("#beleg-verwerfen").click()
+        page.wait_for_timeout(1500)
+    page.wait_for_timeout(5000)     # bis die Meldung unten verschwunden ist
     oeffne(page, "Finanzen", "fahrten")
     page.screenshot(path=str(ZIEL / "fahrten.png"), full_page=True)
     oeffne(page, "Finanzen", "euer")

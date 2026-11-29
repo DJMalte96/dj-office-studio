@@ -32,6 +32,13 @@ CREATE TABLE IF NOT EXISTS postfach_abgeholt (
     ordner TEXT,
     abgeholt TEXT DEFAULT CURRENT_TIMESTAMP
 );
+-- seit 1.18: Wechselkurse der EZB (Zwischenspeicher für Ausgaben in Fremdwährung)
+CREATE TABLE IF NOT EXISTS wechselkurse (
+    waehrung TEXT NOT NULL,
+    datum TEXT NOT NULL,
+    kurs REAL NOT NULL,
+    PRIMARY KEY (waehrung, datum)
+);
 -- seit 1.17: Teilzahlungen zu Rechnungen (jede zählt in der EÜR im Jahr ihres Eingangs)
 CREATE TABLE IF NOT EXISTS teilzahlungen (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -487,6 +494,11 @@ def init():
         for tabelle in ("rechnungen", "mahnungen"):
             if "absender_json" not in {r["name"] for r in con.execute(f"PRAGMA table_info({tabelle})")}:
                 con.execute(f"ALTER TABLE {tabelle} ADD COLUMN absender_json TEXT")
+        # seit 1.18: Ausgaben in Fremdwährung – Originalbetrag, Währung, verwendeter Kurs
+        for spalte, typ in (("waehrung", "TEXT"), ("betrag_original", "REAL"), ("kurs", "REAL"), ("kurs_datum", "TEXT"),
+                            ("teil_von", "INTEGER")):   # teil_von: aufgeteilter Beleg (seit 1.18)
+            if spalte not in {r["name"] for r in con.execute("PRAGMA table_info(ausgaben)")}:
+                con.execute(f"ALTER TABLE ausgaben ADD COLUMN {spalte} {typ}")
         # seit 1.17: Sprache des Belegs (de/en), Verzugszinsen in Mahnungen, Papierkorb für Angebote und Verträge
         for tabelle, spalte, typ in (("rechnungen", "sprache", "TEXT DEFAULT 'de'"), ("angebote", "sprache", "TEXT DEFAULT 'de'"),
                                      ("mahnungen", "zinsen", "REAL DEFAULT 0"), ("mahnungen", "pauschale", "REAL DEFAULT 0"),

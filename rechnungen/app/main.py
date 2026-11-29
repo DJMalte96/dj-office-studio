@@ -172,6 +172,7 @@ FELDER = {
     "update_pruefen": (bool, True),   # nur Desktop-Version: beim Start nach neuer Version suchen
     "mahnfrist_tage": (int, 7),       # Frist in Zahlungserinnerung/Mahnung (Tage ab Datum)
     "basiszins": (float, 1.27),       # seit 1.17: zuletzt verwendeter Basiszinssatz (Verzugszinsen in der Mahnung)
+    "ruecklage_prozent": (int, 25),   # seit 1.18: so viel vom Gewinn fürs Finanzamt zurücklegen (0 = nicht anzeigen)
     # seit 1.17: Anfahrt als Position im Angebot bzw. in der Rechnung (Kilometer × Satz, Freikilometer)
     "anfahrt_satz": (float, 0.50), "anfahrt_frei_km": (int, 0), "anfahrt_hin_rueck": (bool, True),
     "sicherung_erinnerung_tage": (int, 30),
@@ -338,7 +339,9 @@ def settings_put():
             except (TypeError, ValueError):
                 fehler.append(f"„{k}“ muss eine Zahl sein")
                 continue
-            null_erlaubt = k in ("sicherung_erinnerung_tage", "paperless_tag", "nachfassen_tage", "anfahrt_frei_km")
+            null_erlaubt = k in ("sicherung_erinnerung_tage", "paperless_tag", "nachfassen_tage", "anfahrt_frei_km", "ruecklage_prozent")
+            if k == "ruecklage_prozent" and werte[k] > 60:
+                fehler.append("Rücklage: höchstens 60 %")
             if werte[k] < (0 if null_erlaubt else 1):
                 fehler.append(f"„{k}“ muss mindestens {0 if null_erlaubt else 1} sein")
         elif k.startswith("mail_text_"):
@@ -501,6 +504,7 @@ def get_absender():
                       "fahrt_standard": bool(a.get("fahrt_standard")), "kartendienst": bool(a.get("kartendienst")),
                       "fahrzeug": a.get("fahrzeug"), "km_satz": a.get("km_satz"),
                       "basiszins": a.get("basiszins"),   # seit 1.17
+                      "ruecklage_prozent": a.get("ruecklage_prozent"),   # seit 1.18
                       "anfahrt_satz": a.get("anfahrt_satz"), "anfahrt_frei_km": a.get("anfahrt_frei_km"),
                       "anfahrt_hin_rueck": bool(a.get("anfahrt_hin_rueck")),
                       "version": APP_VERSION,

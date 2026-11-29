@@ -20,6 +20,8 @@ def app_modul(tmp_path, monkeypatch):
     monkeypatch.setattr(db, "DB_PATH", str(tmp_path / "rechnungen.db"))
     monkeypatch.setattr(main, "OPTIONS_PATH", str(tmp_path / "options.json"))
     monkeypatch.setattr(main, "DESKTOP", False)
+    import waehrung
+    monkeypatch.setattr(waehrung, "NETZ", False)   # seit 1.18: Wechselkurse nie aus dem Internet (Tests setzen eigene)
     main._update_cache.update(zeit=0, ergebnis=None)
     db.init()
     db.save_settings({"_uebernommen": True, "name": "Max Beispiel", "strasse": "Musterweg 1",

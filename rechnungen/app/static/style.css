@@ -1303,3 +1303,24 @@ table.offen-liste th, table.offen-liste td { padding-left: 6px; padding-right: 6
 table.list td.btns.offen-aktionen { white-space: normal; }
 table.offen-liste td.offen-aktionen { min-width: 0; }
 table.offen-liste td:first-child .rlink { word-break: break-word; }
+/* seit 1.18: Fremdwährung im Beleg */
+.fx-zeile { margin-top: 2px; }
+.fx-info.fehler { color: var(--danger); }
+/* seit 1.18: Beleg aufteilen, Rücklage */
+.teile-an { background: none; border: 0; box-shadow: none; padding: 0; min-height: 0; color: var(--ink); font-weight: 600; font-size: 13.5px; cursor: pointer; text-decoration: underline; margin: 2px 0 10px; }
+.teile { margin: 6px 0 12px; padding: 12px; border: 1px dashed var(--border); border-radius: 12px; }
+.teile-kopf, .teil-zeile { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.5fr) 84px 62px 26px; gap: 6px; align-items: center; }
+.teile-kopf { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+.teil-zeile { margin: 6px 0; }
+.teil-zeile input, .teil-zeile select { margin: 0; height: 40px; min-height: 0; width: 100%; box-sizing: border-box; padding-left: 9px; font-size: 14px; }
+.teil-zeile [data-t=privatanteil] { padding-right: 4px; }
+.teil-zeile select { padding-right: 24px; background-position: right 7px center; }
+.teil-zeile .icon { min-height: 0; }
+.teile-fuss { align-items: center; gap: 12px; margin-top: 8px; }
+.teile-fuss .link { background: none; border: 0; box-shadow: none; padding: 0; min-height: 0; color: var(--muted); text-decoration: underline; cursor: pointer; margin-left: auto; }
+.teile-stand { font-size: 13.5px; font-weight: 600; }
+.teile-stand.offen { color: var(--gelb); }
+.teile-stand.ok { color: var(--ink); }
+.ruecklage { margin-top: 10px; font-size: 13.5px; color: var(--muted); }
+.ruecklage b { color: var(--text); }
+@media (max-width: 700px) { .teile-kopf { display: none; } .teil-zeile { grid-template-columns: 1fr 1fr; } }

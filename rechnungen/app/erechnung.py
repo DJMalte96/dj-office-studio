@@ -471,7 +471,7 @@ def hinweise(r):
                  "Als „Bezahlt am“ bitte den Tag der Erstattung eintragen.")
     if r["waehrung"] != "EUR":
         betrag = f" ({geld(r['brutto'], r['waehrung'])})" if r["brutto"] is not None else ""
-        h.append(f"Fremdwährung{betrag} – bitte den tatsächlich abgebuchten Euro-Betrag eintragen")
+        h.append(f"Fremdwährung{betrag} – umgerechnet mit dem EZB-Kurs; steht auf dem Kontoauszug ein anderer Euro-Betrag, bitte den eintragen")
     elif r["brutto"] is None:
         h.append("Die E-Rechnung nennt keinen Gesamtbetrag – bitte eintragen")
     if not r["datum"]:

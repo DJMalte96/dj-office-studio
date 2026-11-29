@@ -1,6 +1,6 @@
 """Testserver mit erfundenen Daten für die Browser-Tests (tests/browser). Nur Beispieldaten – keine echten Personen.
 
-Aufruf: python tests/browser/server.py <szenario>   (leer | basis | 111 | 114 | 116 | 117 | xss)
+Aufruf: python tests/browser/server.py <szenario>   (leer | basis | 111 | 114 | 116 | 117 | 118 | xss)
 Druckt „BEREIT <url>“, sobald der Server läuft; beendet sich, wenn der Test-Prozess ihn beendet.
 """
 import io
@@ -236,6 +236,38 @@ def szenario_117():
     main.app.wsgi_app = mit_ha_liste
 
 
+def szenario_118():
+    """Seit 1.18: Belege in Dollar und Pfund zum Prüfen – Kurse von einer nachgestellten EZB (fest, ohne Internet)."""
+    import waehrung
+    from email.message import EmailMessage
+
+    def abrufen(kuerzel, von, bis):
+        kurs = {"USD": 1.0957, "GBP": 0.8350, "CHF": 0.9157}[kuerzel]
+        tage = [von + timedelta(days=i) for i in range((bis - von).days + 1)]
+        return {t.isoformat(): kurs for t in tage if t.weekday() < 5}
+    waehrung._abrufen = abrufen
+
+    def mail(von, betreff, text, tage):
+        m = EmailMessage()
+        m["From"], m["Subject"], m["Message-ID"] = von, betreff, f"<{betreff.replace(' ', '')}@example.com>"
+        m["Date"] = (h - timedelta(days=tage)).strftime("%a, %d %b %Y 10:00:00 +0000")
+        m.set_content(text)
+        return m.as_bytes()
+    dateien = [
+        ("plugin.eml", mail("Plugin Shop <billing@example.com>", "Your receipt #4711",
+                            "Thanks for your order!\nReverb Pro (license)\nSubtotal $49.00\nTax $0.00\nOrder total: $49.00\n", 3)),
+        ("musikpool.eml", mail("DJ Pool <no-reply@example.com>", "Monthly subscription",
+                               "Your subscription has been renewed.\nPlan: Pro monthly\nAmount charged: USD 29.99\n", 6)),
+        ("kabel.eml", mail("Cable Shop UK <orders@example.co.uk>", "Order confirmation",
+                           "XLR cable 10m x2\nTotal: £24.50\n", 9)),
+        ("musikhaus.eml", mail("Musikhaus Probe <shop@example.de>", "Ihre Bestellung 2026-118",
+                               "1 x Mischpult MX-12   949,00 €\n4 x XLR-Kabel 10 m   99,96 €\n1 x Kopfhörer   51,04 €\n"
+                               "Gesamtbetrag 1.100,00 €\nenthaltene MwSt. 19 %   175,63 €\n", 2)),
+    ]
+    r = c.post("/api/ausgaben/belege", data={"dateien": [(io.BytesIO(d), n) for n, d in dateien]}, content_type="multipart/form-data")
+    assert r.status_code == 200 and len(r.get_json()["neu"]) == 4, r.get_json()
+
+
 def szenario_xss():
     """Jedes Textfeld enthält Schadcode; löst er im Browser aus, ruft er __x('<feld>') auf."""
     def X(feld):
@@ -274,6 +306,11 @@ def szenario_xss():
     for i, f in enumerate(("aus_lieferant", "aus_beschreibung")):
         ok(c.post("/api/ausgaben", json={"belegdatum": d(-5 - i), "lieferant": X("aus_lieferant"), "betrag": 12.5, "kategorie": "technik",
                                          "beschreibung": X("aus_beschreibung"), "notiz": X("aus_notiz")}), "aus")
+    # seit 1.18: Fremdwährungsfelder wie aus einer manipulierten Sicherung (am Formular vorbei direkt in die Datenbank)
+    for name, w, k in (("FX-Probe", "USD", X("aus_kurs_datum")), ("FX-Probe2", X("aus_waehrung"), "2026-01-02")):
+        fx = c.post("/api/ausgaben", json={"belegdatum": d(-4), "lieferant": name, "betrag": 5, "kategorie": "musik", "notiz": "Probe"}).get_json()["id"]
+        with db.connect() as con:
+            con.execute("UPDATE ausgaben SET waehrung = ?, betrag_original = 5, kurs = 1.1, kurs_datum = ? WHERE id = ?", (w, k, fx))
     # Beleg mit Schad-Dateiname (wird „neu – bitte prüfen“)
     ok(c.post("/api/ausgaben/belege", data={"dateien": [(io.BytesIO(b"Rechnung\nSumme 12,00 EUR\n"), X("beleg_dateiname") + ".txt")]},
               content_type="multipart/form-data"), "beleg")
@@ -314,6 +351,8 @@ if __name__ == "__main__":
         basis(); szenario_116()
     elif szenario == "117":
         basis(); szenario_117()
+    elif szenario == "118":
+        basis(); szenario_118()
     elif szenario == "xss":
         szenario_xss()
     from waitress import create_server

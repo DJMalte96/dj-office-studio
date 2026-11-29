@@ -2579,7 +2579,8 @@ async function renderStart() {
       <div><b>${imJahr.length ? euroGanz(imJahr.reduce((s, r) => s + r.gesamt, 0) / imJahr.length) : "–"}</b><small>im Schnitt je Rechnung</small></div>
       <div><b>${monate[bester]?.einnahmen ? MONATE[bester] : "–"}</b><small>stärkster Monat${monate[bester]?.einnahmen ? ` · ${euroGanz(monate[bester].einnahmen)}` : ""}</small></div>
       <div><b>${kunden}</b><small>Kund${kunden === 1 ? "e" : "en"}</small></div>
-      <div><b>${euroGanz(eu?.gewinn)}</b><small>${(eu?.gewinn || 0) < 0 ? "Verlust" : "Gewinn"} bisher</small></div></div></section>
+      <div><b>${euroGanz(eu?.gewinn)}</b><small>${(eu?.gewinn || 0) < 0 ? "Verlust" : "Gewinn"} bisher${typeof ruecklageText === "function" && ruecklageText(eu?.gewinn)
+        ? ` · zurücklegen ~${euroGanz(Math.round(eu.gewinn * Number(state.absender.ruecklage_prozent) / 100 / 10) * 10)}` : ""}</small></div></div></section>
     <section class="start-status">
       <button type="button" class="start-plakette${sich.faellig ? " rot" : ""}" data-start="sichern">⇩ Sicherung ${sich.tage === null ? "noch nie" : tageText(sich.tage)} – jetzt sichern</button>
       ${anteil !== null ? `<button type="button" class="start-plakette${anteil >= 80 ? " gelb" : ""}" data-start="finanzen">Kleinunternehmer-Grenze ${Math.round(anteil)} % <span class="mini"><i style="width:${anteil}%"></i></span></button>` : ""}

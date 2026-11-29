@@ -59,6 +59,8 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 
 - [Überblick](#finanzen)
 - [Ausgaben & Belege](#ausgaben)
+- [Belege in Dollar, Pfund, Franken](#belege-in-dollar-pfund-und-franken)
+- [Beleg aufteilen](#beleg-aufteilen)
 - [Belege aus dem Postfach](#belege-aus-dem-postfach)
 - [Abos](#abos-wiederkehrende-ausgaben)
 - [Fahrten](#fahrten)
@@ -134,9 +136,11 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - **Finanzen**
   - **Belege aus dem Postfach**: Rechnungsmails nach eigenen Regeln (Ordner wie im Mailprogramm, optional Absender und Betreff) automatisch abholen und als Ausgabe übernehmen; danach als gelesen markiert, nichts kommt doppelt.
   - **Ausgaben mit Belegen**: PDF-Rechnungen, Fotos (JPG, PNG, HEIC) und Kauf-Mails (.eml, .msg – z. B. von Beatport, iTunes/Apple, Amazon, Qobuz, Bandcamp) per Drag & Drop hochladen – auch ganze Mail-Ordner (Postfach-Export .mbox) oder Finder-Ordner mit Hunderten Mails auf einmal. Die App liest Lieferant, Datum, Betrag und Umsatzsteuer aus – bei **Fotos und Scans mit Texterkennung, vollständig lokal** – und schlägt eine Kategorie vor; man prüft nur noch und übernimmt. Ein **Belege-Ordner** wird automatisch eingelesen (Home Assistant: `/share/belege`) – praktisch mit Scanner-Apps, Cloud-Ordnern oder Mail-Regeln. Wer **Paperless-ngx** nutzt, lässt die App einfach den Ordner lesen, in dem Paperless die Ausgaben ablegt. Die Originale bleiben unverändert gespeichert, doppelte Belege werden erkannt, Gelöschtes landet im **Papierkorb** und lässt sich wiederherstellen. Ausgaben ohne Beleg (z. B. Parkautomat) gehen mit Notiz. Privatanteil in Prozent (z. B. Handyvertrag).
+  - **Belege in Dollar, Pfund und Franken**: Die App erkennt die Währung, rechnet zum Kurs der Europäischen Zentralbank vom Zahltag in Euro um und trägt den Betrag ins Feld ein – den Betrag vom Kontoauszug kann man jederzeit eintragen. Originalbetrag, Währung und Kurs stehen im Export.
+  - **Beleg aufteilen**: Eine Rechnung mit Mischpult, Kabeln und etwas Privatem auf mehrere Kategorien verteilen – jeder Teil wird eine eigene Ausgabe mit demselben Beleg, eine Anschaffung kommt ins Anlagenverzeichnis.
   - **Fahrten**: Zu jeder Rechnung wird automatisch die Hin- und Rückfahrt zum Veranstaltungsort erfasst – auf Wunsch mit Kilometern von OpenStreetMap, sonst von Hand. Pro Rechnung abwählbar, eigene Fahrten (z. B. zum Musikladen) lassen sich ergänzen. Mit Privatfahrzeug zählt die Kilometerpauschale (Standard 0,30 €/km).
   - **Anschaffungen & Abschreibung**: Geräte über 800 € netto werden über die Nutzungsdauer abgeschrieben (linear, monatsgenau; Computer im Kaufjahr voll). Anlagenverzeichnis mit Restwerten, Übernahme von Geräten aus Vorjahren und Verkauf/Ausscheiden.
-  - **Übersicht** mit Einnahmen, Ausgaben und Gewinn des Jahres, Diagramm je Monat (auch als Tabelle) und Ausgaben nach Kategorie.
+  - **Übersicht** mit Einnahmen, Ausgaben und Gewinn des Jahres samt **Rücklage fürs Finanzamt** (einstellbarer Anteil vom Gewinn), Diagramm je Monat (auch als Tabelle) und Ausgaben nach Kategorie.
   - **Kleinunternehmer-Grenzen**: Die Übersicht zeigt, wie viel Umsatz im Jahr schon zusammengekommen ist – gemessen an den 25.000 € (entscheidet, ob man im nächsten Jahr noch Kleinunternehmer ist) und den 100.000 € (darüber sofort umsatzsteuerpflichtig), dazu den Vorjahresumsatz. Wird es knapp – auch mit offenen Rechnungen –, warnen Übersicht, Startseite und Prüfliste.
   - **E-Rechnungen empfangen**: XRechnung und ZUGFeRD/Factur-X aus XML, PDF oder Mail lesen – mit Lesefassung, Original und Warnungen (eigene Rechnung, Gutschrift, Fremdwährung, doppelt).
   - **EÜR & Export**: Einnahmen-Überschuss-Rechnung nach Zahlungseingang und -ausgang mit Vorschlag für die Zeilen der Anlage EÜR, Prüfliste vor dem Export (ungeprüfte Belege, fehlende Bezahlt-Daten, fehlende Kilometer …) und ein ZIP für den Steuerberater mit allen Tabellen, Rechnungen und Belegen. Sonstige Einnahmen ohne Rechnung (z. B. Verkauf eines alten Geräts) lassen sich ergänzen.
@@ -346,7 +350,7 @@ Die Jahresmenüs reichen vom ältesten Eintrag bis heute.
 
 #### Übersicht
 
-Einnahmen, Ausgaben und Gewinn des gewählten Jahres – so gerechnet wie in der EÜR: Einnahmen zählen am Tag des Zahlungseingangs, Ausgaben am Tag der Bezahlung. Für Kleinunternehmer folgt die Karte **Kleinunternehmer-Grenzen** (Umsatz nach Zahlungseingang gegenüber 25.000 € und 100.000 €, Vorjahresumsatz, offene Rechnungen, grobe Hochrechnung) mit Warnungen, wenn es eng wird. Darunter Hinweise auf offene Punkte, das Diagramm je Monat (Maus darüber zeigt die Werte, **Als Tabelle** zeigt alle Zahlen) und die Ausgaben nach Kategorie. Die Abschreibung steht als Jahresbetrag im Dezember.
+Einnahmen, Ausgaben und Gewinn des gewählten Jahres – so gerechnet wie in der EÜR: Einnahmen zählen am Tag des Zahlungseingangs, Ausgaben am Tag der Bezahlung. Für Kleinunternehmer folgt die Karte **Kleinunternehmer-Grenzen** (Umsatz nach Zahlungseingang gegenüber 25.000 € und 100.000 €, Vorjahresumsatz, offene Rechnungen, grobe Hochrechnung) mit Warnungen, wenn es eng wird. Unter dem Gewinn steht, wie viel man ungefähr **fürs Finanzamt zurücklegen** sollte – standardmäßig 25 % vom Gewinn, einstellbar unter ⚙ Einstellungen → Finanzen & Fahrten (0 % blendet die Zeile aus; auch auf der Startseite unter „Dein Jahr“). Das ist nur eine grobe Richtgröße für die Einkommensteuer, keine Berechnung. Darunter Hinweise auf offene Punkte, das Diagramm je Monat (Maus darüber zeigt die Werte, **Als Tabelle** zeigt alle Zahlen) und die Ausgaben nach Kategorie. Die Abschreibung steht als Jahresbetrag im Dezember.
 
 ![Screenshot: Finanzen – Übersicht](docs/bilder/finanzen.png)
 
@@ -363,6 +367,25 @@ Belege in das Feld ziehen – PDFs, Fotos oder Kauf-Mails als .eml/.msg. **Apple
 ![Screenshot: Ausgaben](docs/bilder/ausgaben.png)
 
 ![Screenshot: Beleg prüfen](docs/bilder/beleg-pruefen.png)
+
+#### Belege in Dollar, Pfund und Franken
+
+Steht auf einem Beleg ein Betrag in **US-Dollar** ($, USD), **Britischen Pfund** (£, GBP) oder **Schweizer Franken** (CHF) und kein Euro, erkennt die App die Währung – bei PDFs, Kauf-Mails und E-Rechnungen. Unter dem Betrag steht dann die Zeile **Währung** mit dem Betrag auf dem Beleg; daraus rechnet die App den Euro-Betrag zum **Referenzkurs der Europäischen Zentralbank** vom Zahltag aus (am Wochenende oder Feiertag der letzte Kurs davor) und trägt ihn bei **Betrag brutto** ein. Ändert man Betrag, Währung oder Datum, rechnet sie neu.
+
+- In der EÜR zählt, was tatsächlich abgebucht wurde. Steht auf dem Kontoauszug ein anderer Euro-Betrag (z. B. mit Auslandsgebühr), trägt man ihn bei **Betrag brutto** ein – die App überschreibt ihn danach nicht mehr.
+- Für den Kurs schickt die App nur Währung und Datum an die EZB (data-api.ecb.europa.eu), sonst nichts; abgerufene Kurse merkt sie sich. Ohne Internet bleibt das Feld leer und man trägt den Euro-Betrag selbst ein.
+- Ausländische Steuer ist keine deutsche Umsatzsteuer – der Steuersatz bleibt leer. Bei Firmen außerhalb der EU (z. B. Software, Musikpool) weist die App auf § 13b UStG hin.
+- In der Liste steht der Originalbetrag klein unter dem Euro-Betrag; der Export für den Steuerberater enthält Originalbetrag, Währung und Kurs.
+
+![Screenshot: Beleg in US-Dollar](docs/bilder/beleg-dollar.png)
+
+#### Beleg aufteilen
+
+Gehören auf einer Rechnung Dinge in verschiedene Kategorien – etwa ein Mischpult (Anschaffung), Kabel (Technik) und ein Kopfhörer für zu Hause –, klickt man beim Prüfen auf **⤷ Auf mehrere Kategorien aufteilen**. Jeder Teil bekommt Beschreibung, Kategorie, Betrag und Privatanteil; **＋ Teil** fügt einen weiteren mit dem noch offenen Rest hinzu. Ändert man den Betrag eines späteren Teils, passt die App den ersten an; darunter steht „✓ ergibt …“ oder „noch … zu verteilen“. Speichern geht erst, wenn die Teile genau den Belegbetrag ergeben.
+
+Danach steht jeder Teil als eigene Ausgabe in der Liste (markiert mit **TEIL**), alle mit demselben Beleg. Eine Anschaffung über 800 € kommt ins Anlagenverzeichnis, ein privater Teil zählt nicht in der EÜR. Bei Belegen in Fremdwährung wird der Originalbetrag anteilig verteilt. Löscht man einen Teil, bleibt der Beleg für die anderen erhalten. In einem abgeschlossenen Jahr lässt sich nichts mehr aufteilen.
+
+![Screenshot: Beleg aufteilen](docs/bilder/beleg-aufteilen.png)
 
 #### Belege aus dem Postfach
 
@@ -382,7 +405,7 @@ XRechnung (XML, UBL und CII) und ZUGFeRD/Factur-X (PDF mit eingebetteter XML) ko
 
 - Die Werte stammen aus den Rechnungsdaten. Bei XML und Mails zeigt die App eine Lesefassung, bei PDFs schaltet **Rechnungsdaten anzeigen** um.
 - Maßgeblich und aufzubewahren ist die XML bzw. das PDF im Original – die App speichert sie unverändert, der Export legt sie unter `Belege/` ab.
-- Gutschriften werden negativ vorgeschlagen. Bei Fremdwährung trägt man den abgebuchten Euro-Betrag ein. Bei mehreren Steuersätzen bleibt der Satz leer.
+- Gutschriften werden negativ vorgeschlagen. Bei Dollar, Pfund und Franken rechnet die App zum EZB-Kurs um ([Belege in Dollar, Pfund und Franken](#belege-in-dollar-pfund-und-franken)); andere Währungen trägt man in Euro ein. Bei mehreren Steuersätzen bleibt der Satz leer.
 - Die App prüft nicht amtlich, ob eine E-Rechnung gültig ist, und schreibt selbst keine E-Rechnungen. XML-Dateien über 20 MB liest sie nicht.
 
 ![Screenshot: E-Rechnung prüfen](docs/bilder/e-rechnung.png)
@@ -463,7 +486,7 @@ Die App ersetzt keinen Steuerberater und übermittelt nichts an ELSTER. Das Pake
 
 ## Einstellungen
 
-Alle Einstellungen werden **in der App** gemacht: oben rechts auf **⚙** klicken. Links stehen die Themen – **Absender & Bank, Rechnungen & Angebote, E-Mail, Belege & Ablage, Fahrten, Datensicherung, Benachrichtigungen, Über die App** –, rechts die Einstellungen dazu; **Einstellungen speichern** bleibt unten immer sichtbar. Fehlen Angaben für Rechnungen, zeigt ein roter Punkt am Thema, wo. Auf dem Handy stehen die Themen als Leiste oben.
+Alle Einstellungen werden **in der App** gemacht: oben rechts auf **⚙** klicken. Links stehen die Themen – **Absender & Bank, Rechnungen & Angebote, E-Mail, Belege & Ablage, Finanzen & Fahrten, Datensicherung, Benachrichtigungen, Über die App** –, rechts die Einstellungen dazu; **Einstellungen speichern** bleibt unten immer sichtbar. Fehlen Angaben für Rechnungen, zeigt ein roter Punkt am Thema, wo. Auf dem Handy stehen die Themen als Leiste oben.
 
 ![Screenshot: Einstellungen](docs/bilder/einstellungen.png)
 
@@ -474,7 +497,7 @@ Alle Einstellungen werden **in der App** gemacht: oben rechts auf **⚙** klicke
 | Steuer | Steuernummer, Kleinunternehmer (§ 19 UStG) – Hinweis auf die Steuerbefreiung (ab Belegdatum 18.11.2026: „Steuerbefreiung nach § 19 UStG (Kleinunternehmerregelung)“, ältere Belege behalten ihre ursprüngliche Formulierung); ohne Kleinunternehmerregelung: Umsatzsteuersatz (19 % / 7 %) und optional USt-IdNr. |
 | Nummern & Fristen | Rechnungen ab Nr., Angebote ab Nr. (danach wird automatisch hochgezählt), Gültigkeit neuer Angebote in Tagen; **Nummernformat** je Rechnungen und Angebote: Präfix (z. B. „RE-“), Jahr davor („RE-2026-038“) und auf Wunsch jedes Jahr wieder ab 1 – ohne Neubeginn wird einfach weitergezählt, schon geschriebene Nummern bleiben |
 | Ablage & Paperless | Ordner für PDF-Kopien (Standard `/share/rechnungen`), **Belege-Ordner** (Standard `/share/belege`, wird automatisch eingelesen) mit „Eingelesene Dateien verschieben“, „Paperless-ngx ist installiert“, Paperless-Eingangsordner; **Belege aus Paperless** |
-| Fahrten | Fahrzeug (Privatfahrzeug mit Kilometerpauschale / Betriebsfahrzeug), Kilometersatz, Startadresse (Standard: eigene Adresse), Kartendienst OpenStreetMap ein/aus, „Fahrt erfassen“ bei neuen Rechnungen |
+| Finanzen & Fahrten | Fahrzeug (Privatfahrzeug mit Kilometerpauschale / Betriebsfahrzeug), Kilometersatz, Startadresse (Standard: eigene Adresse), Kartendienst OpenStreetMap ein/aus, „Fahrt erfassen“ bei neuen Rechnungen; **Rücklage fürs Finanzamt** in % vom Gewinn (Standard 25 %, 0 = aus) |
 | E-Mail-Versand | eigene E-Mail-Adresse, Anbieter-Vorlage, Postausgangsserver (SMTP), Port, Verschlüsselung, Benutzername, Passwort, „Antworten an“, Kopie an mich, Textvorlagen für Rechnung / Angebot / Mahnung |
 
 Unten auf der Seite steht außerdem die installierte Version mit Link zum Changelog.
@@ -701,6 +724,7 @@ rechnungen/
     erechnung.py         Lesen von E-Rechnungen (XRechnung, ZUGFeRD/Factur-X) samt Lesefassung
     paperless.py         Abholen von Ausgaben-Belegen aus Paperless-ngx (REST-Schnittstelle, nur lesend)
     strecken.py          Entfernungen über OpenStreetMap (Nominatim, OSRM) mit Zwischenspeicher
+    waehrung.py          Fremdwährung: Dollar/Pfund/Franken erkennen, EZB-Kurs abrufen und zwischenspeichern
     static/              Oberfläche (HTML, CSS, JavaScript; vertraege.js = Dokumente, kundenakte.js = Kundenakte und Vertrag → Rechnung,
                          rundgang.js = Rundgang und Schnellsuche, sicherung.js = Sicherungs-Passwort, handy.js = Menüleiste unten,
                          einstellungen.js = Einstellungen nach Themen, Postfach, Handbuch)

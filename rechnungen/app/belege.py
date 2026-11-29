@@ -18,6 +18,7 @@ import dateilesen
 import erechnung
 import grenzen
 import pdflesen
+import waehrung
 
 # ---------- Mail ----------
 
@@ -479,7 +480,8 @@ def auswerten(name, daten):
                 v["hinweise"].append("Werte aus der angehängten PDF-Rechnung")
         if not text.strip():
             klartext = grenzen.text_begrenzen(mail["text"])
-            text = klartext if klartext.strip() and BETRAG.search(klartext) else html_zu_text(mail["html"])
+            text = klartext if klartext.strip() and (BETRAG.search(klartext) or waehrung.erkennen(klartext)) \
+                else html_zu_text(mail["html"])
         zeilen = zeilen_aus(text)
         if shop and shop[0] == "Amazon":
             v["hinweise"].append("Amazon-Bestellbestätigung – die Rechnung gibt es im Amazon-Konto unter Bestellungen. "
@@ -491,13 +493,19 @@ def auswerten(name, daten):
             if n:
                 v["beschreibung"] = f"{n} Titel" + (f" ({_format(zeilen)})" if _format(zeilen) else "")
 
+    if not v["belegdatum"]:
+        v["belegdatum"] = datum_vorschlag(zeilen)
+    fremd = waehrung.erkennen("\n".join(zeilen))
+    if fremd:   # seit 1.18: Betrag in der Fremdwährung suchen – umgerechnet wird beim Speichern (finanzen.beleg_aufnehmen)
+        betrag, fundstelle = gesamt_vorschlag(waehrung.als_euro_zeilen(zeilen, fremd))
+        v["waehrung"], v["betrag_original"] = fremd, betrag
+        v["fundstellen"]["betrag"] = fundstelle.replace(" EUR ", f" {fremd} ") if fundstelle else None
+        if betrag is None:
+            v["hinweise"].append(f"Beleg in {waehrung.NAMEN[fremd]} – Betrag nicht gefunden, bitte eintragen")
+        return v
     betrag, fundstelle = gesamt_vorschlag(zeilen)
     v["betrag"], v["fundstellen"]["betrag"] = betrag, fundstelle
     v["ust_satz"], v["ust_betrag"] = steuer_vorschlag(zeilen, betrag)
-    if not v["belegdatum"]:
-        v["belegdatum"] = datum_vorschlag(zeilen)
-    if re.search(r"\$|USD|£|GBP|CHF", " ".join(zeilen)) and not re.search(r"€|EUR", " ".join(zeilen)):
-        v["hinweise"].append("Fremdwährung – bitte den tatsächlich abgebuchten Euro-Betrag eintragen")
     if betrag is None:
         v["hinweise"].append("Gesamtbetrag nicht gefunden – bitte eintragen")
     return v
@@ -520,6 +528,9 @@ def _aus_erechnung(v, rechnungen, shop=None):
     v["belegdatum"] = r["datum"] or v["belegdatum"]
     v["beschreibung"] = erechnung.beschreibung(r) or v["beschreibung"]
     v["betrag"] = erechnung.ausgabe_betrag(r)
+    if r["waehrung"] != "EUR" and r["waehrung"] in waehrung.WAEHRUNGEN and r["brutto"] is not None:   # seit 1.18
+        v["waehrung"], v["betrag_original"] = r["waehrung"], -abs(r["brutto"]) if r.get("gutschrift") else r["brutto"]
+        v["fundstellen"]["betrag"] = f"{r['format']}, Gesamt brutto {waehrung.geld(r['brutto'], r['waehrung'])}"
     if v["betrag"] is not None:
         v["fundstellen"]["betrag"] = f"{r['format']}, Gesamt brutto {erechnung.geld(r['brutto'])}"
         v["ust_satz"] = erechnung.ust_satz(r)

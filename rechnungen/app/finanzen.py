@@ -5,6 +5,7 @@ die Datenbank speichert Pfad, Prüfsumme und die bestätigten Werte. Neu hochgel
 Status „neu“, bis sie in der App geprüft und übernommen wurden. Die Tabellen stehen in db.SCHEMA.
 """
 import json
+import math
 import os
 import re
 import sqlite3
@@ -18,6 +19,7 @@ import db
 import erechnung
 import pdflesen
 import texterkennung
+import waehrung
 
 bp = Blueprint("finanzen", __name__)
 
@@ -39,7 +41,7 @@ KATEGORIEN = {
 }
 
 FELDER = ("belegdatum", "bezahlt_am", "lieferant", "beschreibung", "kategorie", "betrag", "ust_satz", "privatanteil",
-          "notiz", "rechnung_id")
+          "notiz", "rechnung_id", "waehrung", "betrag_original", "kurs", "kurs_datum")   # Fremdwährung seit 1.18
 
 
 PAPIERKORB = "papierkorb"       # Status: zählt nirgends mit, ist aber wiederherstellbar
@@ -190,6 +192,7 @@ def beleg_aufnehmen(name, daten, paperless=None, automatisch=False, in_papierkor
         v["beschreibung"] = v["beschreibung"] or paperless.get("titel")
         v["hinweise"].append(f"Aus Paperless (Dokument {pl_id})")
     _lieferant_vorschlagen(v, paperless)
+    fx = _fremdwaehrung(v)
     kategorie = _kategorie_fuer(v["lieferant"]) or v["kategorie"] or "sonstiges"
     if kategorie == "anschaffung" and (v["betrag"] or 0) < 0:
         kategorie = "sonstiges"     # gelernt vom Kauf, aber eine Gutschrift ist keine Anschaffung
@@ -200,10 +203,12 @@ def beleg_aufnehmen(name, daten, paperless=None, automatisch=False, in_papierkor
     with db.connect() as con:
         aid = con.execute(
             "INSERT INTO ausgaben (status, belegdatum, bezahlt_am, lieferant, beschreibung, kategorie, betrag, ust_satz,"
-            " beleg_name, beleg_typ, beleg_pruefsumme, mail_message_id, erkannt_json, paperless_id, ocr)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " beleg_name, beleg_typ, beleg_pruefsumme, mail_message_id, erkannt_json, paperless_id, ocr,"
+            " waehrung, betrag_original, kurs, kurs_datum)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (PAPIERKORB if in_papierkorb else "neu", belegdatum, belegdatum, v["lieferant"] or "", v["beschreibung"] or "", kategorie, v["betrag"], v["ust_satz"],
-             name, v["typ"], pruef, v["message_id"], json.dumps(v), pl_id, ocr)).lastrowid
+             name, v["typ"], pruef, v["message_id"], json.dumps(v), pl_id, ocr,
+             fx.get("waehrung"), fx.get("betrag_original"), fx.get("kurs"), fx.get("kurs_datum"))).lastrowid
         rel = os.path.join("belege", belegdatum[:4], f"{aid}_{_dateiname(name)}")
         ziel = os.path.join(db.DATA_DIR, rel)
         os.makedirs(os.path.dirname(ziel), exist_ok=True)
@@ -213,6 +218,134 @@ def beleg_aufnehmen(name, daten, paperless=None, automatisch=False, in_papierkor
     if ocr:
         _ocr_wecker.set()
     return holen(aid), None
+
+
+HINWEIS_13B = ("Rechnung einer Firma außerhalb der EU ohne deutsche Umsatzsteuer: Für Leistungen aus dem Ausland (z. B. Software, "
+               "Musikpool) kann auch für Kleinunternehmer Umsatzsteuer nach § 13b UStG anfallen – im Zweifel den Steuerberater fragen.")
+
+
+def _fremdwaehrung(v):
+    """Seit 1.18: Beleg in Dollar, Pfund oder Franken → Euro-Betrag zum EZB-Kurs vom Belegdatum in das Betragsfeld.
+    Steht auf dem Kontoauszug ein anderer Betrag, trägt man den ein. Rückgabe: Spalten für die Ausgabe."""
+    w, original = v.get("waehrung"), v.get("betrag_original")
+    if not w:
+        return {}
+    tag = v.get("belegdatum") or date.today().isoformat()
+    fx = {"waehrung": w, "betrag_original": original}
+    v["ust_satz"] = v["ust_betrag"] = None   # ausländische Steuer ist keine deutsche Umsatzsteuer
+    v["hinweise"] = [h for h in v["hinweise"] if not h.startswith("Fremdwährung")]
+    if original is None:
+        return fx
+    try:
+        u = waehrung.umrechnen(original, w, tag)
+    except waehrung.KursFehler as e:
+        v["betrag"] = None
+        v["hinweise"].append(f"Beleg über {waehrung.geld(original, w)} – {e}. Bitte den abgebuchten Euro-Betrag eintragen.")
+        return fx
+    v["betrag"] = u["euro"]
+    fx |= {"kurs": u["kurs"], "kurs_datum": u["kurs_datum"]}
+    v["fundstellen"]["betrag"] = (f"{v['fundstellen'].get('betrag') or waehrung.geld(original, w)} → {_euro(u['euro'])} "
+                                  f"(EZB-Kurs vom {date.fromisoformat(u['kurs_datum']):%d.%m.%Y}: 1 € = {str(u['kurs']).replace('.', ',')} {w})")
+    v["hinweise"].append(f"Beleg in {waehrung.NAMEN[w]}: umgerechnet mit dem Kurs der Europäischen Zentralbank. "
+                         "Steht auf dem Kontoauszug ein anderer Euro-Betrag (z. B. mit Auslandsgebühr), bitte den eintragen.")
+    v["hinweise"].append(HINWEIS_13B)          # alle angebotenen Währungen sind außerhalb der EU
+    return fx
+
+
+MAX_TEILE = 30
+
+
+@bp.post("/api/ausgaben/<int:aid>/aufteilen")
+def ausgabe_aufteilen(aid):
+    """Seit 1.18: Einen Beleg auf mehrere Kategorien verteilen – {"werte": Formularwerte, "teile": [{beschreibung, kategorie,
+    betrag, privatanteil}, …]}. Der erste Teil bleibt diese Ausgabe, jeder weitere wird eine eigene Ausgabe mit derselben
+    Belegdatei (teil_von = diese ID). So rechnen EÜR, Anlagen, Export und Papierkorb unverändert. Die Teile müssen
+    zusammen den Betrag des Belegs ergeben."""
+    alt = holen(aid) or abort(404)
+    if alt["status"] == PAPIERKORB:
+        return _fehler(LIEGT_IM_PAPIERKORB, 409)
+    if alt.get("teil_von"):
+        return _fehler("Dieser Teil gehört schon zu einem aufgeteilten Beleg – bitte den ersten Teil aufteilen.")
+    d = _daten()
+    roh_werte, roh_teile = d.get("werte") or {}, d.get("teile") or []
+    if not isinstance(roh_werte, dict) or not isinstance(roh_teile, list) or not all(isinstance(t, dict) for t in roh_teile):
+        return _fehler("Ungültige Angaben")
+    if len(roh_teile) > MAX_TEILE:
+        return _fehler(f"Höchstens {MAX_TEILE} Teile")
+    w, fehler = _pruefen(roh_werte)
+    teile = []
+    for t in roh_teile:
+        tw, tf = _pruefen({k: t.get(k) for k in ("beschreibung", "kategorie", "betrag", "privatanteil")})
+        fehler += tf
+        tw.setdefault("privatanteil", 0)
+        if tw.get("betrag") in (None, 0):
+            fehler.append("Jeder Teil braucht einen Betrag")
+        if not tw.get("kategorie"):
+            fehler.append("Jeder Teil braucht eine Kategorie")
+        teile.append(tw)
+    if len(teile) < 2:
+        fehler.append("Zum Aufteilen mindestens zwei Teile angeben")
+    gesamt = w.get("betrag", alt["betrag"])
+    if not fehler and (gesamt is None or abs(sum(t["betrag"] for t in teile) - gesamt) > 0.005):
+        fehler.append(f"Die Teile ergeben {_euro(sum(t['betrag'] for t in teile))}, der Beleg hat {_euro(gesamt or 0)}")
+    if not fehler:
+        for t in teile:
+            fehler += _gutschrift_pruefen(t)
+    basis = {**alt, **w}
+    fehlt = _pflicht(basis)
+    if fehlt:
+        fehler.append(f"Bitte ergänzen: {', '.join(fehlt)}")
+    if fehler:
+        return _fehler("; ".join(dict.fromkeys(fehler)))
+    if basis.get("waehrung") and basis.get("betrag_original") is not None:   # Beleg in Fremdwährung: Originalbetrag anteilig
+        for t in teile:
+            t["betrag_original"] = round(basis["betrag_original"] * t["betrag"] / gesamt, 2)
+    w |= teile[0] | {"status": "ok"}
+    if not basis.get("bezahlt_am"):
+        w["bezahlt_am"] = basis.get("belegdatum")
+    erben = ("status", "belegdatum", "bezahlt_am", "lieferant", "ust_satz", "notiz", "rechnung_id", "beleg_datei", "beleg_name",
+             "beleg_typ", "euer_jahr", "waehrung", "kurs", "kurs_datum")
+    neue = []
+    try:
+        with db.connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            if not con.execute(f"UPDATE ausgaben SET {', '.join(k + ' = ?' for k in w)} WHERE id = ? AND status != 'papierkorb'",
+                               [*w.values(), aid]).rowcount:
+                return _fehler(LIEGT_IM_PAPIERKORB, 409)
+            r = dict(con.execute("SELECT * FROM ausgaben WHERE id = ?", (aid,)).fetchone())
+            for t in teile[1:]:
+                werte = {k: r[k] for k in erben} | t | {"teil_von": aid, "erkannt_json": json.dumps({"hinweise": [], "fundstellen": {}})}
+                neue.append(con.execute(f"INSERT INTO ausgaben ({', '.join(werte)}) VALUES ({', '.join('?' * len(werte))})",
+                                        list(werte.values())).lastrowid)
+    except sqlite3.IntegrityError as e:
+        if db.GESPERRT in str(e):
+            return _fehler("Das Jahr dieser Ausgabe ist abgeschlossen – aufteilen geht nicht mehr.", 409)
+        raise
+    for x in (aid, *neue):
+        anlage_zur_ausgabe(x)
+    return jsonify({"teile": [holen(x) for x in (aid, *neue)]})
+
+
+@bp.get("/api/waehrung/umrechnen")
+def waehrung_umrechnen():
+    """Für das Prüf-Formular: Originalbetrag in Euro zum EZB-Kurs vom Tag."""
+    w = (request.args.get("waehrung") or "").upper()
+    try:
+        betrag = float((request.args.get("betrag") or "").replace(",", "."))
+        tag = request.args.get("datum") or date.today().isoformat()
+        date.fromisoformat(tag)
+        return jsonify(waehrung.umrechnen(betrag, w, tag) | {"waehrung": w})
+    except ValueError:
+        return jsonify({"error": "Betrag oder Datum ungültig"}), 400
+    except waehrung.KursFehler as e:
+        return jsonify({"error": str(e)}), 400
+
+
+def _endlich(x):
+    """nan/inf sind für float() Zahlen – für Geldbeträge nicht."""
+    if not math.isfinite(x):
+        raise ValueError(x)
+    return x
 
 
 def _pruefen(d, ohne_beleg=False):
@@ -237,13 +370,27 @@ def _pruefen(d, ohne_beleg=False):
                 w[k] = None if k != "privatanteil" else 0
                 continue
             try:
-                w[k] = round(float(str(w[k]).replace(",", ".")), 2)
+                w[k] = _endlich(round(float(str(w[k]).replace(",", ".")), 2))
             except ValueError:
                 fehler.append(f"„{k}“ muss eine Zahl sein")
     if w.get("privatanteil") is not None and not 0 <= w["privatanteil"] <= 100:
         fehler.append("Privatanteil muss zwischen 0 und 100 % liegen")
     if "rechnung_id" in w:
         w["rechnung_id"] = int(w["rechnung_id"]) if str(w["rechnung_id"] or "").isdigit() else None
+    if "waehrung" in w:   # seit 1.18: leer = Euro
+        w["waehrung"] = (w["waehrung"] or "").strip().upper() or None
+        if w["waehrung"] and w["waehrung"] not in waehrung.WAEHRUNGEN:
+            fehler.append("Unbekannte Währung")
+    for k in ("betrag_original", "kurs"):
+        if k in w:
+            try:
+                w[k] = None if w[k] in (None, "") else _endlich(round(float(str(w[k]).replace(",", ".")), 6 if k == "kurs" else 2))
+            except ValueError:
+                fehler.append(f"„{k}“ muss eine Zahl sein")
+    if "kurs_datum" in w:
+        w["kurs_datum"] = w["kurs_datum"] if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(w["kurs_datum"] or "")) else None
+    if "waehrung" in w and not w["waehrung"]:   # zurück auf Euro: Fremdwährungsangaben weg
+        w.update(betrag_original=None, kurs=None, kurs_datum=None)
     return w, fehler
 
 
@@ -1496,7 +1643,7 @@ def export_finanzen(zf, jahr, a):
     zf.writestr(f"Einnahmen_{jahr}.csv", _csv(ein))
 
     aus = [["Bezahlt am", "Belegdatum", "Lieferant", "Beschreibung", "Kategorie", "Betrag brutto (EUR)", "USt-Satz",
-            "Privatanteil %", "Betrieblich (EUR)", "Beleg-Datei", "Notiz"]]
+            "Privatanteil %", "Betrieblich (EUR)", "Beleg-Datei", "Notiz", "Betrag in Fremdwährung", "Währung", "EZB-Kurs (1 EUR =)"]]
     benutzt = set()
     with db.connect() as con:
         liste_ = [_zeile(x) for x in con.execute(f"SELECT * FROM ausgaben WHERE status = 'ok' AND {AUS_JAHR} = ?"
@@ -1516,7 +1663,9 @@ def export_finanzen(zf, jahr, a):
         betrieblich = (x["betrag"] or 0) * (1 - (x.get("privatanteil") or 0) / 100)
         aus.append([x["bezahlt_am"] or "", x["belegdatum"] or "", x["lieferant"], x["beschreibung"], x["kategorie_name"],
                     _b(x["betrag"]), f"{x['ust_satz']:g} %" if x.get("ust_satz") else "", f"{x.get('privatanteil') or 0:g}",
-                    _b(betrieblich), datei, x.get("notiz") or ""])
+                    _b(betrieblich), datei, x.get("notiz") or "",
+                    _b(x["betrag_original"]) if x.get("waehrung") and isinstance(x.get("betrag_original"), (int, float)) else "", x.get("waehrung") or "",
+                    f"{x['kurs']:g}".replace(".", ",") if x.get("waehrung") and isinstance(x.get("kurs"), (int, float)) else ""])   # seit 1.18
     zf.writestr(f"Ausgaben_{jahr}.csv", _csv(aus))
 
     fa = [["Datum", "Anlass", "Kunde", "Start", "Ziel", "km einfach", "Hin und zurück", "km gesamt", "Satz (EUR/km)", "Betrag (EUR)", "Quelle"]]
