@@ -112,7 +112,7 @@ def test_zinsen_berechnet_und_im_pdf(client, unternehmen, satz, pauschale):
     assert v["tage"] == 30 and v["satz"] == satz and v["zinsen"] == zinsen and v["pauschale"] == pauschale
     m = client.post(f"/api/rechnungen/{rid}/mahnung", json={"zinsen": {"basiszins": "1,27", "unternehmen": unternehmen}})
     assert m.status_code == 201, m.get_json()
-    t = pdf_text(client.get(f"/api/mahnungen/{m.get_json()['id']}/pdf").data)
+    t = " ".join(pdf_text(client.get(f"/api/mahnungen/{m.get_json()['id']}/pdf").data).split())   # Umbrüche je nach Schrift
     assert "1. Mahnung" in t and "Verzugszinsen" in t and "für 30 Tage" in t and "Gesamt offen" in t
     gesamt = 1200 + zinsen + pauschale
     assert f"{gesamt:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".") in t

@@ -1299,3 +1299,7 @@ table.offen-liste th, table.offen-liste td { padding-left: 6px; padding-right: 6
 .nr-zeile label.inline { padding-bottom: 10px; white-space: nowrap; }
 .nr-bsp { padding-bottom: 10px; color: var(--muted); font-size: 13px; white-space: nowrap; }
 @media (max-width: 700px) { .nr-zeile { grid-template-columns: 1fr 1fr; } .nr-zeile > span:first-child { grid-column: 1 / -1; padding: 0; } }
+/* Knöpfe dürfen umbrechen, wenn die Schrift breiter ist (z. B. Linux/Home Assistant) – nie über die Karte hinaus */
+.offen-aktionen { white-space: normal; }
+table.offen-liste td.offen-aktionen { min-width: 0; }
+table.offen-liste td:first-child .rlink { word-break: break-word; }
