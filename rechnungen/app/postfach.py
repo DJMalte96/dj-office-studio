@@ -335,7 +335,9 @@ def _schleife():
         try:
             a = db.get_settings()
             if a.get("postfach_an") and any(r.get("an") for r in regeln(a)):
-                abholen()
+                st = abholen()
+                import meldungen
+                meldungen.postfach_gemeldet(st.get("neu", 0))   # seit 1.17: gleich melden
         except Exception:   # noqa: BLE001 – der Wächter darf nie sterben
             pass
         time.sleep(TAKT)

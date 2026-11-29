@@ -70,7 +70,7 @@ def lauf(pg, URL, ok, ENGINE, B, DATEIEN):
 
     # ---------- Einstellungen nach Themen, Postfach ----------
     pg.click("#einstellungen-btn"); pg.wait_for_timeout(1200)
-    ok("7 Themen links", pg.locator(".eins-nav button").count() == 7)
+    ok("8 Themen links", pg.locator(".eins-nav button").count() == 8)
     leer = pg.locator(".eins-gruppe").evaluate_all("l => l.filter(g => g.children.length < 2).map(g => g.dataset.gruppe)")
     ok(f"jedes Thema hat Inhalt {leer}", not leer)
     pg.click(".eins-nav [data-thema=mail]"); pg.wait_for_timeout(500)

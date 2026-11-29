@@ -49,6 +49,43 @@ VORLAGEN = {
         "Viele Grüße\n{absender}\n{telefon}"),
 }
 
+# Seit 1.17: englische Texte für Belege auf Englisch (nicht einstellbar)
+VORLAGEN_EN = {
+    "mail_betreff_rechnung": "Invoice {nummer} dated {datum}",
+    "mail_text_rechnung": (
+        "Hello {kunde},\n\n"
+        "thank you for your business! Please find attached invoice {nummer} for {betrag}.\n"
+        "Please transfer the amount by {faellig}.\n\n"
+        "Kind regards\n{absender}\n{telefon}"),
+    "mail_betreff_angebot": "Your quotation {nummer}",
+    "mail_text_angebot": (
+        "Hello {kunde},\n\n"
+        "thank you for your enquiry! Please find attached my quotation {nummer} for {betrag}.\n"
+        "The quotation is valid until {gueltig_bis}.\n\n"
+        "If you have any questions, please do not hesitate to contact me.\n\n"
+        "Kind regards\n{absender}\n{telefon}"),
+    "mail_betreff_mahnung": "{stufe} for invoice {nummer}",
+    "mail_text_mahnung": (
+        "Hello {kunde},\n\n"
+        "this has probably just slipped through: invoice {nummer} dated {datum} for {betrag} is still outstanding. "
+        "Please find attached the {stufe_klein} and the invoice.\n"
+        "Please transfer the amount by {frist}.\n\n"
+        "If your payment has crossed with this e-mail, please disregard it.\n\n"
+        "Kind regards\n{absender}\n{telefon}"),
+    "mail_betreff_nachfrage": "Quick follow-up on my quotation {nummer}",
+    "mail_text_nachfrage": (
+        "Hello {kunde},\n\n"
+        "a few days ago I sent you my quotation {nummer} for {betrag} for {leistungsdatum}. "
+        "Have you already made a decision, or do you have any questions?\n\n"
+        "I am happy to keep the date free for you until {gueltig_bis}.\n\n"
+        "Kind regards\n{absender}\n{telefon}"),
+}
+STORNO_BETREFF_EN = "Cancellation invoice {nummer} for invoice {storno_nummer}"
+STORNO_TEXT_EN = ("Hello {kunde},\n\n"
+                  "please find attached cancellation invoice {nummer} for invoice {storno_nummer} dated {storno_datum}. "
+                  "Invoice {storno_nummer} is hereby cancelled; any amount already paid will be refunded.\n\n"
+                  "Kind regards\n{absender}\n{telefon}")
+
 # Stornorechnung (nicht einstellbar – kommt selten vor)
 STORNO_BETREFF = "Stornorechnung {nummer} zur Rechnung {storno_nummer}"
 STORNO_TEXT = ("Hallo {kunde},\n\n"

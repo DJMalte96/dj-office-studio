@@ -25,6 +25,8 @@ import abschluss
 import db
 import kundenakte
 import handbuch
+import meldungen
+import termine
 import postfach
 import sicherung
 import zugferd
@@ -33,6 +35,7 @@ import vertraege
 import finanzen
 import importer
 import mail
+import pdf as pdfmod
 from pdf import MAHNSTUFEN, build_invoice_pdf, girocode_fuer_rechnung, girocode_svg, build_mahnung_pdf, fmt_euro, mahnung_filename, pdf_filename
 
 OPTIONS_PATH = os.environ.get("OPTIONS_PATH", "/data/options.json")
@@ -50,6 +53,8 @@ app.register_blueprint(kundenakte.bp)  # Kundenakte, bar bezahlt (seit 1.14)
 app.register_blueprint(sicherung.bp)   # Sicherungs-Passwort, Tageskopie (seit 1.15)
 app.register_blueprint(postfach.bp)    # Belege aus dem Postfach (seit 1.16)
 app.register_blueprint(handbuch.bp)    # Handbuch in der App (seit 1.16)
+app.register_blueprint(meldungen.bp)   # Benachrichtigungen (seit 1.17)
+app.register_blueprint(termine.bp)     # Termin schon belegt? (seit 1.17)
 
 
 @app.errorhandler(abschluss.Gesperrt)
@@ -153,6 +158,9 @@ FELDER = {
     "kartendienst": (bool, False),    # Strecken über OpenStreetMap berechnen (überträgt Adressen)
     "fahrt_standard": (bool, True),   # neue Rechnungen: „Fahrt erfassen“ an
     "startnummer": (int, 1), "angebot_startnummer": (int, 1), "angebot_gueltigkeit_tage": (int, 30),
+    # seit 1.17: Nummernformat – Präfix, Jahr davor, jedes Jahr wieder ab 1
+    "nummer_praefix": (str, ""), "nummer_jahr": (bool, False), "nummer_jaehrlich": (bool, False),
+    "angebot_praefix": (str, ""), "angebot_jahr": (bool, False), "angebot_jaehrlich": (bool, False),
     "pdf_ordner": (str, os.environ.get("STANDARD_PDF_ORDNER", "/share/rechnungen")),
     # Belege-Ordner: alles, was hier landet, wird automatisch als Ausgabe eingelesen (leer = aus)
     "belege_ordner": (str, "" if DESKTOP else "/share/belege"),
@@ -163,12 +171,18 @@ FELDER = {
     "paperless_url": (str, ""), "paperless_token": (str, ""), "paperless_tag": (int, 0), "paperless_tag_name": (str, ""),
     "update_pruefen": (bool, True),   # nur Desktop-Version: beim Start nach neuer Version suchen
     "mahnfrist_tage": (int, 7),       # Frist in Zahlungserinnerung/Mahnung (Tage ab Datum)
+    "basiszins": (float, 1.27),       # seit 1.17: zuletzt verwendeter Basiszinssatz (Verzugszinsen in der Mahnung)
+    # seit 1.17: Anfahrt als Position im Angebot bzw. in der Rechnung (Kilometer × Satz, Freikilometer)
+    "anfahrt_satz": (float, 0.50), "anfahrt_frei_km": (int, 0), "anfahrt_hin_rueck": (bool, True),
     "sicherung_erinnerung_tage": (int, 30),
     "sicherung_kopie_ordner": (str, ""),   # nur Desktop: tägliche verschlüsselte Sicherung in diesen Ordner (Cloud, NAS)
     "nachfassen_tage": (int, 7),      # Startseite erinnert an Angebote ohne Antwort nach so vielen Tagen (0 = nie)
     # seit 1.16: Belege aus dem Postfach (IMAP) nach eigenen Regeln abholen
     "postfach_an": (bool, False), "postfach_regeln": (str, "[]"), "postfach_ab": (str, ""),
     "imap_server": (str, ""), "imap_port": (int, 993),
+    # seit 1.17: Benachrichtigungen (Glocke in Home Assistant bzw. Mitteilung am Computer – nicht aufs Handy)
+    "meldung_an": (bool, False), "meldung_zeit": (str, "09:00"),
+    "meldung_arten": (str, json.dumps(list(meldungen.ARTEN))),
     # E-Mail-Versand über das eigene Postfach (beliebiger Anbieter / eigener Server)
     "absender_email": (str, ""), "smtp_server": (str, ""), "smtp_port": (int, 587),
     "smtp_sicherheit": (str, "starttls"), "smtp_benutzer": (str, ""), "smtp_passwort": (str, ""),
@@ -272,7 +286,7 @@ def _asset_version(name):
 def index():
     with open(os.path.join(STATIC_DIR, "index.html"), encoding="utf-8") as f:
         html = f.read()
-    for name in ("theme.js", "style.css", "datum.js", "app.js", "finanzen.js", "rundgang.js", "vertraege.js", "kundenakte.js", "sicherung.js", "handy.js", "einstellungen.js"):
+    for name in ("theme.js", "style.css", "datum.js", "app.js", "finanzen.js", "rundgang.js", "vertraege.js", "kundenakte.js", "sicherung.js", "handy.js", "einstellungen.js", "meldungen.js", "info.js"):
         html = html.replace(f'"static/{name}"', f'"static/{name}?v={_asset_version(name)}"')
     return Response(html, mimetype="text/html", headers={"Cache-Control": "no-cache"})
 
@@ -311,7 +325,10 @@ def settings_put():
             except (TypeError, ValueError):
                 fehler.append(f"„{k}“ muss eine Zahl sein")
                 continue
-            if not 0 < werte[k] <= 5:
+            if k == "basiszins":   # kann negativ sein (2013–2022)
+                if not -10 <= werte[k] <= 20:
+                    fehler.append("Basiszinssatz unplausibel")
+            elif not 0 < werte[k] <= 5:
                 fehler.append(f"„{k}“ muss zwischen 0 und 5 liegen")
         elif typ is bool:
             werte[k] = bool(v)
@@ -321,7 +338,7 @@ def settings_put():
             except (TypeError, ValueError):
                 fehler.append(f"„{k}“ muss eine Zahl sein")
                 continue
-            null_erlaubt = k in ("sicherung_erinnerung_tage", "paperless_tag", "nachfassen_tage")
+            null_erlaubt = k in ("sicherung_erinnerung_tage", "paperless_tag", "nachfassen_tage", "anfahrt_frei_km")
             if werte[k] < (0 if null_erlaubt else 1):
                 fehler.append(f"„{k}“ muss mindestens {0 if null_erlaubt else 1} sein")
         elif k.startswith("mail_text_"):
@@ -335,6 +352,15 @@ def settings_put():
             werte["postfach_regeln"] = postfach.regeln_pruefen(werte["postfach_regeln"])
         except ValueError as e:
             fehler.append(str(e))
+    for k, pruefen in (("meldung_arten", meldungen.arten_pruefen), ("meldung_zeit", meldungen.zeit_pruefen)):
+        if k in werte:   # seit 1.17
+            try:
+                werte[k] = pruefen(werte[k])
+            except ValueError as e:
+                fehler.append(str(e))
+    for k in ("nummer_praefix", "angebot_praefix"):   # seit 1.17: kommt in Dateinamen – nur einfache Zeichen
+        if werte.get(k) and not re.fullmatch(r"[A-Za-z0-9._-]{1,10}", werte[k]):
+            fehler.append("Präfix: höchstens 10 Zeichen, nur Buchstaben, Ziffern, Punkt, Binde- und Unterstrich")
     if werte.get("postfach_ab") and not _ist_datum(werte["postfach_ab"]):
         fehler.append("„Mails ab“ ist kein gültiges Datum")
     if werte.get("fahrzeug", "privat") not in ("privat", "betrieb"):
@@ -474,6 +500,9 @@ def get_absender():
                       "rundgang_anbieten": bool(db.get_settings().get("_rundgang_anbieten")),
                       "fahrt_standard": bool(a.get("fahrt_standard")), "kartendienst": bool(a.get("kartendienst")),
                       "fahrzeug": a.get("fahrzeug"), "km_satz": a.get("km_satz"),
+                      "basiszins": a.get("basiszins"),   # seit 1.17
+                      "anfahrt_satz": a.get("anfahrt_satz"), "anfahrt_frei_km": a.get("anfahrt_frei_km"),
+                      "anfahrt_hin_rueck": bool(a.get("anfahrt_hin_rueck")),
                       "version": APP_VERSION,
                       "fenster": DESKTOP and os.environ.get("DJOS_FENSTER") == "1",
                       "desktop": DESKTOP})
@@ -602,7 +631,8 @@ def _validate_invoice(data, inv_id=None, check_number=True, art="rechnung", pfli
     if not nummer:
         errors.append(f"{wort} fehlt")
     elif check_number and db.number_taken(nummer, inv_id, "angebote" if angebot else "rechnungen"):
-        errors.append(f"{wort} {nummer} ist bereits vergeben")
+        errors.append(f"{wort} {nummer} ist bereits vergeben" + (" (an ein Angebot im Papierkorb – dort endgültig löschen, um die Nummer"
+                                                                " wieder zu nutzen)" if angebot and db.nummer_im_papierkorb(nummer, "angebote") else ""))
     positionen = [p for p in data.get("positionen") or [] if (p.get("beschreibung") or "").strip()]
     if not positionen:
         errors.append("Mindestens eine Position mit Beschreibung angeben")
@@ -644,6 +674,7 @@ def _validate_invoice(data, inv_id=None, check_number=True, art="rechnung", pfli
     }
     doc |= _steuer(sum(p["preis"] for p in positionen))
     doc["veranstaltungsort"] = _veranstaltungsort(data.get("veranstaltungsort"))
+    doc["sprache"] = "en" if data.get("sprache") == "en" else "de"   # seit 1.17: Beleg auf Englisch
     if not angebot:
         doc["fahrt_erfassen"] = bool(data["fahrt_erfassen"]) if "fahrt_erfassen" in data else bool(absender()["fahrt_standard"])
     if angebot:
@@ -775,9 +806,17 @@ def invoices_list():
                     for inv in db.list_invoices()])
 
 
+def naechste_nummer(art="rechnungen", a=None):
+    """Nächste Rechnungs- bzw. Angebotsnummer im eingestellten Format (seit 1.17)."""
+    a = a or absender()
+    k = "nummer" if art == "rechnungen" else "angebot"
+    return db.next_number(a.get("startnummer" if art == "rechnungen" else "angebot_startnummer") or 1, art,
+                          a.get(f"{k}_praefix") or "", bool(a.get(f"{k}_jahr")), bool(a.get(f"{k}_jaehrlich")))
+
+
 @app.get("/api/rechnungen/naechste-nummer")
 def invoices_next():
-    return jsonify({"nummer": db.next_number(absender().get("startnummer") or 1)})
+    return jsonify({"nummer": naechste_nummer("rechnungen")})
 
 
 @app.get("/api/rechnungen/<int:inv_id>")
@@ -793,8 +832,8 @@ def _rechnung_jahre(inv):
     jahre = []
     if inv.get("storno_von"):
         jahre.append(inv["datum"][:4])
-    elif inv.get("bezahlt") and inv.get("bezahlt_am"):
-        jahre.append(inv["bezahlt_am"][:4])
+    else:   # seit 1.17: jede Teilzahlung bzw. das Bezahlt-Datum
+        jahre += [d[:4] for d, _ in db.eingaenge(inv)]
     if inv.get("fahrt_erfassen") and not inv.get("storno_von"):
         jahre.append((next((p.get("lieferdatum") for p in inv.get("positionen") or [] if p.get("lieferdatum")), None) or inv["datum"])[:4])
     return jahre
@@ -864,8 +903,52 @@ def invoices_paid(inv_id):
     inv = db.get_invoice(inv_id) or abort(404)
     if inv["storno_von"] or inv["storniert_durch"]:
         return _fehler("Stornierte Rechnungen und Stornorechnungen haben keinen Zahlstatus.")
-    db.set_paid(inv_id, _daten().get("bezahlt"), absender_jetzt())
+    neu = _daten().get("bezahlt")
+    if not neu and inv["teilzahlungen"] and sum(z["betrag"] for z in inv["teilzahlungen"]) >= inv["gesamt"] - 0.005:
+        return _fehler("Die Rechnung ist über Teilzahlungen bezahlt – zum Öffnen bitte eine Zahlung entfernen (€ Zahlung).")
+    db.set_paid(inv_id, neu, absender_jetzt())
     return "", 204
+
+
+@app.post("/api/rechnungen/<int:inv_id>/zahlungen")
+def teilzahlung_neu(inv_id):
+    """Seit 1.17: Teilzahlung vermerken – {betrag, datum, notiz}. Ist damit alles bezahlt, wird die Rechnung abgehakt."""
+    inv = db.get_invoice(inv_id) or abort(404)
+    if inv["storno_von"] or inv["storniert_durch"]:
+        return _fehler("Stornierte Rechnungen und Stornorechnungen haben keinen Zahlstatus.")
+    if inv["bezahlt"]:
+        return _fehler("Die Rechnung ist schon bezahlt.")
+    d = _daten()
+    try:
+        betrag = round(float(str(d.get("betrag", "")).replace(",", ".")), 2)
+    except ValueError:
+        return _fehler("Betrag bitte als Zahl")
+    if betrag <= 0:
+        return _fehler("Der Betrag muss größer als 0 sein.")
+    if betrag > inv["offen_betrag"] + 0.005:
+        return _fehler(f"Es sind nur noch {fmt_euro(inv['offen_betrag'])} offen.")
+    datum = d.get("datum") or date.today().isoformat()
+    if not _ist_datum(datum) or datum > (date.today() + timedelta(days=1)).isoformat():
+        return _fehler("Ungültiges Datum (nicht in der Zukunft)")
+    try:
+        fertig = db.add_teilzahlung(inv_id, datum, betrag, str(d.get("notiz") or "").strip()[:200], absender_jetzt())
+    except sqlite3.IntegrityError as e:
+        if db.GESPERRT in str(e):
+            return _fehler(f"Das Jahr {datum[:4]} ist abgeschlossen – dort lässt sich keine Zahlung mehr eintragen.", 409)
+        raise
+    return jsonify({"bezahlt": fertig, "rechnung": db.get_invoice(inv_id)}), 201
+
+
+@app.delete("/api/rechnungen/<int:inv_id>/zahlungen/<int:zid>")
+def teilzahlung_weg(inv_id, zid):
+    try:
+        if not db.delete_teilzahlung(inv_id, zid):
+            abort(404)
+    except sqlite3.IntegrityError as e:
+        if db.GESPERRT in str(e):
+            return _fehler("Das Jahr dieser Zahlung ist abgeschlossen – sie bleibt.", 409)
+        raise
+    return jsonify(db.get_invoice(inv_id))
 
 
 @app.delete("/api/rechnungen/<int:inv_id>")
@@ -899,7 +982,7 @@ def invoices_cancel(inv_id):
     if _anzahlung_gebunden(inv):
         return _fehler(_anzahlung_gebunden(inv), 409)
     storno = {
-        "nummer": db.next_number(absender().get("startnummer") or 1),
+        "nummer": naechste_nummer("rechnungen"),
         "datum": date.today().isoformat(),
         "kunde": inv["kunde"], "kunde_id": inv["kunde_id"],
         "positionen": [{k: v for k, v in p.items() if k != "anzahlung_id"} | {"preis": -round(float(p.get("preis") or 0), 2)}
@@ -907,7 +990,7 @@ def invoices_cancel(inv_id):
         "zahlungsbedingung": "", "gesamt": -inv["gesamt"],
         "kleinunternehmer": inv.get("kleinunternehmer"), "ust_satz": inv.get("ust_satz"),
         "veranstaltungsort": inv.get("veranstaltungsort"), "fahrt_erfassen": False,
-        "bezahlt": True, "festgeschrieben": True, "storno_von": inv_id, "erechnung": inv.get("erechnung"),
+        "bezahlt": True, "festgeschrieben": True, "storno_von": inv_id, "erechnung": inv.get("erechnung"), "sprache": inv.get("sprache"),
         "absender": absender_jetzt(),       # neues Dokument von heute
     }
     storno_id = db.save_invoice(storno)
@@ -927,6 +1010,40 @@ def _faellig_am(inv):
         return None
 
 
+def verzugszinsen(inv, heute, angaben):
+    """Verzugszinsen nach § 288 BGB: Basiszinssatz + 5 Prozentpunkte (Verbraucher) bzw. + 9 (Unternehmen, dazu 40 € Pauschale
+    nach § 288 Abs. 5 BGB). Verzug ab dem Tag nach der Frist der Zahlungserinnerung – erst dann, nie rückwirkend."""
+    erste = (inv.get("mahnungen") or [None])[0]
+    if not erste:
+        raise ValueError("Verzugszinsen gibt es erst ab der 1. Mahnung – nach Ablauf der Frist aus der Zahlungserinnerung.")
+    try:
+        basis = round(float(str(angaben.get("basiszins", "")).replace(",", ".")), 2)
+    except ValueError:
+        raise ValueError("Basiszinssatz bitte als Zahl, z. B. 1,27") from None
+    if not -10 <= basis <= 20:
+        raise ValueError("Basiszinssatz unplausibel – bitte bei der Bundesbank nachsehen")
+    unternehmen = bool(angaben.get("unternehmen"))
+    ab = date.fromisoformat(erste["frist"]) + timedelta(days=1)
+    tage = (heute - ab).days + 1
+    if tage < 1:
+        raise ValueError(f"Die Frist aus der Zahlungserinnerung läuft noch bis {_de(erste['frist'])} – erst danach gibt es Verzugszinsen.")
+    satz = round(basis + (9 if unternehmen else 5), 2)
+    zinsen = round(float(inv.get("offen_betrag", inv["gesamt"])) * satz / 100 * tage / 365, 2)   # auf den offenen Rest
+    return {"basiszins": basis, "satz": satz, "unternehmen": unternehmen, "ab": ab.isoformat(), "tage": tage,
+            "zinsen": zinsen, "pauschale": 40.0 if unternehmen else 0.0}
+
+
+@app.get("/api/rechnungen/<int:inv_id>/verzugszinsen")
+def verzugszinsen_vorschau(inv_id):
+    """Vorschau für den Mahnungs-Dialog."""
+    inv = db.get_invoice(inv_id) or abort(404)
+    try:
+        return jsonify(verzugszinsen(inv, date.today(), {"basiszins": request.args.get("basiszins", absender()["basiszins"]),
+                                                        "unternehmen": request.args.get("unternehmen") == "1"}))
+    except ValueError as e:
+        return _fehler(str(e))
+
+
 @app.post("/api/rechnungen/<int:inv_id>/mahnung")
 def invoices_dunning(inv_id):
     """Nächste Stufe erzeugen: Zahlungserinnerung → 1. Mahnung → 2. Mahnung."""
@@ -938,8 +1055,16 @@ def invoices_dunning(inv_id):
         return _fehler("Es wurden bereits Zahlungserinnerung, 1. und 2. Mahnung erstellt.")
     heute = date.today()
     frist = (heute + timedelta(days=absender()["mahnfrist_tage"] or 7)).isoformat()
+    d = request.get_json(silent=True) or {}
+    zinsen = None
+    if d.get("zinsen"):   # seit 1.17: Verzugszinsen (und bei Unternehmen 40-€-Pauschale) – ab der 1. Mahnung
+        try:
+            zinsen = verzugszinsen(inv, heute, d["zinsen"])
+        except ValueError as e:
+            return _fehler(str(e))
+        db.save_settings({"basiszins": zinsen["basiszins"]})
     fest = absender_jetzt()
-    mahnung_id = db.add_mahnung(inv_id, stufe, heute.isoformat(), frist, fest)
+    mahnung_id = db.add_mahnung(inv_id, stufe, heute.isoformat(), frist, fest, zinsen)
     db.festschreiben(inv_id, fest)
     mahnung = db.get_mahnung(mahnung_id)
     datei = None
@@ -1225,15 +1350,18 @@ def _versand_beleg(art, beleg_id, mahnung_id=None, a=None):
         anhaenge.insert(0, (mahnung_filename(beleg, mahnung),
                             build_mahnung_pdf(beleg, mahnung, absender_fuer(mahnung, a), _faellig_am(beleg))))
     offen = art in ("rechnung", "mahnung") and not beleg["bezahlt"] and not beleg["storno_von"]
+    s = pdfmod.sprache_von(beleg)   # seit 1.17: englische Belege bekommen englische Mails
+    tag = (lambda iso: pdfmod.fmt_date_lang(iso, "en") if iso else "") if s == "en" else _de
+    stufe = pdfmod.tr(MAHNSTUFEN[mahnung["stufe"]], s) if mahnung else ""
     werte = {
         "kunde": beleg["kunde"].get("name", ""),
-        "nummer": beleg["nummer"], "datum": _de(beleg["datum"]),
-        "betrag": fmt_euro(beleg["gesamt"]),
-        "faellig": _de(_faellig_am(beleg)) if offen else "",
-        "gueltig_bis": _de(beleg.get("gueltig_bis")) if art in ("angebot", "nachfrage") else "",
-        "leistungsdatum": _de(next((p.get("lieferdatum") for p in beleg["positionen"] if p.get("lieferdatum")), "")),
-        "stufe": MAHNSTUFEN[mahnung["stufe"]] if mahnung else "",
-        "frist": _de(mahnung["frist"]) if mahnung else "",
+        "nummer": beleg["nummer"], "datum": tag(beleg["datum"]),
+        "betrag": fmt_euro(beleg["gesamt"], s),
+        "faellig": tag(_faellig_am(beleg)) if offen else "",
+        "gueltig_bis": tag(beleg.get("gueltig_bis")) if art in ("angebot", "nachfrage") else "",
+        "leistungsdatum": tag(next((p.get("lieferdatum") for p in beleg["positionen"] if p.get("lieferdatum")), "")),
+        "stufe": stufe, "stufe_klein": stufe[:1].lower() + stufe[1:],
+        "frist": tag(mahnung["frist"]) if mahnung else "",
         "absender": a.get("name", ""), "telefon": a.get("telefon", ""),
     }
     return beleg, mahnung, anhaenge, werte
@@ -1248,10 +1376,13 @@ def mail_draft():
     a = absender()
     kunde = db.get_customer(beleg.get("kunde_id")) if beleg.get("kunde_id") else None
     email = (kunde or {}).get("email") or beleg["kunde"].get("email") or ""
-    betreff, text = a[f"mail_betreff_{art}"], a[f"mail_text_{art}"]
+    en = art != "vertrag" and pdfmod.sprache_von(beleg) == "en"
+    vorlagen = mail.VORLAGEN_EN if en else a
+    betreff, text = vorlagen[f"mail_betreff_{art}"], vorlagen[f"mail_text_{art}"]
     if art == "rechnung" and beleg.get("storno_zu"):   # Stornorechnung: eigener Text statt „Vielen Dank für Ihren Auftrag“
-        betreff, text = mail.STORNO_BETREFF, mail.STORNO_TEXT
-        werte |= {"storno_nummer": beleg["storno_zu"]["nummer"], "storno_datum": _de(beleg["storno_zu"]["datum"])}
+        betreff, text = (mail.STORNO_BETREFF_EN, mail.STORNO_TEXT_EN) if en else (mail.STORNO_BETREFF, mail.STORNO_TEXT)
+        werte |= {"storno_nummer": beleg["storno_zu"]["nummer"],
+                  "storno_datum": pdfmod.fmt_date_lang(beleg["storno_zu"]["datum"], "en") if en else _de(beleg["storno_zu"]["datum"])}
     return jsonify({
         "an": email, "kunde_email": email, "kunde_id": beleg.get("kunde_id"),
         "betreff": mail.fuellen(betreff, werte),
@@ -1341,12 +1472,12 @@ def invoices_girocode(inv_id):
     a = absender() | {"girocode": True}   # Anzeigen geht auch, wenn der Druck im PDF abgeschaltet ist
     if not (a.get("iban") and (a.get("kontoinhaber") or a.get("name"))):
         return _fehler("Für den QR-Code fehlen IBAN oder Name – bitte unter ⚙ Einstellungen eintragen.")
-    daten = girocode_fuer_rechnung(inv, a)
+    daten = girocode_fuer_rechnung({**inv, "gesamt": inv["offen_betrag"]}, a)   # seit 1.17: nur der offene Rest
     if not daten or inv["bezahlt"] or inv["storniert_durch"]:
         return _fehler("Für diese Rechnung gibt es keinen offenen Betrag zum Überweisen.")
     if request.args.get("info"):
         return jsonify({"empfaenger": (a.get("kontoinhaber") or a.get("name")).strip()[:70],
-                        "iban": a["iban"], "bic": a.get("bic", ""), "betrag": inv["gesamt"],
+                        "iban": a["iban"], "bic": a.get("bic", ""), "betrag": inv["offen_betrag"],
                         "zweck": f"Rechnung {inv['nummer']}"})
     return Response(girocode_svg(daten), mimetype="image/svg+xml", headers={"Cache-Control": "no-store"})
 
@@ -1470,7 +1601,7 @@ def offers_list():
 
 @app.get("/api/angebote/naechste-nummer")
 def offers_next():
-    return jsonify({"nummer": db.next_number(absender().get("angebot_startnummer") or 1, "angebote")})
+    return jsonify({"nummer": naechste_nummer("angebote")})
 
 
 @app.get("/api/angebote/<int:offer_id>")
@@ -1519,7 +1650,29 @@ def offers_followed_up(offer_id):
 
 @app.delete("/api/angebote/<int:offer_id>")
 def offers_delete(offer_id):
+    """Seit 1.17: in den Papierkorb – wiederherstellbar."""
+    db.get_offer(offer_id) or abort(404)
     db.delete_offer(offer_id)
+    return "", 204
+
+
+@app.get("/api/papierkorb/dokumente")
+def papierkorb_dokumente():
+    """Gelöschte Angebote und Verträge (seit 1.17)."""
+    return jsonify({"angebote": db.deleted_offers(), "vertraege": vertraege.geloeschte()})
+
+
+@app.post("/api/angebote/<int:offer_id>/wiederherstellen")
+def offers_restore(offer_id):
+    if not db.restore_offer(offer_id):
+        abort(404)
+    return jsonify(db.get_offer(offer_id))
+
+
+@app.delete("/api/angebote/<int:offer_id>/endgueltig")
+def offers_purge(offer_id):
+    if not db.purge_offer(offer_id):
+        return _fehler("Endgültig löschen geht nur aus dem Papierkorb.", 409)
     return "", 204
 
 
@@ -1616,7 +1769,7 @@ def import_uebernehmen():
         n_rech += 1
     status = data.get("angebot_status") if data.get("angebot_status") in db.STATUS else "offen"
     for a in data.get("angebote") or []:
-        nummer = (a.get("nummer") or "").strip() or db.next_number(absender().get("angebot_startnummer") or 1, "angebote")  # ohne Nummer → nächste freie
+        nummer = (a.get("nummer") or "").strip() or naechste_nummer("angebote")  # ohne Nummer → nächste freie
         if db.number_taken(nummer, table="angebote") or not a.get("positionen"):
             continue
         kunde = {k: (a["kunde"].get(k) or "").strip() for k in db.TABLES["kunden"]}
@@ -1641,6 +1794,7 @@ if __name__ == "__main__":
     abschluss.jahre_festhalten()         # seit 1.8: Kleinunternehmer/Fahrzeug je Jahr
     finanzen.ordner_waechter_starten()   # Belege-Ordner regelmäßig einlesen
     postfach.waechter_starten()          # seit 1.16: Belege aus dem Postfach
+    meldungen.waechter_starten()         # seit 1.17: Benachrichtigungen
     finanzen.texterkennung_starten()     # Fotos und Scans im Hintergrund lesen
     port = int(os.environ.get("PORT", "8099"))
     print(f"DJ Office Studio läuft auf Port {port}")

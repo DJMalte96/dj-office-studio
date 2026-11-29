@@ -351,7 +351,7 @@ with sync_playwright() as p:
     # Verträge (seit 1.13)
     page.evaluate("showTab('vertraege')")
     page.wait_for_timeout(900)
-    page.locator("#tab-vertraege .card").screenshot(path=str(ZIEL / "vertraege.png"))
+    page.locator("#tab-vertraege .card").first.screenshot(path=str(ZIEL / "vertraege.png"))
     page.evaluate(f"oeffneVertrag({v1})")
     page.wait_for_timeout(1200)
     page.locator("#vertrag").screenshot(path=str(ZIEL / "vertrag.png"))

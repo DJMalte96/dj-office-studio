@@ -2,6 +2,7 @@
 import json
 import os
 import sqlite3
+from datetime import datetime
 from pathlib import Path
 
 DATA_DIR = os.environ.get("DATA_DIR", "/data")
@@ -30,6 +31,20 @@ CREATE TABLE IF NOT EXISTS postfach_abgeholt (
     schluessel TEXT PRIMARY KEY,
     ordner TEXT,
     abgeholt TEXT DEFAULT CURRENT_TIMESTAMP
+);
+-- seit 1.17: Teilzahlungen zu Rechnungen (jede zählt in der EÜR im Jahr ihres Eingangs)
+CREATE TABLE IF NOT EXISTS teilzahlungen (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    rechnung_id INTEGER NOT NULL REFERENCES rechnungen(id) ON DELETE CASCADE,
+    datum TEXT NOT NULL,
+    betrag REAL NOT NULL,
+    notiz TEXT DEFAULT '',
+    erstellt TEXT DEFAULT CURRENT_TIMESTAMP
+);
+-- seit 1.17: schon gemeldete Benachrichtigungen – jeder Punkt kommt nur einmal
+CREATE TABLE IF NOT EXISTS meldungen_gesendet (
+    schluessel TEXT PRIMARY KEY,
+    am TEXT
 );
 CREATE TABLE IF NOT EXISTS textbausteine (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -348,6 +363,9 @@ def _sperr_trigger():
         ("einnahmen_aendern", "einnahmen_sonstige", "UPDATE",
          f"{_geaendert(ein)} AND ({_ZU.format(_J.format('OLD.datum'))} OR {_ZU.format(_J.format('NEW.datum'))})"),
         ("einnahmen_loeschen", "einnahmen_sonstige", "DELETE", _ZU.format(_J.format("OLD.datum"))),
+        ("teilzahlung_neu", "teilzahlungen", "INSERT", _ZU.format(_J.format("NEW.datum"))),
+        ("teilzahlung_aendern", "teilzahlungen", "UPDATE", f"({_ZU.format(_J.format('OLD.datum'))} OR {_ZU.format(_J.format('NEW.datum'))})"),
+        ("teilzahlung_loeschen", "teilzahlungen", "DELETE", _ZU.format(_J.format("OLD.datum"))),
         ("jahre_neu", "jahr_einstellungen", "INSERT", _ZU.format("NEW.jahr")),
         ("jahre_aendern", "jahr_einstellungen", "UPDATE", f"({_ZU.format('OLD.jahr')} OR {_ZU.format('NEW.jahr')})"),
         ("jahre_loeschen", "jahr_einstellungen", "DELETE", _ZU.format("OLD.jahr")),
@@ -469,12 +487,21 @@ def init():
         for tabelle in ("rechnungen", "mahnungen"):
             if "absender_json" not in {r["name"] for r in con.execute(f"PRAGMA table_info({tabelle})")}:
                 con.execute(f"ALTER TABLE {tabelle} ADD COLUMN absender_json TEXT")
+        # seit 1.17: Sprache des Belegs (de/en), Verzugszinsen in Mahnungen, Papierkorb für Angebote und Verträge
+        for tabelle, spalte, typ in (("rechnungen", "sprache", "TEXT DEFAULT 'de'"), ("angebote", "sprache", "TEXT DEFAULT 'de'"),
+                                     ("mahnungen", "zinsen", "REAL DEFAULT 0"), ("mahnungen", "pauschale", "REAL DEFAULT 0"),
+                                     ("mahnungen", "zins_json", "TEXT"),
+                                     ("angebote", "geloescht_am", "TEXT"), ("vertraege", "geloescht_am", "TEXT")):
+            if spalte not in {r["name"] for r in con.execute(f"PRAGMA table_info({tabelle})")}:
+                con.execute(f"ALTER TABLE {tabelle} ADD COLUMN {spalte} {typ}")
         # seit 1.8: Jahr der EÜR abweichend vom Bezahlt-Datum (10-Tage-Regel für regelmäßige Zahlungen um Silvester)
         if "euer_jahr" not in {r["name"] for r in con.execute("PRAGMA table_info(ausgaben)")}:
             con.execute("ALTER TABLE ausgaben ADD COLUMN euer_jahr TEXT")
         # seit 1.15: Notizen zum Kunden (bewusst nicht in TABLES – Rechnungen speichern den Kunden mit, ohne Notiz)
         if "notiz" not in {r["name"] for r in con.execute("PRAGMA table_info(kunden)")}:
             con.execute("ALTER TABLE kunden ADD COLUMN notiz TEXT DEFAULT ''")
+        if "telefon" not in {r["name"] for r in con.execute("PRAGMA table_info(kunden)")}:   # seit 1.17
+            con.execute("ALTER TABLE kunden ADD COLUMN telefon TEXT DEFAULT ''")
         if "weitere_namen" not in {r["name"] for r in con.execute("PRAGMA table_info(kunden)")}:   # seit 1.16
             con.execute("ALTER TABLE kunden ADD COLUMN weitere_namen TEXT DEFAULT '[]'")
         # seit 1.9: Ausgabe aus einem Abo
@@ -494,7 +521,7 @@ def rows(cur):
 # ---------- Generisches CRUD für einfache Tabellen ----------
 
 TABLES = {
-    "kunden": ["name", "zusatz", "strasse", "plz", "ort", "email"],
+    "kunden": ["name", "zusatz", "strasse", "plz", "ort", "email", "telefon"],   # telefon seit 1.17
     "textbausteine": ["titel", "text", "preis", "grundpreis", "grundstunden", "stundensatz"],
     "zahlungsbedingungen": ["titel", "text", "sortierung"],
     "aufgaben": ["titel", "faellig", "erledigt"],
@@ -567,6 +594,10 @@ def _absender_text(absender):
 def _mahnung_aus_zeile(r):
     d = dict(r)
     d["absender"] = _absender_lesen(d.pop("absender_json", None))
+    try:
+        d["zins"] = json.loads(d.pop("zins_json", None) or "null")
+    except ValueError:
+        d["zins"] = None
     return d
 
 
@@ -580,7 +611,14 @@ def _ergaenzen(con, rechnungen):
     kopf = {r["id"]: {"nummer": r["nummer"], "datum": r["datum"]}
             for r in con.execute("SELECT id, nummer, datum FROM rechnungen")}
     versand = _versand(con, "rechnung", "mahnung")
+    tz = {}
+    for z in con.execute("SELECT * FROM teilzahlungen ORDER BY datum, id"):
+        tz.setdefault(z["rechnung_id"], []).append(dict(z))
     for inv in rechnungen:
+        inv["teilzahlungen"] = tz.get(inv["id"], [])
+        gezahlt = round(sum(z["betrag"] for z in inv["teilzahlungen"]), 2)
+        inv["gezahlt"] = round(float(inv["gesamt"]), 2) if inv.get("bezahlt") else gezahlt
+        inv["offen_betrag"] = 0.0 if inv.get("bezahlt") or inv.get("storno_von") else round(float(inv["gesamt"]) - gezahlt, 2)
         inv["mahnungen"] = mahnungen.get(inv["id"], [])
         inv["versand"] = versand.get(inv["id"], [])
         inv["storno_zu"] = kopf.get(inv["storno_von"]) if inv.get("storno_von") else None
@@ -601,13 +639,25 @@ def get_invoice(inv_id):
         return _ergaenzen(con, [_invoice_from_row(r)])[0] if r else None
 
 
-def next_number(start=1, table="rechnungen"):
-    """Höchste numerische Nummer + 1 (mindestens `start`), dreistellig mit führenden Nullen."""
+def next_number(start=1, table="rechnungen", praefix="", mit_jahr=False, jaehrlich=False, jahr=None):
+    """Nächste Nummer. Ohne Format: höchste Nummer + 1 (mindestens `start`), dreistellig mit führenden Nullen.
+    Seit 1.17 mit Format: Präfix (z. B. „RE-“), Jahr („2026-“) und auf Wunsch jedes Jahr wieder ab 1 – dann zählen nur
+    Nummern dieses Jahres, sonst läuft die Zählung über alle Nummern weiter (auch nach einem Formatwechsel)."""
+    import re
+    from datetime import date as _date
+    jahr = str(jahr or _date.today().year)
     with connect() as con:
         nums = [r[0] for r in con.execute(f"SELECT nummer FROM {table}")]
-    highest = max((int(n) for n in nums if n.isdigit()), default=0)
-    width = max([3] + [len(n) for n in nums if n.isdigit()])
-    return str(max(highest + 1, int(start or 1))).zfill(width)
+    if jaehrlich:
+        muster = re.compile(rf"^{re.escape(praefix)}{jahr}-(\d+)$")
+        treffer = [m.group(1) for n in nums if (m := muster.match(n or ""))]
+        highest, start = max((int(x) for x in treffer), default=0), 1
+    else:
+        treffer = [m.group(1) for n in nums if (m := re.search(r"(\d+)$", n or ""))]
+        highest = max((int(x) for x in treffer if len(x) <= 6), default=0)
+    width = max([3] + [len(x) for x in treffer if len(x) <= 6])
+    zahl = str(max(highest + 1, int(start or 1))).zfill(width)
+    return f"{praefix}{jahr + '-' if mit_jahr or jaehrlich else ''}{zahl}"
 
 
 def number_taken(nummer, exclude_id=None, table="rechnungen"):
@@ -621,12 +671,17 @@ def upsert_customer(kunde):
     """Kunde speichern: vorhandene ID aktualisieren, sonst per Name+Ort suchen oder neu anlegen."""
     data = {c: (kunde.get(c) or "").strip() for c in TABLES["kunden"]}
     kid = kunde.get("id")
-    if not kid:
-        with connect() as con:
+    with connect() as con:
+        if not kid:
             r = con.execute(
                 "SELECT id FROM kunden WHERE name = ? COLLATE NOCASE AND ort = ? COLLATE NOCASE",
                 (data["name"], data["ort"])).fetchone()
             kid = r["id"] if r else None
+        alt = con.execute("SELECT * FROM kunden WHERE id = ?", (kid,)).fetchone() if kid else None
+    if alt:   # Der Editor kennt E-Mail und Telefon nicht – gespeicherte Werte bleiben (bis 1.16 wurden sie geleert)
+        for c in ("email", "telefon"):
+            if not data[c]:
+                data[c] = alt[c] or ""
     return save_item("kunden", data, kid)
 
 
@@ -638,20 +693,21 @@ def save_invoice(inv, inv_id=None):
         steuer = (_ku(inv.get("kleinunternehmer")), inv.get("ust_satz"))
         ort = (json.dumps(inv["veranstaltungsort"]) if inv.get("veranstaltungsort") else None,
                int(inv.get("fahrt_erfassen", True) is not False))
-        art = (inv.get("rechnungsart") or "normal", inv.get("angebot_id"), inv.get("vertrag_id"), int(bool(inv.get("erechnung"))))
+        art = (inv.get("rechnungsart") or "normal", inv.get("angebot_id"), inv.get("vertrag_id"), int(bool(inv.get("erechnung"))),
+               "en" if inv.get("sprache") == "en" else "de")
         if inv_id:
             con.execute(
                 "UPDATE rechnungen SET nummer=?, datum=?, kunde_id=?, kunde_json=?,"
                 " positionen_json=?, zahlungsbedingung=?, gesamt=?, bezahlt=?, kleinunternehmer=?, ust_satz=?,"
                 " veranstaltungsort_json=?, fahrt_erfassen=?, rechnungsart=?, angebot_id=COALESCE(?, angebot_id),"
-                " vertrag_id=COALESCE(?, vertrag_id), erechnung=? WHERE id=?",
+                " vertrag_id=COALESCE(?, vertrag_id), erechnung=?, sprache=? WHERE id=?",
                 vals + steuer + ort + art + (inv_id,))
             return inv_id
         return con.execute(
             "INSERT INTO rechnungen (nummer, datum, kunde_id, kunde_json, positionen_json,"
             " zahlungsbedingung, gesamt, bezahlt, festgeschrieben, storno_von, bezahlt_am, kleinunternehmer, ust_satz,"
-            " veranstaltungsort_json, fahrt_erfassen, absender_json, rechnungsart, angebot_id, vertrag_id, erechnung)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " veranstaltungsort_json, fahrt_erfassen, absender_json, rechnungsart, angebot_id, vertrag_id, erechnung, sprache)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             vals + (int(bool(inv.get("festgeschrieben"))), inv.get("storno_von"), inv.get("bezahlt_am")) + steuer + ort
             + (_absender_text(inv.get("absender")) if inv.get("festgeschrieben") else None,) + art).lastrowid
 
@@ -674,6 +730,41 @@ def set_paid(inv_id, paid, absender):
                         (_absender_text(absender), inv_id))
         else:
             con.execute("UPDATE rechnungen SET bezahlt = 0, bezahlt_am = NULL WHERE id = ?", (inv_id,))
+
+
+def eingaenge(inv):
+    """Zahlungseingänge einer Rechnung → [(datum, brutto)]: Teilzahlungen, beim Abhaken der Rest zum Bezahlt-Datum.
+    Ohne Teilzahlungen wie bisher: der ganze Betrag zum Bezahlt-Datum."""
+    tz = [(z["datum"], float(z["betrag"])) for z in inv.get("teilzahlungen") or []]
+    if inv.get("bezahlt") and inv.get("bezahlt_am"):
+        rest = round(float(inv["gesamt"]) - sum(b for _, b in tz), 2)
+        if abs(rest) >= 0.01:
+            tz.append((inv["bezahlt_am"], rest))
+    return sorted(tz)
+
+
+def add_teilzahlung(inv_id, datum, betrag, notiz, absender):
+    """Teilzahlung vermerken; ist damit alles bezahlt, wird die Rechnung abgehakt (Bezahlt-Datum = letzte Zahlung).
+    Wie beim Abhaken wird die Rechnung festgeschrieben. Rückgabe: True, wenn jetzt vollständig bezahlt."""
+    with connect() as con:
+        con.execute("INSERT INTO teilzahlungen (rechnung_id, datum, betrag, notiz) VALUES (?, ?, ?, ?)", (inv_id, datum, betrag, notiz))
+        gesamt = con.execute("SELECT gesamt FROM rechnungen WHERE id = ?", (inv_id,)).fetchone()["gesamt"]
+        summe, letzte = con.execute("SELECT SUM(betrag), MAX(datum) FROM teilzahlungen WHERE rechnung_id = ?", (inv_id,)).fetchone()
+        if summe >= float(gesamt) - 0.005:
+            con.execute("UPDATE rechnungen SET bezahlt = 1, bezahlt_am = ?," + _FEST + " WHERE id = ?",
+                        (letzte, _absender_text(absender), inv_id))
+            return True
+        con.execute("UPDATE rechnungen SET" + _FEST + " WHERE id = ?", (_absender_text(absender), inv_id))
+        return False
+
+
+def delete_teilzahlung(inv_id, zid):
+    """Teilzahlung entfernen (z. B. Tippfehler); war die Rechnung dadurch bezahlt, ist sie wieder offen."""
+    with connect() as con:
+        if not con.execute("DELETE FROM teilzahlungen WHERE id = ? AND rechnung_id = ?", (zid, inv_id)).rowcount:
+            return False
+        con.execute("UPDATE rechnungen SET bezahlt = 0, bezahlt_am = NULL WHERE id = ? AND bezahlt = 1", (inv_id,))
+        return True
 
 
 def festschreiben(inv_id, absender):
@@ -699,10 +790,14 @@ def absender_nachtragen(absender):
 
 # ---------- Mahnungen ----------
 
-def add_mahnung(inv_id, stufe, datum, frist, absender):
+def add_mahnung(inv_id, stufe, datum, frist, absender, zinsen=None):
+    """zinsen (seit 1.17): {"zinsen", "pauschale", ...Angaben zur Berechnung} oder None."""
+    z = zinsen or {}
     with connect() as con:
-        return con.execute("INSERT INTO mahnungen (rechnung_id, stufe, datum, frist, absender_json) VALUES (?, ?, ?, ?, ?)",
-                           (inv_id, stufe, datum, frist, _absender_text(absender))).lastrowid
+        return con.execute("INSERT INTO mahnungen (rechnung_id, stufe, datum, frist, absender_json, zinsen, pauschale, zins_json)"
+                           " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                           (inv_id, stufe, datum, frist, _absender_text(absender), z.get("zinsen") or 0, z.get("pauschale") or 0,
+                            json.dumps(z) if z else None)).lastrowid
 
 
 def get_mahnung(mahnung_id):
@@ -832,12 +927,14 @@ def _mit_versand(con, angebote):
 def list_offers():
     with connect() as con:
         return _mit_versand(con, [_offer_from_row(r) for r in con.execute(
-            "SELECT * FROM angebote ORDER BY datum DESC, nummer DESC")])
+            "SELECT * FROM angebote WHERE geloescht_am IS NULL ORDER BY datum DESC, nummer DESC")])
 
 
-def get_offer(offer_id):
+def get_offer(offer_id, papierkorb=False):
+    """papierkorb=True: auch ein gelöschtes Angebot (seit 1.17 im Papierkorb) liefern."""
     with connect() as con:
-        r = con.execute("SELECT * FROM angebote WHERE id = ?", (offer_id,)).fetchone()
+        r = con.execute("SELECT * FROM angebote WHERE id = ?" + ("" if papierkorb else " AND geloescht_am IS NULL"),
+                        (offer_id,)).fetchone()
         return _mit_versand(con, [_offer_from_row(r)])[0] if r else None
 
 
@@ -845,19 +942,20 @@ def save_offer(a, offer_id=None):
     vals = (a["nummer"], a["datum"], a["gueltig_bis"], a.get("kunde_id"), json.dumps(a["kunde"]),
             json.dumps(a["positionen"]), a["zahlungsbedingung"], a["hinweise"], a["gesamt"],
             _ku(a.get("kleinunternehmer")), a.get("ust_satz"),
-            json.dumps(a["veranstaltungsort"]) if a.get("veranstaltungsort") else None)
+            json.dumps(a["veranstaltungsort"]) if a.get("veranstaltungsort") else None,
+            "en" if a.get("sprache") == "en" else "de")
     with connect() as con:
         if offer_id:
             con.execute(
                 "UPDATE angebote SET nummer=?, datum=?, gueltig_bis=?, kunde_id=?, kunde_json=?,"
                 " positionen_json=?, zahlungsbedingung=?, hinweise=?, gesamt=?, kleinunternehmer=?, ust_satz=?,"
-                " veranstaltungsort_json=? WHERE id=?",
+                " veranstaltungsort_json=?, sprache=? WHERE id=?",
                 vals + (offer_id,))
             return offer_id
         return con.execute(
             "INSERT INTO angebote (nummer, datum, gueltig_bis, kunde_id, kunde_json, positionen_json,"
-            " zahlungsbedingung, hinweise, gesamt, kleinunternehmer, ust_satz, veranstaltungsort_json)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", vals).lastrowid
+            " zahlungsbedingung, hinweise, gesamt, kleinunternehmer, ust_satz, veranstaltungsort_json, sprache)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", vals).lastrowid
 
 
 def set_offer_status(offer_id, status, rechnung_id=None):
@@ -887,8 +985,32 @@ def anzahlung_verrechnet(anzahlung_id, ausser=None):
 
 
 def delete_offer(offer_id):
+    """Seit 1.17: in den Papierkorb (wiederherstellbar). Endgültig: purge_offer."""
     with connect() as con:
-        con.execute("DELETE FROM angebote WHERE id = ?", (offer_id,))
+        con.execute("UPDATE angebote SET geloescht_am = ? WHERE id = ? AND geloescht_am IS NULL",
+                    (datetime.now().isoformat(timespec="seconds"), offer_id))
+
+
+def restore_offer(offer_id):
+    with connect() as con:
+        return con.execute("UPDATE angebote SET geloescht_am = NULL WHERE id = ? AND geloescht_am IS NOT NULL", (offer_id,)).rowcount
+
+
+def purge_offer(offer_id):
+    """Nur aus dem Papierkorb."""
+    with connect() as con:
+        return con.execute("DELETE FROM angebote WHERE id = ? AND geloescht_am IS NOT NULL", (offer_id,)).rowcount
+
+
+def deleted_offers():
+    with connect() as con:
+        return [_offer_from_row(r) for r in con.execute(
+            "SELECT * FROM angebote WHERE geloescht_am IS NOT NULL ORDER BY geloescht_am DESC")]
+
+
+def nummer_im_papierkorb(nummer, table):
+    with connect() as con:
+        return con.execute(f"SELECT 1 FROM {table} WHERE nummer = ? AND geloescht_am IS NOT NULL", (nummer,)).fetchone() is not None
 
 
 # ---------- Einstellungen (Absender, Bank, Nummern, Paperless …) ----------

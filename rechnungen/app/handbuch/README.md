@@ -123,7 +123,12 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - **Datensicherung & Export**: Unter ⚙ Einstellungen alle Daten samt Ausgaben-Belegen als eine Sicherungsdatei herunterladen bzw. wieder einspielen. Die Startseite zeigt, wie lange die letzte Sicherung her ist, und erinnert nach einstellbarer Zeit (Standard 30 Tage) an eine neue. Dazu ein **Export für den Steuerberater**: alle Rechnungen eines Jahres als Excel-Tabelle (CSV, mit Bezahlt-Datum, Stornos und ggf. Umsatzsteuer) plus PDFs, dazu EÜR, Ausgaben, Fahrten, Anlagenverzeichnis und alle Belege – als ein ZIP. Die Desktop-Version sichert zusätzlich automatisch einmal pro Tag.
 - **Booking-Verträge** (Menü Dokumente): aus einem Angebot oder ohne Angebot, mit deiner Vorlage (Verpflegung, Ersatz-DJ, GEMA, Schäden durch Gäste und 16 weitere Bausteine, eigene Abschnitte, eigener Vertrag zum Hochladen), PDF, Versand per Mail und Unterschrift (Datei, Mail-Bestätigung oder vor Ort – auch direkt auf dem Handy oder Tablet mit dem Finger, beide Unterschriften landen im PDF).
 - **Vom Vertrag zur Rechnung**: Vor der Feier erinnert die Startseite an die vereinbarte Anzahlung, danach an die Rechnung – ein Klick übernimmt Kunde, Termin, Ort und Gage (mit Anzahlung als Schlussrechnung), Verlängerung oder weitere Posten lassen sich vor dem Speichern ergänzen. **Bar bezahlt** (Quittung von Hand auf dem Quittungsblock) wird nur für die Kundenakte vermerkt – Betrag, Tag, Nummer vom Block, auf Wunsch ein Foto vom Durchschlag; in EÜR, Export und Kleinunternehmer-Grenze zählt es nicht.
-- **Kundenakte** (Stammdaten → Kunden): je Kunde Umsatz, Feiern, üblicher Preis, letzte und nächste Feier und alle Angebote, Verträge, Rechnungen und Barzahlungen, dazu eigene **Notizen** (erscheinen beim Schreiben eines Angebots oder einer Rechnung, nie auf dem Beleg). Doppelt angelegte Kunden erkennt die App und führt sie auf Wunsch zusammen – ohne dass eine Rechnung verloren geht. Stammkunden bekommen knapp ein Jahr nach ihrer letzten Feier eine Erinnerung auf der Startseite – „Diesmal nicht“ oder „Nicht mehr erinnern“ blenden sie aus.
+- **Anfahrt** als Position mit einem Klick (Kilometer aus OpenStreetMap oder von Hand, Preis je km und Freikilometer einstellbar).
+- **Belege auf Englisch**: Rechnung, Angebot, Mahnung und E-Mail auf Englisch – pro Beleg wählbar.
+- **Teilzahlungen**: Raten und Anzahlungen ohne eigene Rechnung eintragen – die Rechnung zeigt den Rest, die EÜR zählt jede Zahlung an ihrem Tag.
+- **Verzugszinsen** in der Mahnung auf Wunsch (§ 288 BGB, bei Unternehmen mit 40-€-Pauschale) und ein **Papierkorb** für gelöschte Angebote und Verträge.
+- **Termin schon belegt?** Beim Schreiben eines Angebots, einer Rechnung oder eines Vertrags warnt die App, wenn du an diesem Tag schon bei einem anderen Kunden gebucht bist.
+- **Kundenakte** (Stammdaten → Kunden): je Kunde Umsatz, Feiern, üblicher Preis, letzte und nächste Feier und alle Angebote, Verträge, Rechnungen und Barzahlungen, dazu eigene **Notizen** (erscheinen beim Schreiben eines Angebots oder einer Rechnung, nie auf dem Beleg). Doppelt angelegte Kunden erkennt die App und führt sie auf Wunsch zusammen – ohne dass eine Rechnung verloren geht. Alle Kunden lassen sich als Excel-Tabelle (CSV) oder für die Kontakte-App (vCard) herunterladen. Stammkunden bekommen knapp ein Jahr nach ihrer letzten Feier eine Erinnerung auf der Startseite – „Diesmal nicht“ oder „Nicht mehr erinnern“ blenden sie aus.
 - **Angebote**: Im selben Editor wie Rechnungen (Kunde, Rechnungsposten mit von/bis-Zeiten, Preise) – mit eigenem Nummernkreis, Angebotsdatum, **Gültig bis** (Bindefrist, Standard 30 Tage), optionaler Zahlungsbedingung und freien **Hinweisen** (z. B. Verlängerungsstunde, Leistungsumfang, GEMA). Das PDF hat dasselbe Layout wie die Rechnung (`Angebot_001_120627.pdf`). Oben in der Angebotsansicht und auf der Startseite: **Offene Angebote** mit Angebotsdatum und Restlaufzeit („noch 12 Tage“, „seit 3 Tagen abgelaufen“), auf der Startseite zusätzlich ein Hinweis, wenn ein Angebot in den nächsten 3 Tagen abläuft. In der Angebotsliste: mehrere markieren und als ZIP herunterladen oder an Paperless senden, Status (offen / angenommen / abgelehnt), Restlaufzeit bzw. „abgelaufen“ und **→ Rechnung**, das Kunde und Positionen in eine neue Rechnung übernimmt und das Angebot als angenommen markiert. Bleibt ein Angebot ein paar Tage ohne Antwort, erinnert die Startseite ans **Nachfragen** – mit fertiger Mail.
 - **Import alter Rechnungen und Angebote**: Bisherige PDFs hochladen (gemischt möglich – die App erkennt Rechnung oder Angebot selbst). Empfänger, Positionen und Vorschläge für Rechnungsposten werden erkannt und können übernommen werden, optional auch die Rechnungen selbst als Archiv und die Angebote (mit „gültig bis“ und Hinweisen) in die Angebotsliste.
 - **Finanzen**
@@ -138,7 +143,8 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
   - **Abos**: Musikpool, DJ-Software & Co. einmal anlegen – wöchentlich bis alle paar Jahre oder im eigenen Rhythmus. Fällige Abbuchungen erscheinen zum Bestätigen; kommt die Rechnung als Mail oder PDF, hängt die App sie an, statt doppelt zu buchen. Preisänderungen ab einem Datum, Kündigung mit Enddatum, 10-Tage-Regel automatisch.
   - **Jahr abschließen**: Ein fertiges Jahr in drei Schritten prüfen, kontrollieren und abschließen. Die App legt ein Paket mit Abschlussblatt und Prüfsumme ab und sperrt das Jahr gegen Änderungen – ansehen, herunterladen und erneut verschicken geht weiter. Ein Jahr wird nie von selbst gesperrt; wieder öffnen geht mit Begründung. Kleinunternehmer und Fahrzeug gelten je Jahr.
 - **Stammdaten** für Kunden, Rechnungsposten und Zahlungsbedingungen.
-- **Handbuch in der App** (⚙ Einstellungen → Über die App): diese Anleitung mit Bildern und Suche – auch ohne Internet.
+- **Handbuch in der App** (⚙ Einstellungen → Über die App): diese Anleitung mit Bildern und Suche – auch ohne Internet. Kleine **„i“** neben vielen Funktionen erklären kurz, was sie tun, und springen auf Wunsch an die passende Stelle im Handbuch.
+- **Benachrichtigungen**: einmal am Tag eine kurze Meldung mit dem, was neu ansteht – überfällige Rechnungen, Verträge, die nicht unterschrieben zurück sind, Angebote zum Nachfragen, fällige Sicherung; neue Belege aus dem Postfach sofort. In Home Assistant an der Glocke in der Seitenleiste, in der Desktop-Version als Mitteilung von Windows bzw. macOS – bewusst nicht aufs Handy.
 - **Schnellsuche** (Lupe oder Strg/⌘ + K) über Rechnungen, Angebote, Kunden, Belege und Seiten – und ein **Rundgang** durch die App für den Einstieg (beim ersten Start, jederzeit wiederholbar).
 - **Verschlüsselte Sicherungen**: Mit einem Sicherungs-Passwort sind alle Sicherungen verschlüsselt – auch die automatische Tagessicherung der Desktop-Version, ohne dass man dafür etwas eingibt. Auf Wunsch landet jeden Tag eine verschlüsselte Komplettsicherung in einem Cloud-Ordner (Nextcloud, iCloud Drive, OneDrive, NAS).
 - Helles und dunkles Design (folgt der Geräteeinstellung, umschaltbar oben rechts), nutzbar am Computer, Tablet und Handy – auf dem Handy mit Menüleiste unten in Daumenreichweite.
@@ -186,6 +192,18 @@ Bleibt ein Angebot ohne Antwort (Standard 7 Tage nach dem Versand, einstellbar u
 
 Kundennamen eintippen und einen Vorschlag übernehmen (oder neue Adresse eingeben). Pro Position einen Rechnungsposten wählen, von/bis eintragen, Lieferdatum und Preis ergänzen. Zahlungsbedingung wählen, dann **PDF-Vorschau** oder **Rechnung speichern & PDF öffnen**. Gespeichert wird eine Rechnung nur mit den Pflichtangaben: vollständige Anschrift des Kunden (Straße, PLZ, Ort) und ein Lieferdatum bei jeder Position. Die PDF-Vorschau geht auch ohne, Angebote sind davon ausgenommen. Mit dem Kopieren-Symbol bei einer Rechnung oder einem Angebot startet man einen neuen Beleg mit denselben Angaben.
 
+### Anfahrt
+
+**＋ Anfahrt** neben „Position hinzufügen“ rechnet die Anfahrt zum Veranstaltungsort als eigene Position, z. B. **Anfahrt Eichdorf – 2 × 38 km à 0,50 €**. Die Entfernung kommt aus OpenStreetMap, wenn das unter ⚙ Einstellungen → Fahrten eingeschaltet ist – sonst trägst du sie im Fenster selbst ein. Preis je Kilometer (Standard 0,50 €), **Freikilometer** (z. B. die ersten 20 km frei) und ob Hin- und Rückfahrt zählen, stellst du unter ⚙ Einstellungen → Rechnungen & Angebote → **Anfahrt berechnen** ein. Das ist der Preis für den Kunden – die Kilometerpauschale für deine EÜR bleibt davon unberührt.
+
+### Belege auf Englisch
+
+Für Kunden aus dem Ausland oder internationale Firmen gibt es im Editor unter **Sprache des Belegs** „English“. Dann sind PDF und E-Mail auf Englisch: Invoice / Quotation, Datum wie „22 November 2026“, Beträge wie „EUR 1,200.00“, der Kleinunternehmer-Hinweis und die Zahlungsbedingung („Please transfer the amount within 8 days …“). Aus den Rechnungsposten wird z. B. „DJ – Wedding – 17:00 to 2:00“; eigene Texte und Hinweise schreibst du selbst auf Englisch. Rechnung aus einem englischen Angebot, Stornorechnung, Zahlungserinnerung und Mahnungen bleiben englisch.
+
+### Termin schon belegt?
+
+Sobald bei einer Position das Datum der Feier steht, schaut die App nach, ob du an diesem Tag schon gebucht bist – durch einen verschickten oder unterschriebenen Vertrag, ein angenommenes Angebot oder eine Rechnung eines **anderen** Kunden. Dann steht über den Positionen ein gelber Hinweis, z. B. **⚠ Am Sa., 12.06.2027 bist du schon gebucht: Hochzeit – Anna Muster (Vertrag V003, unterschrieben)**. Dasselbe gilt im Vertrag beim Datum. Es ist nur ein Hinweis – zwei Auftritte an einem Tag (nachmittags und abends) gehen weiterhin. Angebot, Vertrag und Rechnung desselben Kunden sind dieselbe Feier und lösen keine Warnung aus; offene Angebote und Vertragsentwürfe zählen noch nicht als gebucht.
+
 ### Nachlass
 
 Unter den Positionen fügt **＋ Nachlass** eine Zeile hinzu: Wert eintragen, **%** oder **€** wählen und eine Bezeichnung (z. B. „Stammkundenrabatt“ oder „Freitagsrabatt“). Der Betrag wird von den übrigen Positionen abgezogen und erscheint auf Angebot und Rechnung als eigene Zeile, z. B. „Stammkundenrabatt 10 %  −120,00 €“. Mit Umsatzsteuer wird vom Nettobetrag abgezogen; eine Anzahlung wird bei der Schlussrechnung weiterhin extra abgezogen. Wird aus dem Angebot eine Rechnung, kommt der Nachlass mit.
@@ -210,7 +228,9 @@ Alle Datumsfelder nehmen das Datum einfach getippt an – `7.10.2019`, `07.10.19
 
 ### Rechnungen
 
-Oben die offenen Rechnungen mit Restzeit. Ist eine Rechnung bezahlt, Haken setzen – sie wandert ins Archiv. Bei überfälligen Rechnungen erzeugt der grüne Button die nächste Stufe (Zahlungserinnerung → 1. Mahnung → 2. Mahnung) als PDF. 🔒 schreibt eine Rechnung fest, ✕ löscht sie bzw. storniert sie, wenn sie schon festgeschrieben ist. Im Archiv stehen bezahlte und stornierte Rechnungen; dort lassen sich Rechnungen auch stornieren.
+Oben die offenen Rechnungen mit Restzeit. Ist eine Rechnung bezahlt, Haken setzen – sie wandert ins Archiv. Bei überfälligen Rechnungen erzeugt der grüne Button die nächste Stufe (Zahlungserinnerung → 1. Mahnung → 2. Mahnung) als PDF. Ab der 1. Mahnung lassen sich auf Wunsch **Verzugszinsen** dazurechnen (§ 288 BGB): Basiszinssatz (ändert sich zum 1. Januar und 1. Juli – bei der Bundesbank nachsehen; die App merkt sich den zuletzt verwendeten) plus 5 Prozentpunkte, bei Unternehmen plus 9 Prozentpunkte und 40 € Pauschale. Gezählt wird ab dem Tag nach der Frist aus der Zahlungserinnerung; die Mahnung zeigt Zinsen, Pauschale und den neuen Gesamtbetrag (auch im QR-Code). Zahlt der Kunde Zinsen oder Pauschale, trägst du sie unter Finanzen → EÜR als sonstige Einnahme ein.
+
+**Teilzahlungen:** Zahlt ein Kunde in Raten oder erst einen Teil, trägt **€** bei der offenen Rechnung (bzw. **€ Teilzahlung** auf der Startseite) Betrag, Datum und eine Notiz ein. Die Rechnung zeigt dann „noch … offen“ mit Balken; ist alles da, wird sie von selbst abgehakt (Bezahlt-Datum = letzte Zahlung). In der EÜR, bei der Kleinunternehmer-Grenze und im Export zählt jede Zahlung im Jahr ihres Eingangs. Zahlungserinnerung, Mahnung, Verzugszinsen und QR-Code beziehen sich nur noch auf den offenen Rest. Eine falsch eingetragene Zahlung lässt sich im selben Fenster wieder entfernen – außer in einem abgeschlossenen Jahr. Wird eine angezahlte Rechnung storniert, gilt nur das Gezahlte als erstattet. 🔒 schreibt eine Rechnung fest, ✕ löscht sie bzw. storniert sie, wenn sie schon festgeschrieben ist. Im Archiv stehen bezahlte und stornierte Rechnungen; dort lassen sich Rechnungen auch stornieren.
 
 ![Screenshot: Rechnungen](docs/bilder/rechnungen.png)
 
@@ -236,7 +256,7 @@ Das QR-Symbol bei einer offenen Rechnung zeigt den GiroCode groß an – der Kun
 
 ### Angebote
 
-Über **Angebote → Neues Angebot** im selben Editor schreiben – zusätzlich mit **Gültig bis** und freien **Hinweisen** (z. B. Verlängerungsstunde, GEMA). In **Angebote → Angebote** stehen oben die offenen Angebote mit Restlaufzeit, darunter alle Angebote mit Status (offen / angenommen / abgelehnt). **→ Rechnung** macht aus einem Angebot eine neue Rechnung und markiert es als angenommen; **Abgelehnt** nimmt ein abgesagtes Angebot aus den offenen (rückgängig über den Status in der Liste).
+Über **Angebote → Neues Angebot** im selben Editor schreiben – zusätzlich mit **Gültig bis** und freien **Hinweisen** (z. B. Verlängerungsstunde, GEMA). In **Angebote → Angebote** stehen oben die offenen Angebote mit Restlaufzeit, darunter alle Angebote mit Status (offen / angenommen / abgelehnt). **→ Rechnung** macht aus einem Angebot eine neue Rechnung und markiert es als angenommen; **Abgelehnt** nimmt ein abgesagtes Angebot aus den offenen (rückgängig über den Status in der Liste). Gelöschte Angebote und Verträge landen im **🗑 Papierkorb** unter der jeweiligen Liste – dort lassen sie sich wiederherstellen oder endgültig löschen (erst dann ist auch die Angebotsnummer wieder frei). Unterschriebene Verträge lassen sich nicht löschen.
 
 ![Screenshot: Angebote](docs/bilder/angebote.png)
 
@@ -281,9 +301,11 @@ Dieselben Knöpfe gibt es in **Dokumente → Verträge** (mit dem Stand: „Anza
 
 ### Kundenakte
 
-Unter **Stammdaten → Kunden** stehen alle Kunden mit Feiern, Umsatz und letzter bzw. nächster Feier, nach Umsatz sortiert. Wer in mindestens zwei Jahren gebucht hat, ist **Stammkunde**. Ein Klick auf den Namen – auch im Archiv, bei den Angeboten und Verträgen oder in der Schnellsuche – öffnet die **Kundenakte**: Anschrift, ＋ Angebot / Vertrag / Rechnung, Umsatz, Feiern, üblicher Preis, Umsatz je Jahr und alle Angebote, Verträge, Rechnungen und Barzahlungen (ein Klick öffnet sie; eine versehentlich vermerkte Barzahlung lässt sich dort löschen).
+Unter **Stammdaten → Kunden** stehen alle Kunden mit Feiern, Umsatz und letzter bzw. nächster Feier, nach Umsatz sortiert. Wer in mindestens zwei Jahren gebucht hat, ist **Stammkunde**. Ein Klick auf den Namen – auch im Archiv, bei den Angeboten und Verträgen oder in der Schnellsuche – öffnet die **Kundenakte**: Anschrift, E-Mail und Telefon (am Handy antippen zum Anrufen), ＋ Angebot / Vertrag / Rechnung, Umsatz, Feiern, üblicher Preis, Umsatz je Jahr und alle Angebote, Verträge, Rechnungen und Barzahlungen (ein Klick öffnet sie; eine versehentlich vermerkte Barzahlung lässt sich dort löschen).
 
 Steht bei einem Stammkunden der Jahrestag der letzten Feier in den nächsten sechs Wochen an und gibt es noch nichts Neues, erinnert die Startseite: **↻ Stammkunde …: letztes Jahr am … – Angebot schicken?** In der Akte macht **Angebot wie letztes Jahr** daraus ein neues Angebot. **Diesmal nicht** (oder ✕ auf der Startseite) blendet die Erinnerung bis zum nächsten Jahr aus, **Nicht mehr erinnern** für diesen Kunden ganz – **Wieder einschalten** steht dann in der Akte.
+
+**Kunden herunterladen:** Über der Liste lädt **⇩ Excel-Tabelle (CSV)** alle Kunden mit Anschrift, E-Mail, Anzahl Rechnungen, Umsatz, letzter Feier und Notiz herunter (öffnet sich in Excel oder Numbers). **⇩ Kontakte (vCard)** enthält Name, Anschrift und E-Mail für die Kontakte-App (Mac, iPhone, Outlook, Google) – Vereine und Firmen als Firma, alle in der Gruppe „DJ-Kunden“; die Notizen bleiben in der App.
 
 ![Screenshot: Kunden](docs/bilder/kunden.png)
 
@@ -441,7 +463,7 @@ Die App ersetzt keinen Steuerberater und übermittelt nichts an ELSTER. Das Pake
 
 ## Einstellungen
 
-Alle Einstellungen werden **in der App** gemacht: oben rechts auf **⚙** klicken. Links stehen die Themen – **Absender & Bank, Rechnungen & Angebote, E-Mail, Belege & Ablage, Fahrten, Datensicherung, Über die App** –, rechts die Einstellungen dazu; **Einstellungen speichern** bleibt unten immer sichtbar. Fehlen Angaben für Rechnungen, zeigt ein roter Punkt am Thema, wo. Auf dem Handy stehen die Themen als Leiste oben.
+Alle Einstellungen werden **in der App** gemacht: oben rechts auf **⚙** klicken. Links stehen die Themen – **Absender & Bank, Rechnungen & Angebote, E-Mail, Belege & Ablage, Fahrten, Datensicherung, Benachrichtigungen, Über die App** –, rechts die Einstellungen dazu; **Einstellungen speichern** bleibt unten immer sichtbar. Fehlen Angaben für Rechnungen, zeigt ein roter Punkt am Thema, wo. Auf dem Handy stehen die Themen als Leiste oben.
 
 ![Screenshot: Einstellungen](docs/bilder/einstellungen.png)
 
@@ -450,7 +472,7 @@ Alle Einstellungen werden **in der App** gemacht: oben rechts auf **⚙** klicke
 | Absender | Name (Absender, Gruß, Kontoinhaber), Straße, PLZ und Ort, Telefon, Ort vor dem Datum („Musterstadt, den …“) |
 | Bankverbindung | Bank, abweichender Kontoinhaber, IBAN, BIC, QR-Code zum Bezahlen (GiroCode) drucken |
 | Steuer | Steuernummer, Kleinunternehmer (§ 19 UStG) – Hinweis auf die Steuerbefreiung (ab Belegdatum 18.11.2026: „Steuerbefreiung nach § 19 UStG (Kleinunternehmerregelung)“, ältere Belege behalten ihre ursprüngliche Formulierung); ohne Kleinunternehmerregelung: Umsatzsteuersatz (19 % / 7 %) und optional USt-IdNr. |
-| Nummern & Fristen | Rechnungen ab Nr., Angebote ab Nr. (danach wird automatisch hochgezählt), Gültigkeit neuer Angebote in Tagen |
+| Nummern & Fristen | Rechnungen ab Nr., Angebote ab Nr. (danach wird automatisch hochgezählt), Gültigkeit neuer Angebote in Tagen; **Nummernformat** je Rechnungen und Angebote: Präfix (z. B. „RE-“), Jahr davor („RE-2026-038“) und auf Wunsch jedes Jahr wieder ab 1 – ohne Neubeginn wird einfach weitergezählt, schon geschriebene Nummern bleiben |
 | Ablage & Paperless | Ordner für PDF-Kopien (Standard `/share/rechnungen`), **Belege-Ordner** (Standard `/share/belege`, wird automatisch eingelesen) mit „Eingelesene Dateien verschieben“, „Paperless-ngx ist installiert“, Paperless-Eingangsordner; **Belege aus Paperless** |
 | Fahrten | Fahrzeug (Privatfahrzeug mit Kilometerpauschale / Betriebsfahrzeug), Kilometersatz, Startadresse (Standard: eigene Adresse), Kartendienst OpenStreetMap ein/aus, „Fahrt erfassen“ bei neuen Rechnungen |
 | E-Mail-Versand | eigene E-Mail-Adresse, Anbieter-Vorlage, Postausgangsserver (SMTP), Port, Verschlüsselung, Benutzername, Passwort, „Antworten an“, Kopie an mich, Textvorlagen für Rechnung / Angebot / Mahnung |
@@ -467,6 +489,16 @@ Die Angaben erscheinen in Absenderzeile, Gruß und Fußzeile jeder Rechnung und 
 Diese Anleitung gibt es auch in der App: **⚙ Einstellungen → Über die App → 📖 Handbuch** (oder „Handbuch“ in der Schnellsuche). Links stehen alle Abschnitte, rechts der Text mit Bildern; die Suche oben markiert die Fundstellen und zeigt links nur noch die passenden Abschnitte. Das Handbuch ist in die App eingebaut und geht auch ohne Internet.
 
 ![Screenshot: Handbuch](docs/bilder/handbuch.png)
+
+### Benachrichtigungen
+
+Unter **⚙ Einstellungen → Benachrichtigungen** schaltest du ein, dass die App sich von selbst meldet:
+
+- **Wann:** einmal am Tag zur eingestellten Uhrzeit (Standard 9:00 Uhr) eine Meldung mit allem, was **neu** ansteht. Jeder Punkt kommt nur einmal – eine überfällige Rechnung nach einer Woche noch einmal, falls sie dann immer noch offen ist. Neue Belege aus dem Postfach melden sich gleich nach dem Abholen.
+- **Was:** Rechnung überfällig, Vertrag seit einer Woche nicht unterschrieben zurück, Angebot nachfragen, neue Belege aus dem Postfach, Sicherung fällig – jedes einzeln abschaltbar. Darunter zeigt die App, was gerade anstehen würde.
+- **Wohin – Home Assistant:** an der **Glocke** in der Seitenleiste von Home Assistant, nicht aufs Handy. Eine neue Meldung ersetzt die vorige. Dafür darf das Add-on seit 1.17 die Home-Assistant-Schnittstelle nutzen – nur für diese Meldung.
+- **Wohin – Desktop-Version:** als Mitteilung von Windows bzw. macOS. Gemeldet wird, solange die App geöffnet ist. Auf dem Mac erscheint sie als Mitteilung von „Skripteditor“; falls nichts kommt, unter Systemeinstellungen → Mitteilungen erlauben.
+- **Probemeldung senden** prüft die Einrichtung.
 
 ### E-Mail-Versand
 

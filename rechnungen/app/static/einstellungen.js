@@ -11,6 +11,7 @@ const EINST_THEMEN = [
   ["belege", "Belege & Ablage", `<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>`],
   ["fahrten", "Fahrten", `<path d="M5 16h14l-1.5-5.5A2 2 0 0 0 15.6 9H8.4a2 2 0 0 0-1.9 1.5z"/><circle cx="8" cy="17.5" r="1.5"/><circle cx="16" cy="17.5" r="1.5"/>`],
   ["sicherung", "Datensicherung", `<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>`],
+  ["meldungen", "Benachrichtigungen", `<path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9"/><path d="M10 19a2 2 0 0 0 4 0"/>`],
   ["app", "Über die App", `<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>`],
 ];
 (() => {
@@ -46,6 +47,20 @@ function einstellungenMarkieren() {
   b?.querySelector(".punkt")?.remove();
   if (state.absender && !state.absender.vollstaendig) b?.insertAdjacentHTML("beforeend", `<span class="punkt" title="Angaben für Rechnungen fehlen"></span>`);
 }
+
+// ======================= Nummernformat (seit 1.17) =======================
+
+function nrBeispiel() {
+  const f = $("#einstellungen").elements, jahr = new Date().getFullYear();
+  for (const [k, id] of [["nummer", "rechnung"], ["angebot", "angebot"]]) {
+    if (f[`${k}_jaehrlich`].checked) f[`${k}_jahr`].checked = true;   // Neubeginn nur mit Jahr in der Nummer (sonst doppelt)
+    f[`${k}_jahr`].disabled = f[`${k}_jaehrlich`].checked;
+    const nr = `${f[`${k}_praefix`].value.trim()}${f[`${k}_jahr`].checked ? jahr + "-" : ""}${f[`${k}_jaehrlich`].checked ? "001" : "038"}`;
+    $(`#nr-bsp-${id}`).textContent = `→ z. B. ${nr}`;
+  }
+}
+$("#einstellungen").addEventListener("input", e => { if (e.target.closest(".nr-format")) nrBeispiel(); });
+$("#einstellungen").addEventListener("change", e => { if (e.target.closest(".nr-format")) nrBeispiel(); });
 
 // ======================= Belege aus dem Postfach =======================
 

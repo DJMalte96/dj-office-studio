@@ -37,7 +37,7 @@ args += ["--hidden-import", "texterkennung", "--collect-data", "rapidocr", "--co
          "--collect-all", "pypdfium2_raw", "--collect-all", "pypdfium2"]
 # Seit 1.15 gebraucht: cryptography (verschlüsselte Sicherungen) – fest auf 48.0.1 mit fertigem universal2-Paket
 # (siehe requirements.txt; selbst gebaut verlangte die App das macOS des Build-Rechners). msoffcrypto bleibt draußen.
-args += ["--exclude-module", "msoffcrypto", "--hidden-import", "sicherung", "--hidden-import", "verschluesselung", "--hidden-import", "postfach", "--hidden-import", "handbuch", "--hidden-import", "markdown",
+args += ["--exclude-module", "msoffcrypto", "--hidden-import", "sicherung", "--hidden-import", "verschluesselung", "--hidden-import", "postfach", "--hidden-import", "meldungen", "--hidden-import", "termine", "--hidden-import", "handbuch", "--hidden-import", "markdown",
          "--hidden-import", "kundenakte", "--hidden-import", "vertraege", "--hidden-import", "zugferd",
          "--hidden-import", "facturx"]
 # factur-x: nur das Schema für EN 16931 und die XMP-Vorlagen mitnehmen – die übrigen Schemata haben so lange Dateinamen,

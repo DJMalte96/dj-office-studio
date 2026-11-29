@@ -1141,14 +1141,27 @@ def _zahlungen(rechnungen, jahr):
     jahr = str(jahr)
     out = []
     for r in rechnungen:
-        netto = sum(float(p.get("preis") or 0) for p in r["positionen"])
-        if r.get("storno_von"):
-            orig = next((x for x in rechnungen if x["id"] == r["storno_von"]), None)
-            if orig and orig["bezahlt"] and r["datum"].startswith(jahr):
-                out.append((r["datum"], netto))
-        elif r["bezahlt"] and (r.get("bezahlt_am") or "").startswith(jahr):
-            out.append((r["bezahlt_am"], netto))
+        for datum, brutto, netto in buchungen(r, rechnungen):
+            if datum.startswith(jahr):
+                out.append((datum, netto))
     return sorted(out)
+
+
+def buchungen(r, rechnungen):
+    """Geldbewegungen einer Rechnung → [(datum, brutto, netto)]. Seit 1.17 mit Teilzahlungen: jede Zahlung zählt
+    an ihrem Tag. Eine Stornorechnung erstattet, was auf die stornierte Rechnung schon gezahlt war (negativ)."""
+    netto = sum(float(p.get("preis") or 0) for p in r["positionen"])
+    gesamt = float(r["gesamt"] or 0)
+    anteil = (netto / gesamt) if gesamt else 1.0
+    if r.get("storno_von"):
+        orig = next((x for x in rechnungen if x["id"] == r["storno_von"]), None)
+        gezahlt = sum(b for _, b in db.eingaenge(orig)) if orig else 0.0
+        if not gezahlt:
+            return []                      # unbezahlte Rechnung storniert → keine Geldbewegung
+        if abs(gezahlt + gesamt) < 0.01:   # voll bezahlt: ganze Stornorechnung
+            return [(r["datum"], gesamt, netto)]
+        return [(r["datum"], -gezahlt, -gezahlt * anteil)]
+    return [(d, b, b * anteil) for d, b in db.eingaenge(r)]
 
 
 def kleinunternehmer_grenzen(jahr, a=None, rechnungen=None, heute=None):
@@ -1231,21 +1244,15 @@ def euer(jahr, a=None):
     erloese = umsatzsteuer = 0.0
     anzahl = 0
     for r in rechnungen:
-        netto = sum(float(p.get("preis") or 0) for p in r["positionen"])
-        ust = r["gesamt"] - netto if r.get("ust_satz") else 0.0
-        if r.get("storno_von"):
-            orig = next((x for x in rechnungen if x["id"] == r["storno_von"]), None)
-            if not (orig and orig["bezahlt"] and r["datum"].startswith(jahr)):
-                continue                      # unbezahlte Rechnung storniert → keine Geldbewegung
-            datum = r["datum"]
-        elif r["bezahlt"] and r.get("bezahlt_am", "") and r["bezahlt_am"].startswith(jahr):
-            datum = r["bezahlt_am"]
-            anzahl += 1
-        else:
+        b_jahr = [(d, b, n) for d, b, n in buchungen(r, rechnungen) if d.startswith(jahr)]   # seit 1.17 auch Teilzahlungen
+        if not b_jahr:
             continue
-        erloese += netto if not ku else r["gesamt"]
-        umsatzsteuer += 0 if ku else ust
-        monate[int(datum[5:7])]["einnahmen"] += r["gesamt"]
+        if not r.get("storno_von") and r["bezahlt"] and (r.get("bezahlt_am") or "").startswith(jahr):
+            anzahl += 1
+        for datum, brutto, netto in b_jahr:
+            erloese += netto if not ku else brutto
+            umsatzsteuer += 0 if ku else (brutto - netto if r.get("ust_satz") else 0.0)
+            monate[int(datum[5:7])]["einnahmen"] += brutto
     with db.connect() as con:
         sonstige = [dict(x) for x in con.execute("SELECT * FROM einnahmen_sonstige WHERE datum LIKE ? ORDER BY datum", (f"{jahr}%",))]
     sonstige_summe = 0.0
@@ -1475,13 +1482,16 @@ def export_finanzen(zf, jahr, a):
     zf.writestr(f"EUeR_{jahr}.csv", _csv(zeilen))
 
     ein = [["Zahlungsdatum", "Art", "Nummer / Beschreibung", "Kunde", "Betrag (EUR)"]]
-    for r in sorted(db.list_invoices(), key=lambda r: r.get("bezahlt_am") or r["datum"]):
-        if r["bezahlt"] and not r.get("storno_von") and (r.get("bezahlt_am") or "").startswith(str(jahr)):
-            ein.append([r["bezahlt_am"], "Rechnung", r["nummer"], r["kunde"].get("name", ""), _b(r["gesamt"])])
-        elif r.get("storno_von") and r["datum"].startswith(str(jahr)) and r["gesamt"]:
-            orig = db.get_invoice(r["storno_von"])
-            if orig and orig["bezahlt"]:
-                ein.append([r["datum"], "Storno (Erstattung)", r["nummer"], r["kunde"].get("name", ""), _b(r["gesamt"])])
+    alle = db.list_invoices()
+    zeilen_ein = []
+    for r in alle:
+        for datum, brutto, _n in buchungen(r, alle):
+            if not datum.startswith(str(jahr)):
+                continue
+            art = ("Storno (Erstattung)" if r.get("storno_von")
+                   else "Teilzahlung" if r.get("teilzahlungen") and abs(brutto - float(r["gesamt"])) >= 0.01 else "Rechnung")
+            zeilen_ein.append([datum, art, r["nummer"], r["kunde"].get("name", ""), _b(brutto)])
+    ein += sorted(zeilen_ein)
     ein += [[x["datum"], "Sonstige Einnahme", x["beschreibung"], "", _b(x["betrag"])] for x in e["sonstige"]]
     zf.writestr(f"Einnahmen_{jahr}.csv", _csv(ein))
 

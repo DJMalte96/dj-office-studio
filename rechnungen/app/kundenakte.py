@@ -343,3 +343,77 @@ def erinnerung_setzen():
             con.execute("INSERT INTO kunden_erinnerung (kunde, ruhe) VALUES (?, ?)"
                         " ON CONFLICT(kunde) DO UPDATE SET ruhe = excluded.ruhe", (kunde, ruhe))
     return "", 204
+
+
+# ---------- Kunden exportieren (seit 1.17) ----------
+
+def _kunden_mit_zahlen():
+    """Alle Kunden mit Anzahl Rechnungen, Umsatz (gültige Rechnungen) und letzter Feier."""
+    import termine
+    kunden = db.list_items("kunden")
+    zahlen = {}
+    for r in db.list_invoices():
+        if r.get("storno_von") or r.get("storniert_durch") or not r.get("kunde_id"):
+            continue
+        z = zahlen.setdefault(r["kunde_id"], {"anzahl": 0, "umsatz": 0.0, "letzte": ""})
+        z["anzahl"] += 1
+        z["umsatz"] += float(r.get("gesamt") or 0)
+        z["letzte"] = max(z["letzte"], termine.veranstaltung_am(r) or r["datum"])
+    return [(k, zahlen.get(k["id"], {"anzahl": 0, "umsatz": 0.0, "letzte": ""})) for k in kunden]
+
+
+def _firma(name):
+    return bool(re.search(r"(?<!\w)(e\.\s?V\.|GmbH|UG|AG|KG|OHG|GbR|Verein|Firma|Gemeinde|Stadt|Schule|Kita|Club|Hotel|Restaurant)(?!\w)",
+                          name or "", re.I))
+
+
+def _vcard_text(t):
+    return (t or "").replace("\\", "\\\\").replace("\r", "").replace("\n", "\\n").replace(",", "\\,").replace(";", "\\;")
+
+
+def _vcard(k):
+    name = (k.get("name") or "").strip()
+    zeilen = ["BEGIN:VCARD", "VERSION:3.0", f"FN:{_vcard_text(name)}"]
+    if _firma(name):
+        zeilen += ["N:;;;;", f"ORG:{_vcard_text(name)}"]
+    else:
+        teile = name.rsplit(" ", 1)
+        nach, vor = (teile[1], teile[0]) if len(teile) == 2 else (name, "")
+        zeilen.append(f"N:{_vcard_text(nach)};{_vcard_text(vor)};;;")
+        if k.get("zusatz"):
+            zeilen.append(f"ORG:{_vcard_text(k['zusatz'])}")
+    if k.get("strasse") or k.get("ort"):
+        zeilen.append(f"ADR;TYPE=HOME:;;{_vcard_text(k.get('strasse'))};{_vcard_text(k.get('ort'))};;{_vcard_text(k.get('plz'))};Deutschland")
+    if k.get("email"):
+        zeilen.append(f"EMAIL;TYPE=INTERNET:{_vcard_text(k['email'])}")
+    if k.get("telefon"):
+        zeilen.append(f"TEL;TYPE=VOICE:{_vcard_text(k['telefon'])}")
+    zeilen += ["CATEGORIES:DJ-Kunden", "END:VCARD"]
+    return "\r\n".join(zeilen) + "\r\n"
+
+
+@bp.get("/api/kunden/export.csv")
+def kunden_csv():
+    import csv
+    import io
+    from finanzen import _zelle   # schützt vor Formeln in Excel (=, +, -, @ am Anfang)
+    out = io.StringIO()
+    w = csv.writer(out, delimiter=";", lineterminator="\r\n")
+    w.writerow(["Name", "Zusatz", "Straße", "PLZ", "Ort", "E-Mail", "Telefon", "Rechnungen", "Umsatz (Euro)", "Letzte Feier", "Notiz"])
+    for k, z in _kunden_mit_zahlen():
+        w.writerow([_zelle(x) for x in (k["name"], k.get("zusatz"), k.get("strasse"), k.get("plz"), k.get("ort"), k.get("email"),
+                                        k.get("telefon"),
+                                        z["anzahl"], f"{z['umsatz']:.2f}".replace(".", ","),
+                                        date.fromisoformat(z["letzte"][:10]).strftime("%d.%m.%Y") if z["letzte"] else "", k.get("notiz"))])
+    return _download(("﻿" + out.getvalue()).encode("utf-8"), "text/csv; charset=utf-8", "csv")
+
+
+@bp.get("/api/kunden/export.vcf")
+def kunden_vcf():
+    return _download("".join(_vcard(k) for k, _ in _kunden_mit_zahlen()).encode("utf-8"), "text/vcard; charset=utf-8", "vcf")
+
+
+def _download(daten, typ, endung):
+    from flask import Response
+    return Response(daten, mimetype=typ.split(";")[0], headers={
+        "Content-Type": typ, "Content-Disposition": f'attachment; filename="Kunden_{date.today():%Y-%m-%d}.{endung}"'})

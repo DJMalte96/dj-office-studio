@@ -134,6 +134,8 @@
             </label>
             <p id="r-zahlung-text" class="hint"></p>
             <p id="aus-angebot" class="aus-angebot hidden"></p>
+            <label class="sprache-wahl">Sprache des Belegs
+              <select id="r-sprache"><option value="de">Deutsch</option><option value="en">English – PDF und E-Mail auf Englisch</option></select></label>
             <label class="erechnung-wahl nur-rechnung"><input type="checkbox" id="r-erechnung">
               <span><b>E-Rechnung (ZUGFeRD)</b><small>Für Firmen und Vereine: Das PDF enthält zusätzlich die Daten für deren Buchhaltung. Für Privatkunden nicht nötig.</small></span></label>
           </div>
@@ -161,8 +163,10 @@
 
         <div class="card">
           <h2>Positionen</h2>
+          <div id="termin-warnung" class="termin-warnung hidden" role="status"></div>
           <div id="positionen"></div>
-          <button type="button" id="pos-add" class="secondary">+ Position hinzufügen</button>
+          <div class="pos-knoepfe"><button type="button" id="pos-add" class="secondary">+ Position hinzufügen</button>
+            <button type="button" id="anfahrt-add" class="secondary">＋ Anfahrt</button></div>
           <div class="nachlass-box" id="nachlass-box"><button type="button" class="secondary small" id="nl-add">＋ Nachlass</button>
             <span class="mini-hinweis">z. B. Stammkunden- oder Freitagsrabatt – als eigene Zeile auf Angebot und Rechnung</span></div>
           <div id="ust-zeilen" class="ust-zeilen hidden"></div>
@@ -252,7 +256,7 @@
     <section id="tab-angebote" class="tab">
       <div id="angebote-offen" class="card"></div>
 
-      <div class="card">
+      <div class="card" id="angebote-alle">
         <div class="row between">
           <h2>Alle Angebote</h2>
           <div class="row">
@@ -278,6 +282,7 @@
         </table>
         <p id="angebote-summe" class="hint"></p>
       </div>
+      <div class="card papierkorb-dok hidden" id="ang-papierkorb" data-pk="angebote"></div>
     </section>
 
     <!-- ================= Dokumente: Verträge (seit 1.13) ================= -->
@@ -288,6 +293,7 @@
         <table class="list"><thead><tr><th>Vertrag</th><th>Termin</th><th class="num">Gage</th><th>Status</th><th></th></tr></thead>
           <tbody id="vt-body"></tbody></table>
       </div>
+      <div class="card papierkorb-dok hidden" id="vt-papierkorb" data-pk="vertraege"></div>
     </section>
 
     <section id="tab-vertragsvorlage" class="tab">
@@ -370,6 +376,20 @@
               <label>Angebote ab Nr.<input name="angebot_startnummer" type="number" min="1" step="1"></label>
             </div>
             <p class="hint">Gibt es schon höhere Nummern, wird ab der höchsten weitergezählt.</p>
+            <div class="nr-format">
+              <strong>Nummernformat</strong>
+              <div class="nr-zeile"><span>Rechnungen</span>
+                <label>Präfix<input name="nummer_praefix" maxlength="10" placeholder="z. B. RE-"></label>
+                <label class="inline"><input type="checkbox" name="nummer_jahr"> Jahr davor</label>
+                <label class="inline"><input type="checkbox" name="nummer_jaehrlich"> jedes Jahr ab 1</label>
+                <span class="nr-bsp" id="nr-bsp-rechnung"></span></div>
+              <div class="nr-zeile"><span>Angebote</span>
+                <label>Präfix<input name="angebot_praefix" maxlength="10" placeholder="z. B. AN-"></label>
+                <label class="inline"><input type="checkbox" name="angebot_jahr"> Jahr davor</label>
+                <label class="inline"><input type="checkbox" name="angebot_jaehrlich"> jedes Jahr ab 1</label>
+                <span class="nr-bsp" id="nr-bsp-angebot"></span></div>
+              <p class="mini-hinweis">Bereits geschriebene Rechnungen behalten ihre Nummer. Ohne „jedes Jahr ab 1“ wird einfach weitergezählt (aus 037 wird RE-038).</p>
+            </div>
             <div class="row">
               <label>Angebote gültig für <span class="opt">(Tage)</span>
                 <input name="angebot_gueltigkeit_tage" type="number" min="1" step="1"></label>
@@ -379,6 +399,15 @@
             <label>Bei Angeboten ohne Antwort nachfragen nach <span class="opt">(Tagen, 0 = nie)</span>
               <input name="nachfassen_tage" type="number" min="0" step="1"></label>
             <p class="hint">Gezählt ab dem Versand per Mail, sonst ab dem Angebotsdatum. Die Startseite erinnert einmal pro Angebot, solange es gültig ist.</p>
+          </div>
+          <div class="card" data-thema="belege-re" id="anfahrt-karte">
+            <h2>Anfahrt berechnen <span class="h2-sub">Knopf „＋ Anfahrt“ im Angebot und in der Rechnung</span></h2>
+            <div class="row">
+              <label>Preis je Kilometer <span class="opt">(€)</span><input name="anfahrt_satz" inputmode="decimal" placeholder="0,50"></label>
+              <label>Freikilometer <span class="opt">(gesamt, 0 = keine)</span><input name="anfahrt_frei_km" type="number" min="0" step="1"></label>
+            </div>
+            <label class="inline"><input type="checkbox" name="anfahrt_hin_rueck"> Hin- und Rückfahrt berechnen</label>
+            <p class="hint">Die Entfernung zum Veranstaltungsort kommt aus OpenStreetMap, wenn das unter Fahrten eingeschaltet ist – sonst trägst du sie ein. Das ist der Preis für den Kunden, unabhängig von der Kilometerpauschale für deine eigene EÜR.</p>
           </div>
           <div class="card" data-thema="belege">
             <h2>Ablage &amp; Paperless</h2>
@@ -552,6 +581,25 @@
                 <select id="export-jahr" aria-label="Jahr"></select>
                 <button type="button" id="export-btn" class="secondary">⇩ Exportieren</button>
               </div>
+            </div>
+          </div>
+        </div>
+        <div class="card" id="mel-karte" data-thema="meldungen">
+          <h2>Von selbst melden <span class="h2-sub">Wichtiges meldet sich, ohne dass du nachsehen musst</span></h2>
+          <p class="hint mel-nicht hidden" id="mel-nicht">Benachrichtigungen gibt es im Home-Assistant-Add-on (Glocke in der Seitenleiste) und in der Desktop-App für Windows und macOS.</p>
+          <div id="mel-alles">
+            <label class="inline"><input type="checkbox" name="meldung_an" id="mel-an"> Benachrichtigungen schicken</label>
+            <div id="mel-teil">
+              <div class="row mel-zeile">
+                <p class="hint nur-ha-mel">In Home Assistant an der <b>Glocke</b> in der Seitenleiste – nicht aufs Handy.</p>
+                <p class="hint nur-desktop-mel">Als Mitteilung von macOS bzw. Windows – oben rechts bzw. unten rechts am Bildschirm.</p>
+                <label class="mel-zeit">Täglich um<select name="meldung_zeit" id="mel-zeit"><option value="09:00">09:00 Uhr</option></select></label>
+              </div>
+              <input type="hidden" name="meldung_arten" id="mel-arten-feld">
+              <div class="mel-arten" id="mel-arten"></div>
+              <div class="mel-jetzt" id="mel-jetzt"></div>
+              <div class="row"><button type="button" class="small secondary" id="mel-probe">Probemeldung senden</button></div>
+              <p class="mini-hinweis">Einmal am Tag kommt eine Meldung mit allem, was <b>neu</b> ansteht – jeder Punkt nur einmal, überfällige Rechnungen nach einer Woche noch einmal. Neue Belege aus dem Postfach melden sich gleich nach dem Abholen. Gemeldet wird, solange die App läuft (am Computer: solange sie geöffnet ist).</p>
             </div>
           </div>
         </div>
@@ -1047,6 +1095,7 @@
             <datalist id="vf-anlaesse"></datalist>
             <div class="vt-zwei"><label>Datum<input id="vf-datum" type="date"></label><label>Gage (€)<input id="vf-gage" type="number" min="0" step="10"></label></div>
             <div class="vt-zwei"><label>von<input id="vf-von" type="time"></label><label>bis<input id="vf-bis" type="time"></label></div>
+            <div id="vt-termin-warnung" class="termin-warnung hidden" role="status"></div>
           </details>
           <section class="vt-gruppe"><h3>Ablauf &amp; Zahlung</h3>
             <div class="vt-zwei"><label>Aufbau ab<input id="vt-aufbau" type="time"></label>
@@ -1116,6 +1165,46 @@
       <p class="mini-hinweis">Die Quittung schreibst du wie gewohnt auf deinen Quittungsblock. Hier wird nur vermerkt, dass bezahlt ist – die Zahlung steht dann in der Kundenakte, und die Erinnerung „Rechnung schreiben“ verschwindet. In EÜR und Export zählt sie nicht.</p>
       <p class="mini-hinweis" id="bar-firma"></p>
       <div class="actions"><button type="button" class="secondary" data-bar="zu">Abbrechen</button><button type="button" data-bar="speichern">Als bar bezahlt vermerken</button></div>
+    </form>
+  </dialog>
+  <dialog id="tz-dialog" class="dialog">
+    <form method="dialog" autocomplete="off">
+      <h2 id="tz-titel">Zahlung</h2>
+      <p class="hint" id="tz-info"></p>
+      <div id="tz-bisher"></div>
+      <div class="vt-zwei">
+        <label>Betrag erhalten (€)<input id="tz-betrag" inputmode="decimal" maxlength="12"></label>
+        <label>Am<input id="tz-datum" type="date"></label>
+      </div>
+      <label>Notiz <span class="opt">(optional, z. B. „Überweisung“ oder „bar bei der Feier“)</span><input id="tz-notiz" maxlength="200"></label>
+      <div class="tz-vorschau" id="tz-vorschau" role="status"></div>
+      <p class="mini-hinweis" id="tz-euer"></p>
+      <div class="actions"><button type="button" class="secondary" data-tz="zu">Abbrechen</button><button type="button" data-tz="ok" id="tz-ok">Zahlung vermerken</button></div>
+    </form>
+  </dialog>
+  <dialog id="anfahrt-dialog" class="dialog">
+    <form method="dialog" autocomplete="off">
+      <h2>Anfahrt berechnen</h2>
+      <p class="hint" id="anf-ziel"></p>
+      <label>Entfernung einfach <span class="opt">(km)</span><input id="anf-km" type="number" min="0" step="0.1" inputmode="decimal"></label>
+      <p class="anf-vorschau" id="anf-vorschau" role="status"></p>
+      <p class="mini-hinweis">Preis je Kilometer und Freikilometer stellst du unter ⚙ Einstellungen → Rechnungen &amp; Angebote ein.</p>
+      <div class="actions"><button type="button" class="secondary" data-anf="zu">Abbrechen</button><button type="button" data-anf="ok" id="anf-ok">Als Position übernehmen</button></div>
+    </form>
+  </dialog>
+  <dialog id="mahn-dialog" class="dialog">
+    <form method="dialog" autocomplete="off">
+      <h2 id="mahn-titel">Mahnung</h2>
+      <p class="hint" id="mahn-info"></p>
+      <label class="inline"><input type="checkbox" id="mahn-zinsen"> Verzugszinsen berechnen</label>
+      <div id="mahn-zins-teil" class="hidden">
+        <label>Basiszinssatz in % <span class="opt">(ändert sich zum 1. Januar und 1. Juli – bei der Bundesbank nachsehen)</span>
+          <input id="mahn-basis" inputmode="decimal" maxlength="6"></label>
+        <label class="inline"><input type="checkbox" id="mahn-firma"> Kunde ist ein Unternehmen – 9 statt 5 Prozentpunkte über dem Basiszinssatz, dazu 40 € Pauschale</label>
+        <p class="mahn-vorschau" id="mahn-vorschau" role="status"></p>
+        <p class="mini-hinweis">Zinsen laufen ab dem Tag nach der Frist aus der Zahlungserinnerung. Zahlt der Kunde Zinsen oder Pauschale, trägst du sie unter Finanzen → EÜR als sonstige Einnahme ein.</p>
+      </div>
+      <div class="actions"><button type="button" class="secondary" data-mahn="zu">Abbrechen</button><button type="button" data-mahn="ok" id="mahn-ok">Erstellen</button></div>
     </form>
   </dialog>
   <dialog id="kundenakte" class="dialog kundenakte" aria-label="Kundenakte">
@@ -1217,6 +1306,8 @@
   <script src="static/sicherung.js"></script>
   <script src="static/handy.js"></script>
   <script src="static/einstellungen.js"></script>
+  <script src="static/meldungen.js"></script>
+  <script src="static/info.js"></script>
   <script src="static/rundgang.js"></script>
 </body>
 </html>

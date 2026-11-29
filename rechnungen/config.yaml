@@ -1,5 +1,5 @@
 name: DJ Office Studio
-version: "1.16.0"
+version: "1.17.0"
 slug: rechnungen
 description: DJ Office Studio – Rechnungen und Angebote schreiben, Kunden und Rechnungsposten verwalten
 url: https://github.com/DJMalte96/dj-office-studio
@@ -11,6 +11,8 @@ ingress: true
 ingress_port: 8099
 # Nur lesend: installierte Add-ons abfragen, um Paperless-ngx automatisch zu finden (Finanzen → Belege aus Paperless)
 hassio_api: true
+# Seit 1.17: Benachrichtigungen an der Glocke in Home Assistant (persistent_notification) – nicht aufs Handy
+homeassistant_api: true
 panel_icon: mdi:album
 panel_title: DJ Office Studio
 map:

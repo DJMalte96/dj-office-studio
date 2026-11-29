@@ -187,6 +187,35 @@ function speichernText() {
   $("#btn-speichern").textContent = state.editId
     ? `${art} ${$("#r-nummer").value} aktualisieren & PDF öffnen`
     : `${art} speichern & PDF öffnen`;
+  terminPruefen();
+}
+
+/* Seit 1.17: Ist der Tag der Feier schon mit einem anderen Kunden belegt? (Vertrag, angenommenes Angebot, Rechnung) */
+let terminUhr = null, terminFrage = "";
+function terminPruefen() {
+  clearTimeout(terminUhr);
+  terminUhr = setTimeout(async () => {
+    const box = $("#termin-warnung"), am = veranstaltungAm({ positionen: posDaten() });
+    const p = new URLSearchParams({ datum: am || "", kunde: $("#k-name").value.trim() });
+    if (istAngebot() ? state.editId : state.ausAngebot) p.set("angebot", istAngebot() ? state.editId : state.ausAngebot);
+    if (!istAngebot() && state.editId) p.set("rechnung", state.editId);
+    if (!istAngebot() && state.ausVertrag) p.set("vertrag", state.ausVertrag);
+    const frage = p.toString();
+    if (frage === terminFrage) return;
+    terminFrage = frage;
+    if (!am) { box.classList.add("hidden"); return; }
+    let d;
+    try { d = await api(`termine/belegt?${frage}`); } catch (e) { return; }
+    if (frage !== terminFrage) return;   // inzwischen geändert
+    box.classList.toggle("hidden", !d.belegt.length);
+    box.innerHTML = d.belegt.length ? terminText(am, d.belegt) : "";
+    if (typeof infoAnbringen === "function") infoAnbringen();   // „i“ am Hinweis (info.js)
+  }, 300);
+}
+function terminText(am, belegt) {
+  const tag = new Date(am + "T12:00").toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" });
+  return `<b>⚠ Am ${esc(tag)} bist du schon gebucht:</b><ul>${belegt.map(b =>
+    `<li>${esc(b.anlass || "Veranstaltung")} – ${esc(b.kunde)} <span class="opt">(${esc(b.quelle)})</span></li>`).join("")}</ul>`;
 }
 
 /* „Neue Rechnung“: Ein angefangenes Rechnungsformular bleibt erhalten, ein Angebot wird verlassen. */
@@ -246,7 +275,10 @@ async function ladeEinstellungen() {
   if (typeof plEinstellungen === "function") plEinstellungen(werte);
   if (typeof sicherungStatusLaden === "function") sicherungStatusLaden();   // sicherung.js
   if (typeof postfachLaden === "function") { postfachLaden(); einstellungenMarkieren(); }   // einstellungen.js
+  if (typeof meldungenLaden === "function") meldungenLaden();   // meldungen.js (seit 1.17)
   form.elements.km_satz.value = Number(werte.km_satz || 0.3).toFixed(2).replace(".", ",");
+  form.elements.anfahrt_satz.value = Number(werte.anfahrt_satz || 0.5).toFixed(2).replace(".", ",");
+  if (typeof nrBeispiel === "function") nrBeispiel();   // einstellungen.js
   zeigeUstFelder();
   waehleAnbieter(ANBIETER.find(a => a.server && a.server === werte.smtp_server)?.id
     || (werte.smtp_server ? "andere" : ""), false);
@@ -535,6 +567,7 @@ function fillKunde(k) {
   setKundeHinweis();
   kundeGewaehlt();   // Spickzettel und ggf. Anzahlungen der Schlussrechnung zum neuen Kunden
   kundenNotizZeigen(k);
+  terminPruefen();
   if (state.eAuto && !istAngebot()) $("#r-erechnung").checked = /(gmbh|\bag\b|e\.\s?v\.?|\bkg\b|\bohg\b|\bug\b|gbr|verein|schule|gemeinde|firma)/i.test(`${k.name || ""} ${k.zusatz || ""}`);
 }
 
@@ -644,6 +677,7 @@ function addPosition(p = {}) {
   $(".beschreibung", pos).value = p.beschreibung || "";
   $(".lieferdatum", pos).value = p.lieferdatum ?? (prev ? $(".lieferdatum", prev).value : "");
   $(".preis", pos).value = p.preis ?? "";
+  terminPruefen();
   if (p.nachlass) {                 // seit 1.16: Nachlass – angezeigt als eigene Zeile unter den Positionen
     pos.classList.add("nachlass");
     pos.dataset.nlArt = p.nachlass.art;
@@ -716,6 +750,7 @@ function nlZeigen() {
   if (!p) {
     box.innerHTML = `<button type="button" class="secondary small" id="nl-add">＋ Nachlass</button>
       <span class="mini-hinweis">z. B. Stammkunden- oder Freitagsrabatt – als eigene Zeile auf Angebot und Rechnung</span>`;
+    if (typeof infoAnbringen === "function") infoAnbringen();   // info.js
     return;
   }
   box.innerHTML = `<div class="nachlass-zeile"><b>Nachlass</b>
@@ -724,6 +759,7 @@ function nlZeigen() {
       <option value="betrag"${p.dataset.nlArt === "betrag" ? " selected" : ""}>€</option></select>
     <input class="nl-text" id="nl-text" maxlength="80" value="${esc(p.dataset.nlText)}" placeholder="Bezeichnung, z. B. Stammkundenrabatt" aria-label="Bezeichnung">
     <b id="nl-betrag"></b><button type="button" class="icon" id="nl-weg" title="Nachlass entfernen" aria-label="Nachlass entfernen">✕</button></div>`;
+  if (typeof infoAnbringen === "function") infoAnbringen();
   nlRechnen();
 }
 $("#nachlass-box").addEventListener("click", e => {
@@ -905,6 +941,9 @@ const raKundeNeu = () => {
   if (ra.modus === "schluss") { ra.haken = new Set(anzahlungKandidaten().filter(r => !verrechnetIn(r, state.editId)).map(r => r.id)); raAnwenden(); }
 };
 $("#k-name").addEventListener("change", raKundeNeu);
+$("#k-name").addEventListener("change", terminPruefen);                 // seit 1.17: Terminwarnung
+$("#positionen").addEventListener("change", e => { if (e.target.matches(".lieferdatum")) terminPruefen(); });
+new MutationObserver(terminPruefen).observe($("#positionen"), { childList: true });   // Position dazu oder weg
 
 // ---------- Preis-Spickzettel (seit 1.11) ----------
 
@@ -980,6 +1019,7 @@ function readForm() {
     angebot_id: !istAngebot() && state.ausAngebot ? state.ausAngebot : undefined,
     vertrag_id: !istAngebot() && state.ausVertrag ? state.ausVertrag : undefined,
     erechnung: istAngebot() ? undefined : $("#r-erechnung").checked,
+    sprache: $("#r-sprache").value,   // seit 1.17
     veranstaltungsort: $("#v-wie-kunde").checked ? null
       : { name: $("#v-name").value, strasse: $("#v-strasse").value, plz: $("#v-plz").value, ort: $("#v-ort").value },
     fahrt_erfassen: istAngebot() ? undefined : $("#r-fahrt").checked,
@@ -1007,6 +1047,7 @@ function checkPlaceholders(data) {
 async function resetForm() {
   state.editId = null;
   $("#r-erechnung").checked = false;
+  $("#r-sprache").value = "de";
   state.eAuto = true;   // E-Rechnung folgt dem Kunden (Firma/Verein), bis der Haken von Hand gesetzt wird
   setAusAngebot(null);
   fillKunde({});
@@ -1097,6 +1138,7 @@ function loadIntoForm(inv) {
   setAusAngebot(null);
   state.editId = inv.id;
   $("#r-erechnung").checked = !!inv.erechnung;
+  $("#r-sprache").value = inv.sprache === "en" ? "en" : "de";
   state.eAuto = false;
   fillKunde({ ...inv.kunde, id: inv.kunde_id });
   $("#r-nummer").value = inv.nummer;
@@ -1123,6 +1165,7 @@ function loadAngebotIntoForm(a) {
   state.gueltigAuto = false;
   $("#a-gueltig").value = a.gueltig_bis || "";
   $("#a-hinweise").value = a.hinweise || "";
+  $("#r-sprache").value = a.sprache === "en" ? "en" : "de";
   setZahlung(a.zahlungsbedingung);
   $("#positionen").innerHTML = "";
   a.positionen.forEach(p => addPosition(p));
@@ -1139,6 +1182,7 @@ async function kopiere(art, beleg) {
   await resetForm();
   fillKunde({ ...beleg.kunde, id: beleg.kunde_id });
   if (art === "rechnung" && beleg.erechnung) $("#r-erechnung").checked = true;
+  $("#r-sprache").value = beleg.sprache === "en" ? "en" : "de";
   if (beleg.zahlungsbedingung) setZahlung(beleg.zahlungsbedingung);
   if (art === "angebot") $("#a-hinweise").value = beleg.hinweise || "";
   $("#positionen").innerHTML = "";
@@ -1160,6 +1204,7 @@ async function angebotZuRechnung(a) {
   a.positionen.forEach(p => addPosition(p));
   setVeranstaltung(a.veranstaltungsort);
   setAusAngebot(a);
+  $("#r-sprache").value = a.sprache === "en" ? "en" : "de";
   // Gibt es zum Angebot schon eine Anzahlung, wird das hier die Schlussrechnung
   const anz = anzahlungenZu(a).filter(r => !verrechnetIn(r));
   if (anz.length) await raSetzen("schluss", anz.map(r => r.id));
@@ -1278,7 +1323,16 @@ const ICON_MAIL = `<svg class="ico" viewBox="0 0 24 24" width="17" height="17" f
 const ICON_EDIT = `<svg class="ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/></svg>`;
 const ICON_QR = `<svg class="ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="6" height="6" rx="1"/><rect x="14.5" y="3.5" width="6" height="6" rx="1"/><rect x="3.5" y="14.5" width="6" height="6" rx="1"/><path d="M14.5 14.5h2.5v2.5M20.5 14.5v.01M14.5 20.5h.01M17.5 20.5h3v-3"/></svg>`;
 const ICON_KOPIE = `<svg class="ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 8.5V5.5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"/></svg>`;
-const OHNE_UEBERWEISUNG = /\bbar\b|bereits|beglichen|erhalten/i;   // wie im Server: „Bar erhalten“, „Bereits bezahlt“
+const OHNE_UEBERWEISUNG = /\bbar\b|bereits|beglichen|erhalten/i;
+const ICON_EURO = `<svg class="ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 6.5A7 7 0 1 0 17.5 17.5"/><path d="M4.5 10.5h9M4.5 13.5h9"/></svg>`;
+/* Seit 1.17: offener Rest nach Teilzahlungen */
+const offenRest = r => (r.offen_betrag ?? r.gesamt);
+function betragZelle(r) {
+  if (!(r.teilzahlungen || []).length) return fmtEuro(r.gesamt);
+  const gezahlt = r.gesamt - offenRest(r), pz = Math.round(gezahlt / r.gesamt * 100);
+  return `<span class="tz-alt">${fmtEuro(r.gesamt)}</span><br><b>noch ${fmtEuro(offenRest(r))}</b>
+    <span class="tz-balken" title="${pz} % bezahlt"><span style="width:${pz}%"></span></span><small class="hint">${euroGanz(gezahlt)} bezahlt</small>`;
+}   // wie im Server: „Bar erhalten“, „Bereits bezahlt“
 const aktionen = (...welche) => welche.map(a => ({
   pdf: `<button class="small secondary" data-act="pdf">PDF</button>`,
   edit: `<button class="small secondary" data-act="edit">Bearbeiten</button>`,
@@ -1329,7 +1383,7 @@ function renderOffen() {
   offen.sort((a, b) => (a.ziel ? a.ziel.faellig : Infinity) - (b.ziel ? b.ziel.faellig : Infinity)
     || a.datum.localeCompare(b.datum));
 
-  const summe = offen.reduce((s, r) => s + r.gesamt, 0);
+  const summe = offen.reduce((s, r) => s + offenRest(r), 0);
   const dringendste = offen[0];   // Liste ist nach Fälligkeit sortiert
 
   $("#offen").innerHTML = `
@@ -1345,13 +1399,14 @@ function renderOffen() {
       </tr>
       ${offen.map(r => `<tr data-id="${r.id}">
         <td><a href="#" class="rlink" title="${r.festgeschrieben ? "PDF öffnen (festgeschrieben)" : "Im Editor öffnen"}">${esc(rechnungsName(r))}</a>${artChip(r)}${schloss(r)}${versandChip(r)}${mahnChips(r)}</td>
-        <td class="num">${fmtEuro(r.gesamt)}</td>
+        <td class="num">${betragZelle(r)}</td>
         <td title="${r.ziel ? `fällig am ${utcToDe(r.ziel.faellig)}` : ""}">${fristBadge(r.ziel)}</td>
         <td class="haken-spalte"><input type="checkbox" class="offen-haken" title="Als bezahlt markieren → ins Archiv"></td>
         <td class="btns offen-aktionen">
           ${r.mahnungen.length < 3 ? `<button type="button" class="small ${r.ziel && r.ziel.rest < 0 ? "" : "secondary"}" data-act="mahnung"
               title="${NAECHSTE_MAHNUNG[r.mahnungen.length]} als PDF erstellen">${NAECHSTE_MAHNUNG[r.mahnungen.length]}</button>` : ""}
           ${OHNE_UEBERWEISUNG.test(r.zahlungsbedingung || "") ? "" : `<button type="button" class="icon senden" data-act="qr" title="QR-Code zum Bezahlen anzeigen (z. B. direkt nach der Feier)" aria-label="QR-Code">${ICON_QR}</button>`}
+          <button type="button" class="icon senden" data-act="zahlung" title="Zahlung eingegangen – auch Teilzahlung" aria-label="Zahlung eintragen">${ICON_EURO}</button>
           <button type="button" class="icon senden" data-act="senden" title="Per E-Mail senden, herunterladen oder teilen" aria-label="Senden">${ICON_MAIL}</button>
           <button type="button" class="icon senden" data-act="kopie" title="Als neue Rechnung kopieren (z. B. für Stammkunden)" aria-label="Kopieren">${ICON_KOPIE}</button>
           ${r.festgeschrieben ? "" : `<button type="button" class="icon" data-act="lock" title="Festschreiben (z. B. nach dem Versenden) – danach nur noch Storno">🔒</button>`}
@@ -1576,19 +1631,69 @@ $("#tab-liste").addEventListener("click", async e => {
         return api(`rechnungen/${res.id}/pdf`);
       }, `Stornorechnung_zu_${inv.nummer}.pdf`);
     }
-    if (btn.dataset.act === "mahnung") {
-      const stufe = NAECHSTE_MAHNUNG[inv.mahnungen.length];
-      if (confirm(`${stufe} zu ${rechnungsName(inv)} erstellen?\n\nDas PDF öffnet sich zum Versenden; `
-          + "die Rechnung wird dabei festgeschrieben.")) {
-        openPdf(async () => {
-          const res = await api(`rechnungen/${id}/mahnung`, { method: "POST" });
-          await loadListe();
-          toast(`${res.bezeichnung} zu ${rechnungsName(inv)} erstellt` + (res.datei ? ` → ${res.datei.split("/").pop()}` : ""));
-          return api(`mahnungen/${res.id}/pdf`);
-        }, `${stufe.replace(". ", "-")}_${inv.nummer}.pdf`);
-      }
-    }
+    if (btn.dataset.act === "mahnung") mahnDialog(inv);
+    if (btn.dataset.act === "zahlung") zahlungDialog(inv);
   } catch (err) { toast(err.message, true); }
+});
+
+/* Zahlungserinnerung bzw. Mahnung erstellen – seit 1.17 im Dialog, ab der 1. Mahnung auf Wunsch mit Verzugszinsen. */
+let mahnInv = null, mahnUhr = null;
+function mahnDialog(inv) {
+  mahnInv = inv;
+  const stufe = NAECHSTE_MAHNUNG[inv.mahnungen.length], zinsenMoeglich = inv.mahnungen.length > 0;
+  $("#mahn-titel").textContent = `${stufe} zu ${rechnungsName(inv)}`;
+  $("#mahn-info").textContent = "Das PDF öffnet sich zum Versenden; die Rechnung wird dabei festgeschrieben."
+    + (zinsenMoeglich ? "" : " Verzugszinsen lassen sich ab der 1. Mahnung berechnen.");
+  $("#mahn-zinsen").checked = false;
+  $("#mahn-zinsen").closest("label").classList.toggle("hidden", !zinsenMoeglich);
+  $("#mahn-zins-teil").classList.add("hidden");
+  $("#mahn-basis").value = String(state.absender?.basiszins ?? 1.27).replace(".", ",");
+  $("#mahn-firma").checked = !!inv.erechnung || /(gmbh|\bag\b|e\.\s?v\.?|\bkg\b|\bohg\b|\bug\b|gbr|verein|firma)/i.test(`${inv.kunde.name} ${inv.kunde.zusatz || ""}`);
+  $("#mahn-ok").textContent = `${stufe} erstellen`;
+  $("#mahn-ok").disabled = false;
+  $("#mahn-dialog").showModal();
+}
+function mahnVorschau() {
+  clearTimeout(mahnUhr);
+  mahnUhr = setTimeout(async () => {
+    const box = $("#mahn-vorschau");
+    if (!$("#mahn-zinsen").checked) return;
+    try {
+      const z = await api(`rechnungen/${mahnInv.id}/verzugszinsen?${new URLSearchParams({ basiszins: $("#mahn-basis").value, unternehmen: $("#mahn-firma").checked ? "1" : "0" })}`);
+      box.classList.remove("fehler");
+      box.innerHTML = `${String(z.satz).replace(".", ",")} % p. a. für ${z.tage} Tage ab ${fmtDate(z.ab)}: <b>${euroCent(z.zinsen)}</b>`
+        + (z.pauschale ? ` + Pauschale <b>${euroCent(z.pauschale)}</b>` : "")
+        + ` → offen <b>${euroCent(offenRest(mahnInv) + z.zinsen + z.pauschale)}</b>`;
+      $("#mahn-ok").disabled = false;
+    } catch (e) {
+      box.classList.add("fehler");
+      box.textContent = e.message;
+      $("#mahn-ok").disabled = true;
+    }
+  }, 250);
+}
+$("#mahn-dialog").addEventListener("input", e => { if (["mahn-basis"].includes(e.target.id)) mahnVorschau(); });
+$("#mahn-dialog").addEventListener("change", e => {
+  if (e.target.id === "mahn-zinsen") {
+    $("#mahn-zins-teil").classList.toggle("hidden", !e.target.checked);
+    $("#mahn-ok").disabled = false;
+  }
+  if (e.target.id === "mahn-zinsen" || e.target.id === "mahn-firma") mahnVorschau();
+});
+$("#mahn-dialog").addEventListener("click", e => {
+  const b = e.target.closest("[data-mahn]");
+  if (!b) return;
+  $("#mahn-dialog").close();
+  if (b.dataset.mahn !== "ok") return;
+  const inv = mahnInv, stufe = NAECHSTE_MAHNUNG[inv.mahnungen.length];
+  const body = $("#mahn-zinsen").checked ? { zinsen: { basiszins: $("#mahn-basis").value, unternehmen: $("#mahn-firma").checked } } : {};
+  openPdf(async () => {
+    const res = await api(`rechnungen/${inv.id}/mahnung`, { method: "POST", body });
+    await loadListe();
+    ladeAbsender();   // zuletzt verwendeter Basiszinssatz
+    toast(`${res.bezeichnung} zu ${rechnungsName(inv)} erstellt` + (res.datei ? ` → ${res.datei.split("/").pop()}` : ""));
+    return api(`mahnungen/${res.id}/pdf`);
+  }, `${stufe.replace(". ", "-")}_${inv.nummer}.pdf`);
 });
 
 // ---------- Angebote ----------
@@ -1618,6 +1723,7 @@ async function loadAngebote() {
     [state.angebote, state.rechnungen, ka.bar] = await Promise.all([api("angebote"), api("rechnungen"), api("barzahlungen")]);
   } catch (e) { return toast("Laden fehlgeschlagen: " + e.message, true); }
   renderAngebote();
+  if (typeof dokPapierkorb === "function") dokPapierkorb();   // vertraege.js (seit 1.17)
 }
 
 function gueltigBadge(a) {
@@ -1818,11 +1924,11 @@ $("#angebote-body").addEventListener("click", async e => {
       toast(`Paperless-Markierung bei ${angebotName(a)} zurückgesetzt`);
     }
     if (btn.dataset.act === "rechnung") await angebotZuRechnung(a);
-    if (btn.dataset.act === "del" && confirm(`${angebotName(a)} wirklich löschen?`)) {
+    if (btn.dataset.act === "del" && confirm(`${angebotName(a)} löschen?\n\nEs landet im Papierkorb unter der Liste und lässt sich wiederherstellen.`)) {
       await api("angebote/" + id, { method: "DELETE" });
       if (istAngebot() && state.editId === id) await resetForm();
       await loadAngebote();
-      toast(`${angebotName(a)} gelöscht`);
+      toast(`${angebotName(a)} liegt im Papierkorb`);
     }
   } catch (err) { toast(err.message, true); }
 });
@@ -2031,7 +2137,7 @@ const STAMM = {
     titel: "Kunden", einzahl: "Kunde",
     felder: [
       ["name", "Name"], ["zusatz", "Zusatz"], ["strasse", "Straße"],
-      ["plz", "PLZ"], ["ort", "Ort"], ["email", "E-Mail"],
+      ["plz", "PLZ"], ["ort", "Ort"], ["email", "E-Mail"], ["telefon", "Telefon"],
     ],
     zeile: k => `${esc(k.name)}${k.zusatz ? `<br><small>${esc(k.zusatz)}</small>` : ""}`,
     info: k => esc([k.strasse, [k.plz, k.ort].filter(Boolean).join(" ")].filter(Boolean).join(", ")),
@@ -2413,15 +2519,16 @@ async function renderStart() {
   const kommendeAbos = abos.abos.filter(a => a.naechste && !a.beendet && !schonFaellig.has(a.id))
     .sort((a, b) => a.naechste < b.naechste ? -1 : 1).slice(0, 3);
   const spalten = [], leer = [];
-  if (offen.length) spalten.push(`<div class="start-spalte"><h3>Geld kommt rein <small>${euroGanz(offen.reduce((s, r) => s + r.gesamt, 0))}</small></h3>
+  if (offen.length) spalten.push(`<div class="start-spalte"><h3>Geld kommt rein <small>${euroGanz(offen.reduce((s, r) => s + offenRest(r), 0))}</small></h3>
     ${offen.slice(0, 5).map(r => {
       const st = !r.ziel ? "" : r.ziel.rest < 0 ? "rot" : r.ziel.rest <= 3 ? "gelb" : "gruen";
       const m = r.mahnungen || [];
-      return `<div class="start-karte ${st}" data-rechnung="${r.id}"><div class="z1"><span>${esc(r.kunde.name)}</span><span>${euroCent(r.gesamt)}</span></div>
+      return `<div class="start-karte ${st}" data-rechnung="${r.id}"><div class="z1"><span>${esc(r.kunde.name)}</span><span>${(r.teilzahlungen || []).length ? `noch ${euroCent(offenRest(r))}` : euroCent(r.gesamt)}</span></div>
         <small>${artChip(r)}Rechnung ${esc(r.nummer)} · ${r.ziel ? (r.ziel.rest < 0 ? `<b>${-r.ziel.rest} ${-r.ziel.rest === 1 ? "Tag" : "Tage"} überfällig</b>` : r.ziel.rest === 0 ? "heute fällig" : `fällig in ${r.ziel.rest} ${r.ziel.rest === 1 ? "Tag" : "Tagen"}`) : "ohne Frist"}${m.length ? ` · ${MAHN_KURZ[m.at(-1).stufe]} ${fmtDate(m.at(-1).datum)}` : ""}</small>
         <div class="k">${r.ziel && r.ziel.rest < 0 && m.length < 3 ? `<button type="button" class="small" data-start="mahnen">${NAECHSTE_MAHNUNG[m.length]}</button>` : ""}
           ${OHNE_UEBERWEISUNG.test(r.zahlungsbedingung || "") ? "" : `<button type="button" class="small secondary" data-start="qr">QR</button>`}
-          <button type="button" class="small secondary" data-start="bezahlt">✓ Bezahlt</button></div></div>`;
+          <button type="button" class="small secondary" data-start="bezahlt">✓ Bezahlt</button>
+          <button type="button" class="small secondary" data-start="zahlung" title="Zahlung eingegangen – auch Teilzahlung">€ Teilzahlung</button></div></div>`;
     }).join("")}${offen.length > 5 ? `<a href="#" class="mehr" data-start="liste">alle ${offen.length} →</a>` : ""}</div>`);
   else leer.push("alle Rechnungen bezahlt");
   if (faellig.length || belegPunkt || kommendeAbos.length) {
@@ -2510,6 +2617,7 @@ $("#start").addEventListener("click", async e => {
         toast(`${b.textContent} zu Rechnung ${r.nummer} erstellt – unter Rechnungen per E-Mail senden oder herunterladen`);
         break;
       case "qr": return oeffneQr(r);
+      case "zahlung": return zahlungDialog(r);
       case "bezahlt":
         b.disabled = true;
         await api(`rechnungen/${rid}/bezahlt`, { method: "PATCH", body: { bezahlt: true } });
@@ -2548,3 +2656,127 @@ $("#start").addEventListener("click", async e => {
     toast("Laden fehlgeschlagen: " + e.message, true);
   }
 })();
+
+// ======================= Anfahrt als Position (seit 1.17) =======================
+
+const anf = { ziel: "" };
+const kmText = x => String(Math.round(x * 10) / 10).replace(".", ",");
+function anfahrtRechnen(kmEinfach) {
+  const a = state.absender || {}, satz = Number(a.anfahrt_satz || 0.5), frei = Number(a.anfahrt_frei_km || 0);
+  const hinRueck = a.anfahrt_hin_rueck !== false, km = Math.round(kmEinfach * (hinRueck ? 2 : 1) * 10) / 10;
+  const berechnet = Math.max(0, Math.round((km - frei) * 10) / 10);
+  const preis = Math.round(berechnet * satz * 100) / 100;
+  const satzText = satz.toFixed(2).replace(".", ",") + " €";
+  const ort = anf.ziel ? ` ${anf.ziel}` : "";
+  const text = frei > 0
+    ? `Anfahrt${ort} – ${kmText(km)} km${hinRueck ? " (hin und zurück)" : ""}, davon ${frei} km frei: ${kmText(berechnet)} km à ${satzText}`
+    : `Anfahrt${ort} – ${hinRueck ? `2 × ${kmText(kmEinfach)} km` : `${kmText(km)} km`} à ${satzText}`;
+  return { km, berechnet, preis, text };
+}
+function anfahrtVorschau() {
+  const km = Number(String($("#anf-km").value).replace(",", "."));
+  const box = $("#anf-vorschau");
+  if (!(km > 0)) { box.textContent = "Bitte die Entfernung eintragen."; $("#anf-ok").disabled = true; return; }
+  const r = anfahrtRechnen(km);
+  $("#anf-ok").disabled = r.preis <= 0;
+  box.innerHTML = r.preis > 0 ? `${esc(r.text)}<br><b>${euroCent(r.preis)}</b>` : "Innerhalb der Freikilometer – keine Anfahrt zu berechnen.";
+}
+$("#anfahrt-add").addEventListener("click", async () => {
+  const wieKunde = $("#v-wie-kunde").checked;
+  const adr = wieKunde ? { strasse: $("#k-strasse").value, plz: $("#k-plz").value, ort: $("#k-ort").value }
+    : { strasse: $("#v-strasse").value, plz: $("#v-plz").value, ort: $("#v-ort").value };
+  anf.ziel = adr.ort.trim();
+  $("#anf-km").value = "";
+  $("#anf-ziel").textContent = adr.ort || adr.plz ? `Zum Veranstaltungsort: ${[adr.strasse, [adr.plz, adr.ort].filter(Boolean).join(" ")].filter(Boolean).join(", ")}`
+    : "Noch keine Adresse eingetragen – Entfernung bitte selbst eintragen.";
+  anfahrtVorschau();
+  $("#anfahrt-dialog").showModal();
+  if (state.absender?.kartendienst && (adr.ort || adr.plz)) {
+    $("#anf-vorschau").textContent = "Entfernung wird berechnet …";
+    try {
+      const v = await api(`fahrten/vorschau?${new URLSearchParams(adr)}`);
+      if (v.km_einfach != null && !$("#anf-km").value) $("#anf-km").value = v.km_einfach;
+      else if (v.fehler) $("#anf-ziel").textContent += ` (Entfernung nicht gefunden: ${v.fehler})`;
+    } catch (e) { /* dann von Hand */ }
+    anfahrtVorschau();
+  }
+  $("#anf-km").focus();
+});
+$("#anf-km").addEventListener("input", anfahrtVorschau);
+$("#anfahrt-dialog").addEventListener("click", e => {
+  const b = e.target.closest("[data-anf]");
+  if (!b) return;
+  if (b.dataset.anf === "ok") {
+    const r = anfahrtRechnen(Number(String($("#anf-km").value).replace(",", ".")));
+    if (r.preis <= 0) return;
+    const tag = veranstaltungAm({ positionen: posDaten() }) || "";
+    const leer = $$("#positionen .pos").find(p => !$(".beschreibung", p).value.trim() && !$(".preis", p).value);
+    if (leer) {   // leere erste Position nutzen statt eine zweite anzuhängen
+      $(".tb", leer).value = "frei";
+      $(".tb", leer).dispatchEvent(new Event("change", { bubbles: true }));
+      $(".beschreibung", leer).value = r.text;
+      $(".preis", leer).value = r.preis;
+      if (!$(".lieferdatum", leer).value) $(".lieferdatum", leer).value = tag;
+    } else addPosition({ beschreibung: r.text, lieferdatum: tag, preis: r.preis });
+    updateTotal();
+    toast(`Anfahrt übernommen: ${euroCent(r.preis)}`);
+  }
+  $("#anfahrt-dialog").close();
+});
+
+// ======================= Teilzahlungen (seit 1.17) =======================
+
+let tzInv = null;
+function zahlungDialog(inv) {
+  tzInv = inv;
+  const tz = inv.teilzahlungen || [];
+  $("#tz-titel").textContent = `Zahlung zu Rechnung ${inv.nummer}`;
+  $("#tz-info").textContent = `${inv.kunde.name} · Rechnung über ${euroCent(inv.gesamt)}${tz.length ? ` · noch offen ${euroCent(offenRest(inv))}` : ""}`;
+  $("#tz-bisher").innerHTML = tz.length ? `<table class="list tz-liste"><thead><tr><th>Bisher bezahlt</th><th class="num">Betrag</th><th></th></tr></thead><tbody>
+    ${tz.map(z => `<tr><td>${fmtDate(z.datum)}${z.notiz ? ` · ${esc(z.notiz)}` : ""}</td><td class="num">${euroCent(z.betrag)}</td>
+      <td class="btns"><button type="button" class="icon" data-tz-weg="${z.id}" title="Zahlung entfernen (z. B. Tippfehler)" aria-label="Zahlung entfernen">✕</button></td></tr>`).join("")}</tbody></table>` : "";
+  $("#tz-betrag").value = String(offenRest(inv)).replace(".", ",");
+  $("#tz-datum").value = isoLokal(new Date());
+  $("#tz-notiz").value = "";
+  tzVorschau();
+  $("#tz-dialog").showModal();
+  $("#tz-betrag").select();
+}
+function tzVorschau() {
+  const b = Number(String($("#tz-betrag").value).replace(",", ".")), rest = Math.round((offenRest(tzInv) - b) * 100) / 100;
+  const box = $("#tz-vorschau"), jahr = ($("#tz-datum").value || "").slice(0, 4);
+  $("#tz-ok").disabled = !(b > 0) || rest < -0.005;
+  box.innerHTML = !(b > 0) ? "Bitte den erhaltenen Betrag eintragen."
+    : rest < -0.005 ? `<b>Mehr als offen</b> – es sind nur noch ${euroCent(offenRest(tzInv))} offen.`
+    : rest < 0.005 ? `<b>Damit ist alles bezahlt ✓</b><br><span class="hint">Die Rechnung wandert ins Archiv – Bezahlt-Datum ${fmtDate($("#tz-datum").value)}.</span>`
+    : `<b>Danach noch offen: ${euroCent(rest)}</b><br><span class="hint">Die Rechnung bleibt bei den offenen; Mahnung und QR-Code nennen nur noch den Rest.</span>`;
+  $("#tz-euer").textContent = b > 0 && jahr ? `EÜR: ${euroCent(Math.min(b, offenRest(tzInv)))} zählen im Jahr ${jahr} (Tag des Zahlungseingangs).` : "";
+}
+$("#tz-dialog").addEventListener("input", tzVorschau);
+$("#tz-dialog").addEventListener("change", tzVorschau);
+$("#tz-dialog").addEventListener("click", async e => {
+  const weg = e.target.closest("[data-tz-weg]");
+  try {
+    if (weg) {
+      if (!confirm("Diese Zahlung entfernen?")) return;
+      const inv = await api(`rechnungen/${tzInv.id}/zahlungen/${weg.dataset.tzWeg}`, { method: "DELETE" });
+      toast("Zahlung entfernt");
+      await zahlungNachher();
+      return zahlungDialog(inv);
+    }
+    const b = e.target.closest("[data-tz]");
+    if (!b) return;
+    if (b.dataset.tz === "zu") return $("#tz-dialog").close();
+    b.disabled = true;
+    const res = await api(`rechnungen/${tzInv.id}/zahlungen`, { method: "POST", body: {
+      betrag: $("#tz-betrag").value, datum: $("#tz-datum").value, notiz: $("#tz-notiz").value } });
+    $("#tz-dialog").close();
+    toast(res.bezahlt ? `Rechnung ${tzInv.nummer} ist vollständig bezahlt ✓` : `Zahlung vermerkt – noch offen ${euroCent(offenRest(res.rechnung))}`);
+    await zahlungNachher();
+  } catch (err) { toast(err.message, true); }
+  finally { $("#tz-ok").disabled = false; }
+});
+async function zahlungNachher() {
+  if ($("#tab-start")?.classList.contains("active")) return renderStart();
+  await loadListe();
+}

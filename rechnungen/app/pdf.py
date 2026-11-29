@@ -39,19 +39,31 @@ def _find_fonts():
     raise RuntimeError("Keine passende TTF-Schrift gefunden (FONT_REGULAR/FONT_BOLD setzen).")
 
 
-def fmt_date(iso):
-    """'2026-10-31' -> '31.10.26'"""
+MONATE_EN = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+             "November", "December")
+
+
+def sprache_von(beleg):
+    """Seit 1.17: Belege auf Englisch (pro Beleg wählbar) – sonst Deutsch."""
+    return "en" if (beleg or {}).get("sprache") == "en" else "de"
+
+
+def fmt_date(iso, sprache="de"):
+    """'2026-10-31' -> '31.10.26' (englisch: '31 Oct 2026')"""
     if not iso:
         return ""
     try:
-        return date.fromisoformat(iso).strftime("%d.%m.%y")
+        d = date.fromisoformat(iso)
     except ValueError:
         return iso
+    return f"{d.day} {MONATE_EN[d.month - 1][:3]} {d.year}" if sprache == "en" else d.strftime("%d.%m.%y")
 
 
-def fmt_euro(value):
-    """960 -> '960,- Euro', 1234.5 -> '1.234,50 Euro'"""
+def fmt_euro(value, sprache="de"):
+    """960 -> '960,- Euro', 1234.5 -> '1.234,50 Euro' (englisch: 'EUR 1,234.50')"""
     value = round(float(value or 0), 2)
+    if sprache == "en":
+        return f"EUR {value:,.2f}"
     if value == int(value):
         s = f"{int(value):,}".replace(",", ".") + ",-"
     else:
@@ -67,8 +79,65 @@ HINWEIS19_ALT = ["Gem. §19 UStG als Kleinunternehmer", "nicht umsatzsteuerpflic
 HINWEIS19_NEU = ["Steuerbefreiung nach § 19 UStG", "(Kleinunternehmerregelung)"]
 
 
-def hinweis19(beleg_datum):
+HINWEIS19_EN = ["VAT exempt under § 19 UStG", "(German small business regulation)"]
+
+
+def hinweis19(beleg_datum, sprache="de"):
+    if sprache == "en":
+        return HINWEIS19_EN
     return HINWEIS19_NEU if (beleg_datum or "") >= HINWEIS19_STICHTAG else HINWEIS19_ALT
+
+
+# Seit 1.17: englische Texte der Belege. Schlüssel = deutscher Text; was fehlt, bleibt deutsch.
+EN = {
+    "Bankverbindung:": "Bank details:", "Steuernummer:": "Tax number:", "USt-IdNr.": "VAT ID",
+    "Angebot": "Quotation", "Rechnung": "Invoice", "Stornorechnung": "Cancellation invoice",
+    "Anzahlungsrechnung": "Deposit invoice", "Schlussrechnung": "Final invoice", "Nr.:": "No.",
+    "Beschreibung": "Description", "Datum": "Date", "Lieferdatum": "Date of service", "Preis": "Price",
+    "Nettobetrag": "Net amount", "Restbetrag": "Balance due", "Gesamtbetrag": "Total amount", "Gesamt": "Total",
+    "Veranstaltungsort: ": "Venue: ", "Mit freundlichen Grüßen": "Kind regards",
+    "Vielen Dank für Ihren Auftrag!": "Thank you for your business!",
+    "Bequem bezahlen:\nmit der Banking-App scannen": "Pay easily:\nscan with your banking app",
+    "Vielen Dank für Ihre Anfrage. Gerne biete ich Ihnen folgende Leistungen an:":
+        "Thank you for your enquiry. I am pleased to offer you the following services:",
+    "Wie vereinbart stelle ich Ihnen folgende Anzahlung in Rechnung:": "As agreed, I am invoicing the following deposit:",
+    "Gemäß Ihrem Auftrag stelle ich abzüglich der geleisteten Anzahlung wie folgt in Rechnung:":
+        "As per your order, I am invoicing the following, less the deposit already paid:",
+    "Gemäß Ihrem Auftrag stelle ich wie folgt in Rechnung:": "As per your order, I am invoicing the following:",
+    "Ich freue mich auf Ihre Rückmeldung und stehe für Rückfragen gerne zur Verfügung.":
+        "I look forward to hearing from you and am happy to answer any questions.",
+    "Zahlungserinnerung": "Payment reminder", "1. Mahnung": "First reminder", "2. Mahnung": "Final reminder",
+    "Offener Betrag": "Amount due",
+}
+ANLASS_EN = {"Hochzeit": "Wedding", "Geburtstag": "Birthday party", "Geburtstagsfeier": "Birthday party",
+             "Firmenfeier": "Corporate event", "Weihnachtsfeier": "Christmas party", "Abiball": "Graduation ball",
+             "Silvester": "New Year's Eve party", "Silvesterfeier": "New Year's Eve party", "Polterabend": "Pre-wedding party",
+             "Jubiläum": "Anniversary", "Sommerfest": "Summer party", "Vereinsfeier": "Club party", "Party": "Party"}
+
+
+def tr(text, sprache):
+    return EN.get(text, text) if sprache == "en" else text
+
+
+def position_en(text):
+    """„DJ – Tätigkeit Hochzeit – 17:00 Uhr bis 2:00 Uhr“ → „DJ – Wedding – 17:00 to 2:00“ (eigene Texte bleiben)."""
+    t = re.sub(r"(\d{1,2}:\d{2}) Uhr bis (\d{1,2}:\d{2}) Uhr", r"\1 to \2", text or "")
+    t = re.sub(r"^DJ – (Tätigkeit )?", "DJ – ", t)
+    return re.sub(r"^DJ – ([^–]+?)( –|$)", lambda m: f"DJ – {ANLASS_EN.get(m.group(1).strip(), m.group(1).strip())}{m.group(2)}", t)
+
+
+def zahlung_en(text):
+    """Zahlungsbedingung auf Englisch (gespeichert bleibt der deutsche Text – daraus liest die App die Frist)."""
+    if not text:
+        return ""
+    m = re.search(r"(\d+)\s*Tage?n?\b", text, re.I)
+    if m:
+        return f"Please transfer the amount within {m.group(1)} days of the invoice date to the account below."
+    if re.search(r"\bbar\b", text, re.I):
+        return "Paid in cash."
+    if re.search(r"bereits|beglichen|erhalten", text, re.I):
+        return "Already paid – thank you."
+    return text
 
 
 def fmt_satz(satz):
@@ -76,9 +145,10 @@ def fmt_satz(satz):
 
 
 class InvoicePDF(FPDF):
-    def __init__(self, absender, beleg_datum=None, kleinunternehmer=None):
+    def __init__(self, absender, beleg_datum=None, kleinunternehmer=None, sprache="de"):
         super().__init__(format="A4", unit="mm")
         self.absender = absender
+        self.sprache = sprache
         self.beleg_datum = beleg_datum
         # beim Beleg gespeichert; ältere Belege (None) richten sich wie bisher nach der Einstellung
         self.kleinunternehmer = absender.get("kleinunternehmer") if kleinunternehmer is None else kleinunternehmer
@@ -89,7 +159,7 @@ class InvoicePDF(FPDF):
         self.set_auto_page_break(True, margin=297 - FOOTER_TOP + 8)
 
     def footer(self):
-        a = self.absender
+        a, s = self.absender, self.sprache
         self.set_draw_color(0)
         self.set_line_width(0.2)
         self.line(LEFT, FOOTER_TOP, 210 - RIGHT - 4, FOOTER_TOP)
@@ -97,11 +167,11 @@ class InvoicePDF(FPDF):
         lh = 5
         cols = [
             (LEFT, [a.get("name"), a.get("strasse"), a.get("plz_ort"), a.get("telefon")]),
-            (LEFT + 38, ["Bankverbindung:", a.get("kontoinhaber") or a.get("name"),
+            (LEFT + 38, [tr("Bankverbindung:", s), a.get("kontoinhaber") or a.get("name"),
                          f"IBAN: {a.get('iban', '')}", f"BIC : {a.get('bic', '')}", a.get("bank_name")]),
-            (LEFT + 103, [*(["Steuernummer:", a.get("steuernummer")] if a.get("steuernummer") else []),
-                          *([f"USt-IdNr.: {a['ust_idnr']}"] if a.get("ust_idnr") else []), "",
-                          *(hinweis19(self.beleg_datum) if self.kleinunternehmer else [])]),
+            (LEFT + 103, [*([tr("Steuernummer:", s), a.get("steuernummer")] if a.get("steuernummer") else []),
+                          *([f"{tr('USt-IdNr.', s)}: {a['ust_idnr']}"] if a.get("ust_idnr") else []), "",
+                          *(hinweis19(self.beleg_datum, s) if self.kleinunternehmer else [])]),
         ]
         for x, lines in cols:
             for i, text in enumerate(lines):
@@ -109,12 +179,13 @@ class InvoicePDF(FPDF):
                 self.cell(0, lh, text or "")
 
 
-def fmt_date_lang(iso):
-    """'2026-10-31' -> '31.10.2026'"""
+def fmt_date_lang(iso, sprache="de"):
+    """'2026-10-31' -> '31.10.2026' (englisch: '31 October 2026')"""
     try:
-        return date.fromisoformat(iso).strftime("%d.%m.%Y")
+        d = date.fromisoformat(iso)
     except (TypeError, ValueError):
         return iso or ""
+    return f"{d.day} {MONATE_EN[d.month - 1]} {d.year}" if sprache == "en" else d.strftime("%d.%m.%Y")
 
 
 def _briefkopf(pdf, absender, kunde, titel, datum_iso):
@@ -139,10 +210,11 @@ def _briefkopf(pdf, absender, kunde, titel, datum_iso):
     pdf.cell(epw * 0.6, 7, titel)
     pdf.set_font("Body", "", BODY_PT)
     ort = absender.get("ort_fuer_datum") or ""
-    datum = fmt_date(datum_iso)
+    en = getattr(pdf, "sprache", "de") == "en"
+    datum = fmt_date_lang(datum_iso, "en") if en else fmt_date(datum_iso)
     right_edge = LEFT + sum(COLS) - 8  # rechtsbündig, etwas vor dem Tabellenrand
     pdf.set_x(LEFT + epw * 0.6)
-    pdf.cell(right_edge - pdf.get_x(), 7, f"{ort}, den {datum}" if ort else datum, align="R")
+    pdf.cell(right_edge - pdf.get_x(), 7, (f"{ort}, {datum}" if en else f"{ort}, den {datum}") if ort else datum, align="R")
 
 
 def _gruss(pdf, absender, abstand=22):
@@ -153,7 +225,7 @@ def _gruss(pdf, absender, abstand=22):
         pdf.add_page()
     else:
         pdf.ln(abstand)
-    pdf.cell(0, 5, "Mit freundlichen Grüßen", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 5, tr("Mit freundlichen Grüßen", getattr(pdf, "sprache", "de")), new_x="LMARGIN", new_y="NEXT")
     pdf.ln(4)
     pdf.cell(0, 5, absender.get("name") or "", new_x="LMARGIN", new_y="NEXT")
 
@@ -215,7 +287,7 @@ def _qr_rechts(pdf, daten, y):
                 c += 1
     pdf.set_font("Body", "", 7.5)
     pdf.set_xy(x - 6, y + QR + 0.5)
-    pdf.multi_cell(QR + 12, 3.4, "Bequem bezahlen:\nmit der Banking-App scannen", align="C")
+    pdf.multi_cell(QR + 12, 3.4, tr("Bequem bezahlen:\nmit der Banking-App scannen", getattr(pdf, "sprache", "de")), align="C")
     return y + QR + 8   # unterkante inkl. Beschriftung
 
 
@@ -225,28 +297,31 @@ def build_invoice_pdf(inv, absender):
     mit storno_zu={nummer, datum} eine Stornorechnung. Gibt PDF als bytes zurück."""
     angebot = inv.get("art") == "angebot"
     storno = inv.get("storno_zu")
-    pdf = InvoicePDF(absender, inv.get("datum"), inv.get("kleinunternehmer"))
+    s = sprache_von(inv)
+    en = s == "en"
+    euro = lambda x: fmt_euro(x, s)   # noqa: E731
+    pdf = InvoicePDF(absender, inv.get("datum"), inv.get("kleinunternehmer"), s)
     pdf.add_page()
 
     art = None if angebot or storno else inv.get("rechnungsart")
     titel = ("Angebot" if angebot else "Stornorechnung" if storno else "Anzahlungsrechnung" if art == "anzahlung"
              else "Schlussrechnung" if art == "schluss" else "Rechnung")
-    _briefkopf(pdf, absender, inv["kunde"], f"{titel} Nr.: {inv['nummer']}", inv["datum"])
+    _briefkopf(pdf, absender, inv["kunde"], f"{tr(titel, s)} {tr('Nr.:', s)} {inv['nummer']}", inv["datum"])
 
     # Einleitung
     pdf.set_xy(LEFT, 110)
     if angebot:
         einleitung = "Vielen Dank für Ihre Anfrage. Gerne biete ich Ihnen folgende Leistungen an:"
     elif storno:
-        einleitung = (f"Hiermit storniere ich die Rechnung Nr. {storno['nummer']} vom "
-                      f"{fmt_date_lang(storno['datum'])} vollständig:")
+        einleitung = (f"I hereby cancel invoice No. {storno['nummer']} dated {fmt_date_lang(storno['datum'], s)} in full:" if en
+                      else f"Hiermit storniere ich die Rechnung Nr. {storno['nummer']} vom {fmt_date_lang(storno['datum'])} vollständig:")
     elif art == "anzahlung":
         einleitung = "Wie vereinbart stelle ich Ihnen folgende Anzahlung in Rechnung:"
     elif art == "schluss":
         einleitung = "Gemäß Ihrem Auftrag stelle ich abzüglich der geleisteten Anzahlung wie folgt in Rechnung:"
     else:
         einleitung = "Gemäß Ihrem Auftrag stelle ich wie folgt in Rechnung:"
-    pdf.cell(0, 5, einleitung)
+    pdf.cell(0, 5, tr(einleitung, s))
     pdf.set_xy(LEFT, 118)
 
     # Positionstabelle
@@ -257,57 +332,60 @@ def build_invoice_pdf(inv, absender):
                    headings_style=bold, borders_layout="ALL", v_align="TOP") as table:
         head = table.row()
         for h in ("Beschreibung", "Datum" if angebot else "Lieferdatum", "Preis"):
-            head.cell(h)
+            head.cell(tr(h, s))
         for p in inv["positionen"]:
             preis = float(p.get("preis") or 0)
             gesamt += preis
             row = table.row()
-            row.cell(p.get("beschreibung") or "")
-            row.cell(fmt_date(p.get("lieferdatum")))
-            row.cell(fmt_euro(preis))
+            row.cell(position_en(p.get("beschreibung")) if en else p.get("beschreibung") or "")
+            row.cell(fmt_date(p.get("lieferdatum"), s))
+            row.cell(euro(preis))
         satz = inv.get("ust_satz")
         if satz:   # umsatzsteuerpflichtig: Netto, Steuer, Brutto ausweisen
             ust = round(gesamt * float(satz) / 100, 2)
-            for text, betrag in (("Nettobetrag", gesamt), (f"zzgl. {fmt_satz(satz)} Umsatzsteuer", ust)):
+            for text, betrag in ((tr("Nettobetrag", s), gesamt),
+                                 (f"plus {fmt_satz(satz).replace(',', '.')} VAT" if en else f"zzgl. {fmt_satz(satz)} Umsatzsteuer", ust)):
                 zeile = table.row()
                 zeile.cell(text)
                 zeile.cell("")
-                zeile.cell(fmt_euro(betrag))
+                zeile.cell(euro(betrag))
             gesamt = round(gesamt + ust, 2)
         total = table.row()
-        total.cell("Restbetrag" if art == "schluss" else "Gesamtbetrag" if satz else "Gesamt", style=bold)
+        total.cell(tr("Restbetrag" if art == "schluss" else "Gesamtbetrag" if satz else "Gesamt", s), style=bold)
         total.cell("")
-        total.cell(fmt_euro(gesamt), style=bold if satz else None)
+        total.cell(euro(gesamt), style=bold if satz else None)
 
     ort = inv.get("veranstaltungsort")
     if ort:   # abweichender Veranstaltungsort (seit 1.1)
         teile = [ort.get("name"), ort.get("strasse"), " ".join(x for x in (ort.get("plz"), ort.get("ort")) if x)]
         pdf.ln(3)
         pdf.set_font("Body", "", BODY_PT)
-        pdf.multi_cell(0, 5, "Veranstaltungsort: " + ", ".join(t for t in teile if t), align="L", new_x="LMARGIN", new_y="NEXT")
+        pdf.multi_cell(0, 5, tr("Veranstaltungsort: ", s) + ", ".join(t for t in teile if t), align="L", new_x="LMARGIN", new_y="NEXT")
 
     if angebot:
         # Gültigkeit, Hinweise (z. B. Verlängerung, Anfahrt, GEMA), optional Zahlungsbedingung
         pdf.ln(6)
         if inv.get("gueltig_bis"):
             pdf.set_font("Body", "B", BODY_PT)
-            pdf.multi_cell(0, 5, f"Dieses Angebot ist gültig bis zum {fmt_date_lang(inv['gueltig_bis'])}.",
+            pdf.multi_cell(0, 5, f"This quotation is valid until {fmt_date_lang(inv['gueltig_bis'], s)}." if en
+                           else f"Dieses Angebot ist gültig bis zum {fmt_date_lang(inv['gueltig_bis'])}.",
                            align="L", new_x="LMARGIN", new_y="NEXT")
             pdf.ln(3)
         pdf.set_font("Body", "", BODY_PT)
-        for text in (inv.get("hinweise"), inv.get("zahlungsbedingung")):
+        for text in (inv.get("hinweise"), zahlung_en(inv.get("zahlungsbedingung")) if en else inv.get("zahlungsbedingung")):
             if text:
                 pdf.multi_cell(0, 5, text, align="L", new_x="LMARGIN", new_y="NEXT")
                 pdf.ln(3)
         pdf.ln(7)
         pdf.set_font("Body", "B", BODY_PT)   # Schluss + Gruß fett wie bei der Rechnung
-        pdf.multi_cell(0, 5, "Ich freue mich auf Ihre Rückmeldung und stehe für Rückfragen gerne zur Verfügung.",
+        pdf.multi_cell(0, 5, tr("Ich freue mich auf Ihre Rückmeldung und stehe für Rückfragen gerne zur Verfügung.", s),
                        align="L", new_x="LMARGIN", new_y="NEXT")
     elif storno:
         pdf.set_font("Body", "B", BODY_PT)
         pdf.ln(6)
-        pdf.multi_cell(0, 5, f"Die Rechnung Nr. {storno['nummer']} ist damit aufgehoben. Ein bereits gezahlter "
-                             "Betrag wird erstattet.", align="L", new_x="LMARGIN", new_y="NEXT")
+        pdf.multi_cell(0, 5, f"Invoice No. {storno['nummer']} is hereby cancelled. Any amount already paid will be refunded." if en
+                       else f"Die Rechnung Nr. {storno['nummer']} ist damit aufgehoben. Ein bereits gezahlter Betrag wird erstattet.",
+                       align="L", new_x="LMARGIN", new_y="NEXT")
     else:
         # Zahlungsbedingung – rechts daneben ggf. der GiroCode
         pdf.set_font("Body", "B", BODY_PT)
@@ -317,9 +395,10 @@ def build_invoice_pdf(inv, absender):
             pdf.add_page()
         qr_y = pdf.get_y()
         text_w = sum(COLS) - QR - 8 if qr else 0
-        pdf.multi_cell(text_w, 5, inv.get("zahlungsbedingung") or "", align="L", new_x="LMARGIN", new_y="NEXT")
+        pdf.multi_cell(text_w, 5, (zahlung_en(inv.get("zahlungsbedingung")) if en else inv.get("zahlungsbedingung")) or "",
+                       align="L", new_x="LMARGIN", new_y="NEXT")
         pdf.ln(10)
-        pdf.cell(text_w, 5, "Vielen Dank für Ihren Auftrag!", new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(text_w, 5, tr("Vielen Dank für Ihren Auftrag!", s), new_x="LMARGIN", new_y="NEXT")
         if qr:
             unten = _qr_rechts(pdf, qr, qr_y)
             pdf.set_font("Body", "B", BODY_PT)
@@ -331,53 +410,125 @@ def build_invoice_pdf(inv, absender):
 MAHNSTUFEN = {1: "Zahlungserinnerung", 2: "1. Mahnung", 3: "2. Mahnung"}
 
 
+def mahnung_summe(inv, mahnung):
+    """Offener Betrag der Mahnung: Rechnung + Verzugszinsen + Pauschale (seit 1.17)."""
+    return round(_offen_bei(inv, mahnung) + float(mahnung.get("zinsen") or 0) + float(mahnung.get("pauschale") or 0), 2)
+
+
+def _zahlungen_bis(inv, mahnung):
+    """Teilzahlungen, die bis zum Datum der Mahnung eingegangen waren (spätere ändern ein altes Schreiben nicht)."""
+    return [z for z in inv.get("teilzahlungen") or [] if z["datum"] <= (mahnung.get("datum") or "9999")]
+
+
+def _offen_bei(inv, mahnung):
+    return round(float(inv["gesamt"]) - sum(float(z["betrag"]) for z in _zahlungen_bis(inv, mahnung)), 2)
+
+
+def zins_text(z, sprache="de"):
+    """„Verzugszinsen 9,27 % p. a. für 23 Tage ab 01.12.2026“ – Beschreibung der Zinszeile."""
+    satz = f"{z['satz']:g}"
+    if sprache == "en":
+        return (f"Default interest {satz} % p.a. (§ 288 BGB, {z['basiszins']:g} % base rate + {9 if z['unternehmen'] else 5} points)"
+                f" for {z['tage']} days from {fmt_date_lang(z['ab'], 'en')}")
+    return (f"Verzugszinsen {satz.replace('.', ',')} % p. a. (§ 288 BGB: Basiszinssatz {str(z['basiszins']).replace('.', ',')} % "
+            f"+ {9 if z['unternehmen'] else 5} Prozentpunkte) für {z['tage']} Tage ab {fmt_date_lang(z['ab'])}")
+
+
+MAHN_EINLEITUNG_EN = {
+    1: "you may have overlooked this: I have not yet received payment for the following invoice.",
+    2: "despite my payment reminder, I have not yet received payment for the following invoice.",
+    3: "despite my payment reminder and first reminder, the following invoice remains unpaid.",
+}
+
+
 def build_mahnung_pdf(inv, mahnung, absender, faellig_iso=None):
-    """Zahlungserinnerung (Stufe 1) bzw. 1./2. Mahnung (Stufe 2/3) zu einer Rechnung."""
+    """Zahlungserinnerung (Stufe 1) bzw. 1./2. Mahnung (Stufe 2/3) zu einer Rechnung – seit 1.17 auf Wunsch mit
+    Verzugszinsen und Pauschale, auf Englisch, wenn die Rechnung englisch ist."""
     stufe = mahnung["stufe"]
-    pdf = InvoicePDF(absender, mahnung.get("datum"), inv.get("kleinunternehmer"))
+    s = sprache_von(inv)
+    en = s == "en"
+    euro = lambda x: fmt_euro(x, s)   # noqa: E731
+    pdf = InvoicePDF(absender, mahnung.get("datum"), inv.get("kleinunternehmer"), s)
     pdf.add_page()
-    _briefkopf(pdf, absender, inv["kunde"], MAHNSTUFEN[stufe], mahnung["datum"])
+    _briefkopf(pdf, absender, inv["kunde"], tr(MAHNSTUFEN[stufe], s), mahnung["datum"])
 
     pdf.set_xy(LEFT, 110)
     pdf.set_font("Body", "", BODY_PT)
-    einleitung = {
+    einleitung = MAHN_EINLEITUNG_EN[stufe] if en else {
         1: "sicher ist es Ihrer Aufmerksamkeit entgangen: Für die folgende Rechnung konnte ich bisher "
            "keinen Zahlungseingang feststellen.",
         2: "leider konnte ich für die folgende Rechnung trotz Zahlungserinnerung noch keinen "
            "Zahlungseingang feststellen.",
         3: "trotz Zahlungserinnerung und Mahnung ist die folgende Rechnung weiterhin nicht beglichen.",
     }[stufe]
-    pdf.multi_cell(0, 5, "Guten Tag,\n\n" + einleitung, align="L", new_x="LMARGIN", new_y="NEXT")
+    pdf.multi_cell(0, 5, ("Hello,\n\n" if en else "Guten Tag,\n\n") + einleitung, align="L", new_x="LMARGIN", new_y="NEXT")
     pdf.ln(5)
 
     bold = FontFace(emphasis="BOLD")
+    z = mahnung.get("zins") if (mahnung.get("zinsen") or mahnung.get("pauschale")) else None
+    summe = mahnung_summe(inv, mahnung)
     with pdf.table(col_widths=COLS, width=sum(COLS), align="LEFT", text_align="LEFT",
                    line_height=5, padding=(1, 2, 1, 2), first_row_as_headings=True,
                    headings_style=bold, borders_layout="ALL", v_align="TOP") as table:
         head = table.row()
         for h in ("Rechnung", "Datum", "Offener Betrag"):
-            head.cell(h)
+            head.cell(tr(h, s))
         row = table.row()
-        row.cell(f"Rechnung Nr. {inv['nummer']}" + (f"\nfällig seit {fmt_date(faellig_iso)}" if faellig_iso else ""))
-        row.cell(fmt_date(inv["datum"]))
-        row.cell(fmt_euro(inv["gesamt"]))
+        if en:
+            row.cell(f"Invoice No. {inv['nummer']}" + (f"\ndue since {fmt_date(faellig_iso, s)}" if faellig_iso else ""))
+        else:
+            row.cell(f"Rechnung Nr. {inv['nummer']}" + (f"\nfällig seit {fmt_date(faellig_iso)}" if faellig_iso else ""))
+        row.cell(fmt_date(inv["datum"], s))
+        row.cell(euro(inv["gesamt"]))
+        teil = _zahlungen_bis(inv, mahnung)
+        for tz in teil:   # seit 1.17: Teilzahlungen abziehen
+            tr2 = table.row()
+            tr2.cell(f"less part payment of {fmt_date(tz['datum'], s)}" if en else f"abzüglich Teilzahlung vom {fmt_date(tz['datum'])}")
+            tr2.cell("")
+            tr2.cell("− " + euro(tz["betrag"]))
+        if teil and not z:
+            tr3 = table.row()
+            tr3.cell("Still due" if en else "Noch offen", style=bold)
+            tr3.cell("")
+            tr3.cell(euro(_offen_bei(inv, mahnung)), style=bold)
+        if z:
+            if mahnung.get("zinsen"):
+                zr = table.row()
+                zr.cell(zins_text(z, s))
+                zr.cell(fmt_date(mahnung["datum"], s))
+                zr.cell(euro(mahnung["zinsen"]))
+            if mahnung.get("pauschale"):
+                pr = table.row()
+                pr.cell("Late payment fee (§ 288 (5) BGB)" if en else "Verzugspauschale (§ 288 Abs. 5 BGB)")
+                pr.cell("")
+                pr.cell(euro(mahnung["pauschale"]))
+            tr_ = table.row()
+            tr_.cell("Total due" if en else "Gesamt offen", style=bold)
+            tr_.cell("")
+            tr_.cell(euro(summe), style=bold)
 
     pdf.ln(6)
     pdf.set_font("Body", "B", BODY_PT)
-    qr = girocode_daten(absender, inv["gesamt"], f"Rechnung {inv['nummer']}") \
+    qr = girocode_daten(absender, summe, f"Rechnung {inv['nummer']}") \
         if not _OHNE_ZAHLUNG.search(inv.get("zahlungsbedingung") or "") else None
     qr_y = pdf.get_y()
     text_w = sum(COLS) - QR - 8 if qr else 0
-    pdf.multi_cell(text_w, 5, f"Bitte überweisen Sie den offenen Betrag von {fmt_euro(inv['gesamt'])} bis spätestens "
-                         f"{fmt_date_lang(mahnung['frist'])} auf das unten genannte Konto.",
-                   align="L", new_x="LMARGIN", new_y="NEXT")
+    bitte = (f"Please transfer the outstanding amount of {euro(summe)} by {fmt_date_lang(mahnung['frist'], s)} to the account below."
+             if en else f"Bitte überweisen Sie den offenen Betrag von {euro(summe)} bis spätestens "
+                        f"{fmt_date_lang(mahnung['frist'])} auf das unten genannte Konto.")
+    pdf.multi_cell(text_w, 5, bitte, align="L", new_x="LMARGIN", new_y="NEXT")
     pdf.ln(4)
     pdf.set_font("Body", "", BODY_PT)
-    schluss = ("Sollten Sie die Zahlung bereits veranlasst haben, betrachten Sie dieses Schreiben bitte als "
-               "gegenstandslos.")
-    if stufe == 3:
-        schluss = ("Dies ist die letzte Mahnung. Geht der Betrag nicht fristgerecht ein, behalte ich mir weitere "
-                   "Schritte vor. " + schluss)
+    if en:
+        schluss = "If you have already made the payment, please disregard this letter."
+        if stufe == 3:
+            schluss = "This is the final reminder. If payment is not received by the deadline, I reserve the right to take further steps. " + schluss
+    else:
+        schluss = ("Sollten Sie die Zahlung bereits veranlasst haben, betrachten Sie dieses Schreiben bitte als "
+                   "gegenstandslos.")
+        if stufe == 3:
+            schluss = ("Dies ist die letzte Mahnung. Geht der Betrag nicht fristgerecht ein, behalte ich mir weitere "
+                       "Schritte vor. " + schluss)
     pdf.multi_cell(text_w, 5, schluss, align="L", new_x="LMARGIN", new_y="NEXT")
     if qr:
         unten = _qr_rechts(pdf, qr, qr_y)
@@ -406,6 +557,8 @@ def pdf_filename(inv):
     except (TypeError, ValueError):
         suffix = ""
     art = "Angebot" if inv.get("art") == "angebot" else "Stornorechnung" if inv.get("storno_von") else "Rechnung"
+    if sprache_von(inv) == "en":
+        art = {"Angebot": "Quotation", "Stornorechnung": "Cancellation", "Rechnung": "Invoice"}[art]
     return f"{art}_{inv['nummer']}" + (f"_{suffix}" if suffix else "") + ".pdf"
 
 

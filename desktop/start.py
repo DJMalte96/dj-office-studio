@@ -189,6 +189,8 @@ def main():
     server = create_server(webapp.app, host="127.0.0.1", port=port, threads=8)
     webapp.finanzen.ordner_waechter_starten()   # Belege-Ordner regelmäßig einlesen
     webapp.postfach.waechter_starten()          # seit 1.16: Belege aus dem Postfach
+    webapp.meldungen.DESKTOP_ZUSTELLER = webapp.meldungen.desktop_melden   # seit 1.17
+    webapp.meldungen.waechter_starten()         # Benachrichtigungen
     webapp.finanzen.texterkennung_starten()     # Fotos und Scans im Hintergrund lesen
     threading.Thread(target=server.run, daemon=True).start()
     url = f"http://127.0.0.1:{port}/"

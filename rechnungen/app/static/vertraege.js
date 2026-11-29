@@ -16,6 +16,7 @@ function vertraegeTab(name) {
 
 async function ladeVertraege() {
   try { vtState.liste = await api("vertraege"); } catch (e) { return toast(e.message, true); }
+  dokPapierkorb();
   const vt = vtState.liste;
   $("#vt-body").innerHTML = vt.map(v => `<tr data-id="${v.id}">
       <td><a href="#" class="rlink" data-vt-act="oeffnen">${esc(v.name)}</a><br><small>${esc(v.kunde.name || "– Kunde fehlt –")}${v.angebot_id ? "" : " · ohne Angebot"}</small></td>
@@ -47,8 +48,9 @@ $("#vt-body").addEventListener("click", async e => {
         toast(`${v.name}: als verschickt vermerkt`);
         return ladeVertraege();
       case "loeschen":
-        if (!confirm(`${v.name} wirklich löschen?`)) return;
+        if (!confirm(`${v.name} löschen?\n\nEr landet im Papierkorb unter der Liste und lässt sich wiederherstellen.`)) return;
         await api(`vertraege/${v.id}`, { method: "DELETE" });
+        toast(`${v.name} liegt im Papierkorb`);
         return ladeVertraege();
     }
   } catch (err) { toast(err.message, true); }
@@ -122,6 +124,7 @@ function felderFuellen() {
     if (document.activeElement?.id !== id) $("#" + id).value = wert ?? "";
   }
   $("#vt-anz-label").classList.toggle("hidden", f.zahlung === "ganz");
+  vtTerminPruefen(v);
   const an = new Set(v.abschnitte);
   const extra = x => x.id === "verpflegung" ? `<input id="vt-verpflegung" class="vt-extra" maxlength="200" placeholder="z. B. für 2 Personen" aria-label="Verpflegung – Zusatz">`
     : x.id === "gema" ? `<select id="vt-gema" class="vt-extra" aria-label="GEMA-Anmeldung"><option value="veranstalter">meldet der Veranstalter an</option>
@@ -215,7 +218,7 @@ $("#vertrag").addEventListener("click", async e => {
       case "zu":
         $("#vertrag").close();
         if (!v.angebot_id && !v.kunde.name && !v.datum && !v.gage && v.status === "entwurf") {   // leer angelegt → nicht stehen lassen
-          await api(`vertraege/${v.id}`, { method: "DELETE" }).catch(() => {});
+          await api(`vertraege/${v.id}/endgueltig`, { method: "DELETE" }).catch(() => {});   // leer: nicht in den Papierkorb
         }
         if ($("#tab-vertraege").classList.contains("active")) ladeVertraege();
         return;
@@ -476,4 +479,61 @@ $("#vt-eigen-karte").addEventListener("click", async e => {
   vtState.hochgeladen = null;
   $("#vt-eigen-ergebnis").innerHTML = "";
   ladeVorlage();
+});
+
+/* Seit 1.17: Ist der Tag schon mit einem anderen Kunden belegt? (Text wie im Rechnungseditor, terminText in app.js) */
+let vtTerminFrage = "";
+async function vtTerminPruefen(v) {
+  const box = $("#vt-termin-warnung");
+  const p = new URLSearchParams({ datum: v.datum || "", kunde: v.kunde.name || "", vertrag: v.id });
+  if (v.angebot_id) p.set("angebot", v.angebot_id);
+  const frage = p.toString();
+  if (frage === vtTerminFrage) return;
+  vtTerminFrage = frage;
+  if (!v.datum) return box.classList.add("hidden");
+  let d;
+  try { d = await api(`termine/belegt?${frage}`); } catch (e) { return; }
+  if (frage !== vtTerminFrage) return;
+  box.classList.toggle("hidden", !d.belegt.length);
+  box.innerHTML = d.belegt.length ? terminText(v.datum, d.belegt) : "";
+  if (typeof infoAnbringen === "function") infoAnbringen();   // „i“ am Hinweis (info.js)
+  if (d.belegt.length) $("#vt-termin").open = true;
+}
+
+// ======================= Papierkorb für Angebote und Verträge (seit 1.17) =======================
+
+let dokPk = { angebote: [], vertraege: [] };
+async function dokPapierkorb() {
+  try { dokPk = await api("papierkorb/dokumente"); } catch (e) { return; }
+  for (const art of ["angebote", "vertraege"]) {
+    const box = $(`[data-pk=${art}]`), liste = dokPk[art];
+    if (!box) continue;
+    const offen = box.querySelector("details")?.open;
+    box.classList.toggle("hidden", !liste.length);
+    box.innerHTML = liste.length ? `<details${offen ? " open" : ""}><summary><h2>🗑 Papierkorb <span class="h2-sub">${liste.length} ${art === "angebote"
+      ? (liste.length === 1 ? "Angebot" : "Angebote") : (liste.length === 1 ? "Vertrag" : "Verträge")} – wiederherstellen oder endgültig löschen</span></h2></summary>
+      <table class="list"><tbody>${liste.map(x => `<tr data-pk-id="${x.id}">
+        <td><b>${esc(art === "angebote" ? `Angebot ${x.nummer}` : x.name)}</b><br><small>${esc(x.kunde.name || "– ohne Kunde –")}</small></td>
+        <td class="num">${euroCent(art === "angebote" ? x.gesamt : x.gage)}</td>
+        <td><small>gelöscht am ${fmtDate(x.geloescht_am.slice(0, 10))}</small></td>
+        <td class="btns"><button type="button" class="small" data-pk-act="zurueck">Wiederherstellen</button>
+          <button type="button" class="small danger" data-pk-act="weg">Endgültig löschen</button></td></tr>`).join("")}</tbody></table></details>` : "";
+  }
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-pk-act]");
+  if (!b) return;
+  const art = b.closest("[data-pk]").dataset.pk, id = Number(b.closest("[data-pk-id]").dataset.pkId);
+  const x = dokPk[art].find(y => y.id === id), name = art === "angebote" ? `Angebot ${x.nummer}` : x.name;
+  try {
+    if (b.dataset.pkAct === "zurueck") {
+      await api(`${art}/${id}/wiederherstellen`, { method: "POST" });
+      toast(`${name} ist wieder da`);
+    } else {
+      if (!confirm(`${name} endgültig löschen?\n\nDas lässt sich nicht rückgängig machen.`)) return;
+      await api(`${art}/${id}/endgueltig`, { method: "DELETE" });
+      toast(`${name} endgültig gelöscht`);
+    }
+  } catch (err) { return toast(err.message, true); }
+  if (art === "angebote") await loadAngebote(); else await ladeVertraege();
 });

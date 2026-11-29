@@ -2,6 +2,28 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.17.0 – 2026-11-29
+
+### Neu
+- **Benachrichtigungen** (⚙ Einstellungen → Benachrichtigungen): einmal am Tag zur gewählten Uhrzeit eine Meldung mit dem, was neu ansteht – Rechnung überfällig, Vertrag seit einer Woche nicht unterschrieben zurück, Angebot nachfragen, Sicherung fällig; neue Belege aus dem Postfach sofort. In Home Assistant an der Glocke in der Seitenleiste (bewusst nicht aufs Handy), in der Desktop-App als Mitteilung von Windows bzw. macOS. Jeder Punkt kommt nur einmal; Probemeldung zum Testen.
+- **„i“-Infos**: Kleine „i“ neben vielen Funktionen erklären kurz, was sie tun – mit „Mehr im Handbuch →“ an die passende Stelle.
+- **Termin schon belegt?** Beim Schreiben eines Angebots, einer Rechnung oder eines Vertrags warnt die App, wenn du an dem Tag schon bei einem anderen Kunden gebucht bist (verschickter/unterschriebener Vertrag, angenommenes Angebot, Rechnung).
+- **Teilzahlungen**: Bei offenen Rechnungen Zahlungen eintragen (€) – die Rechnung zeigt „noch … offen“, ist alles da, wird sie von selbst abgehakt. In EÜR, Kleinunternehmer-Grenze und Export zählt jede Zahlung im Jahr ihres Eingangs; Mahnung, Verzugszinsen und QR-Code nennen nur den Rest.
+- **Verzugszinsen** in der Mahnung auf Wunsch (ab der 1. Mahnung): Basiszinssatz + 5 bzw. bei Unternehmen + 9 Prozentpunkte und 40 € Pauschale nach § 288 BGB, gerechnet ab der Frist der Zahlungserinnerung.
+- **Belege auf Englisch**: Rechnung, Angebot, Storno, Mahnung und E-Mail auf Englisch – pro Beleg unter „Sprache des Belegs“.
+- **Anfahrt** als Position: „＋ Anfahrt“ rechnet Kilometer (aus OpenStreetMap oder von Hand) × Preis je km, mit Freikilometern – einstellbar unter Rechnungen & Angebote.
+- **Papierkorb** für Angebote und Verträge: Gelöschtes lässt sich wiederherstellen oder endgültig löschen.
+- **Nummernformat** in den Einstellungen: Präfix (z. B. „RE-“), Jahr davor und auf Wunsch jedes Jahr wieder ab 1 – getrennt für Rechnungen und Angebote.
+- **Kunden**: Telefonnummer (in der Kundenakte zum Antippen) und Export als Excel-Tabelle (CSV) bzw. für die Kontakte-App (vCard).
+
+### Behoben
+- Beim Speichern einer Rechnung oder eines Angebots wurde die gespeicherte E-Mail-Adresse des Kunden geleert – E-Mail und Telefon bleiben jetzt erhalten.
+- Die Liste „Offene Rechnungen“ ragte bei vielen Knöpfen über ihre Karte hinaus.
+
+### Intern
+- Home-Assistant-Add-on: neu `homeassistant_api` (nur für die Meldung an der Glocke).
+- Browser-Tests um 1.17 erweitert (nachgestelltes Home Assistant im Testserver).
+
 ## 1.16.0 – 2026-11-26
 
 ### Neu

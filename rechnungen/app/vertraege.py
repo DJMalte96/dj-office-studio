@@ -362,15 +362,22 @@ def _aus_zeile(r):
     return d
 
 
-def lesen(vid):
+def lesen(vid, papierkorb=False):
+    """papierkorb=True: auch einen gelöschten Vertrag (seit 1.17 im Papierkorb) liefern."""
     with db.connect() as con:
-        r = con.execute("SELECT * FROM vertraege WHERE id = ?", (vid,)).fetchone()
+        r = con.execute("SELECT * FROM vertraege WHERE id = ?" + ("" if papierkorb else " AND geloescht_am IS NULL"), (vid,)).fetchone()
     return _aus_zeile(r) if r else None
 
 
 def liste():
     with db.connect() as con:
-        return [_aus_zeile(r) for r in con.execute("SELECT * FROM vertraege ORDER BY CASE WHEN datum = '' THEN 1 ELSE 0 END, datum, id")]
+        return [_aus_zeile(r) for r in con.execute("SELECT * FROM vertraege WHERE geloescht_am IS NULL"
+                                                   " ORDER BY CASE WHEN datum = '' THEN 1 ELSE 0 END, datum, id")]
+
+
+def geloeschte():
+    with db.connect() as con:
+        return [_aus_zeile(r) for r in con.execute("SELECT * FROM vertraege WHERE geloescht_am IS NOT NULL ORDER BY geloescht_am DESC")]
 
 
 def _naechste_nummer(con):
@@ -656,9 +663,33 @@ def unterschrift_bild(vid, wer):
 
 @bp.delete("/api/vertraege/<int:vid>")
 def vertrag_loeschen(vid):
+    """Seit 1.17: in den Papierkorb – wiederherstellbar. Ein unterschriebener Vertrag bleibt immer."""
     with db.connect() as con:
-        r = con.execute("SELECT status, unterschrift_datei FROM vertraege WHERE id = ?", (vid,)).fetchone() or abort(404)
+        r = con.execute("SELECT status FROM vertraege WHERE id = ? AND geloescht_am IS NULL", (vid,)).fetchone() or abort(404)
         if r["status"] == "unterschrieben":
+            return _fehler("Ein unterschriebener Vertrag wird aufbewahrt und lässt sich nicht löschen.", 409)
+        con.execute("UPDATE vertraege SET geloescht_am = ? WHERE id = ?", (datetime.now().isoformat(timespec="seconds"), vid))
+    return "", 204
+
+
+@bp.post("/api/vertraege/<int:vid>/wiederherstellen")
+def vertrag_wiederherstellen(vid):
+    with db.connect() as con:
+        if not con.execute("UPDATE vertraege SET geloescht_am = NULL WHERE id = ? AND geloescht_am IS NOT NULL", (vid,)).rowcount:
+            abort(404)
+    return jsonify(lesen(vid))
+
+
+@bp.delete("/api/vertraege/<int:vid>/endgueltig")
+def vertrag_endgueltig(vid):
+    """Aus dem Papierkorb – oder ein eben leer angelegter Entwurf (ohne Kunde, Datum, Gage und Angebot)."""
+    with db.connect() as con:
+        r = con.execute("SELECT * FROM vertraege WHERE id = ?", (vid,)).fetchone() or abort(404)
+        v = _aus_zeile(r)
+        leer = v["status"] == "entwurf" and not v["angebot_id"] and not v["kunde"].get("name") and not v["datum"] and not v["gage"]
+        if not r["geloescht_am"] and not leer:
+            return _fehler("Endgültig löschen geht nur aus dem Papierkorb.", 409)
+        if v["status"] == "unterschrieben":
             return _fehler("Ein unterschriebener Vertrag wird aufbewahrt und lässt sich nicht löschen.", 409)
         con.execute("DELETE FROM vertraege WHERE id = ?", (vid,))
     return "", 204

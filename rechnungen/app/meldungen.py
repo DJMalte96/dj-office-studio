@@ -1,0 +1,277 @@
+"""Seit 1.17: Benachrichtigungen – in Home Assistant an der Glocke in der Seitenleiste, in der Desktop-App als Mitteilung
+von Windows bzw. macOS. Bewusst nicht aufs Handy.
+
+Einmal am Tag (Uhrzeit einstellbar) kommt eine Sammelmeldung mit dem, was neu ansteht:
+Rechnungen überfällig, Verträge nicht unterschrieben zurück, Angebote nachfragen, Sicherung fällig.
+Neue Belege aus dem Postfach melden sich sofort nach dem Abholen.
+Jeder Punkt wird nur einmal gemeldet (überfällige Rechnungen und die Sicherung eine Woche später noch einmal) – Tabelle meldungen_gesendet.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+from datetime import date, datetime, timedelta
+
+from flask import Blueprint, jsonify, request
+
+import db
+
+bp = Blueprint("meldungen", __name__)
+
+ARTEN = {   # Schlüssel → Beschriftung in den Einstellungen
+    "ueberfaellig": "Rechnung überfällig",
+    "vertrag": "Vertrag nicht unterschrieben zurück",
+    "nachfragen": "Angebot nachfragen",
+    "postfach": "Neue Belege aus dem Postfach",
+    "sicherung": "Sicherung fällig",
+}
+VERTRAG_TAGE = 7          # so lange nach dem Verschicken darf ein Vertrag unterwegs sein
+TAKT = 300                # Hintergrund prüft alle 5 Minuten, ob die Uhrzeit erreicht ist
+DESKTOP_ZUSTELLER = None  # setzt desktop/start.py: Funktion(titel, text)
+_waechter = []
+
+
+# ---------- Einstellungen ----------
+
+def arten(a):
+    try:
+        liste = json.loads(a.get("meldung_arten") or "null")
+    except ValueError:
+        liste = None
+    return [k for k in ARTEN if k in liste] if isinstance(liste, list) else list(ARTEN)
+
+
+def arten_pruefen(wert):
+    """Für settings_put: JSON-Liste bekannter Arten, sonst ValueError."""
+    liste = json.loads(wert) if isinstance(wert, str) else wert
+    if not isinstance(liste, list) or any(k not in ARTEN for k in liste):
+        raise ValueError("Unbekannte Benachrichtigung")
+    return json.dumps([k for k in ARTEN if k in liste])
+
+
+def zeit_pruefen(wert):
+    if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", str(wert or "")):
+        raise ValueError("Uhrzeit für Benachrichtigungen bitte als HH:MM")
+    return wert
+
+
+def weg():
+    """Wie wird gemeldet? 'ha' (Add-on), 'desktop' oder None (z. B. lokal im Browser)."""
+    if os.environ.get("SUPERVISOR_TOKEN"):
+        return "ha"
+    if DESKTOP_ZUSTELLER:
+        return "desktop"
+    return None
+
+
+# ---------- Was steht an? ----------
+
+def _tage_ziel(r):
+    m = re.search(r"(\d+)\s*Tage?n?\b", r.get("zahlungsbedingung") or "", re.I)
+    if not m or not r.get("datum"):
+        return None
+    return date.fromisoformat(r["datum"][:10]) + timedelta(days=int(m.group(1)))
+
+
+def _vorname(name):
+    return (name or "").split(" ")[0]
+
+
+def anstehend(heute=None, a=None):
+    """Liste von Punkten {art, schluessel, text} – unabhängig davon, ob schon gemeldet."""
+    heute = heute or date.today()
+    a = a if a is not None else db.get_settings()
+    punkte = []
+    for r in db.list_invoices():
+        if r.get("bezahlt") or r.get("storno_von") or r.get("storniert_durch"):
+            continue
+        faellig = _tage_ziel(r)
+        if faellig and faellig < heute:
+            tage = (heute - faellig).days
+            punkte.append({"art": "ueberfaellig", "schluessel": f"ueberfaellig|{r['id']}", "wieder": 7,
+                           "text": f"Rechnung {r['nummer']} ({r['kunde']['name']}) seit {tage} {'Tag' if tage == 1 else 'Tagen'} überfällig"})
+    import vertraege
+    for v in vertraege.liste():
+        am = v.get("verschickt_am")
+        if v.get("status") == "verschickt" and am and (heute - date.fromisoformat(am[:10])).days >= VERTRAG_TAGE:
+            punkte.append({"art": "vertrag", "schluessel": f"vertrag|{v['id']}",
+                           "text": f"Vertrag {v['nummer']} ({v['kunde'].get('name') or 'ohne Namen'}) seit {(heute - date.fromisoformat(am[:10])).days} Tagen nicht unterschrieben zurück"})
+    nf = int(a.get("nachfassen_tage", 7) or 0)
+    for o in db.list_offers():
+        if nf <= 0 or o.get("status") != "offen" or o.get("nachgefragt_am") or (o.get("gueltig_bis") and o["gueltig_bis"] < heute.isoformat()):
+            continue
+        gesendet = ((o.get("versand") or [{}])[-1].get("zeitpunkt") or o["datum"])[:10]
+        tage = (heute - date.fromisoformat(gesendet)).days
+        if tage >= nf:
+            punkte.append({"art": "nachfragen", "schluessel": f"nachfragen|{o['id']}",
+                           "text": f"Angebot {o['nummer']} an {_vorname(o['kunde']['name'])}: keine Antwort seit {tage} Tagen – nachfragen?"})
+    intervall = int(a.get("sicherung_erinnerung_tage", 30) or 0)
+    letzte = a.get("_letzte_sicherung")
+    if intervall:
+        seit = (heute - date.fromisoformat(letzte[:10])).days if letzte else None
+        if (seit is None and punkte) or (seit is not None and seit >= intervall):
+            punkte.append({"art": "sicherung", "schluessel": f"sicherung|{(letzte or '')[:10]}", "wieder": 7,
+                           "text": "Datensicherung fällig" + (f" – letzte vor {seit} Tagen" if seit else "")})
+    return punkte
+
+
+def _schon(punkt, heute):
+    """Schon gemeldet? Mit „wieder“ (Tage) kommt der Punkt nach so vielen Tagen erneut."""
+    with db.connect() as con:
+        r = con.execute("SELECT am FROM meldungen_gesendet WHERE schluessel = ?", (punkt["schluessel"],)).fetchone()
+    if not r:
+        return False
+    return not punkt.get("wieder") or (heute - date.fromisoformat(r["am"][:10])).days < punkt["wieder"]
+
+
+def _merken(schluessel, heute):
+    with db.connect() as con:
+        con.execute("INSERT OR REPLACE INTO meldungen_gesendet (schluessel, am) VALUES (?, ?)", (schluessel, heute.isoformat()))
+
+
+def neu(heute=None, a=None):
+    """Was noch nicht gemeldet wurde – nur die eingeschalteten Arten."""
+    heute = heute or date.today()
+    a = a if a is not None else db.get_settings()
+    an = set(arten(a))
+    return [p for p in anstehend(heute, a) if p["art"] in an and not _schon(p, heute)]
+
+
+def zusammenfassen(punkte):
+    """Titel und Text einer Sammelmeldung."""
+    if len(punkte) == 1:
+        return "DJ Office Studio", punkte[0]["text"]
+    zeilen = [p["text"] for p in punkte[:6]] + ([f"… und {len(punkte) - 6} weitere"] if len(punkte) > 6 else [])
+    return f"DJ Office Studio: {len(punkte)} Punkte stehen an", "\n".join(zeilen)
+
+
+# ---------- Zustellen ----------
+
+class MeldungFehler(Exception):
+    pass
+
+
+def _ha(pfad, daten=None):
+    token = os.environ.get("SUPERVISOR_TOKEN")
+    req = urllib.request.Request("http://supervisor/core/api" + pfad, method="POST" if daten is not None else "GET",
+                                 data=None if daten is None else json.dumps(daten).encode(),
+                                 headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return json.loads(r.read() or b"null")
+    except urllib.error.HTTPError as e:
+        raise MeldungFehler(f"Home Assistant lehnt ab ({e.code})") from e
+    except (OSError, ValueError) as e:
+        raise MeldungFehler("Home Assistant nicht erreichbar") from e
+
+
+def zustellen(titel, text, a=None):
+    a = a if a is not None else db.get_settings()
+    w = weg()
+    if w == "ha":   # Glocke in der Seitenleiste; gleiche ID → eine neue Meldung ersetzt die alte
+        _ha("/services/persistent_notification/create", {"title": titel, "message": text, "notification_id": "dj_office_studio"})
+    elif w == "desktop":
+        DESKTOP_ZUSTELLER(titel, text)
+    else:
+        raise MeldungFehler("Benachrichtigungen gibt es im Home-Assistant-Add-on und in der Desktop-App")
+
+
+def tagesmeldung(heute=None):
+    """Sammelmeldung senden und die Punkte merken. Rückgabe: Anzahl gemeldeter Punkte."""
+    heute, a = heute or date.today(), db.get_settings()
+    punkte = [p for p in neu(heute, a) if p["art"] != "postfach"]
+    if punkte:
+        zustellen(*zusammenfassen(punkte), a=a)
+        for p in punkte:
+            _merken(p["schluessel"], heute)
+    return len(punkte)
+
+
+def postfach_gemeldet(anzahl, ordner=()):
+    """Vom Postfach nach dem Abholen: sofort melden (falls eingeschaltet)."""
+    a = db.get_settings()
+    if not anzahl or not a.get("meldung_an") or "postfach" not in arten(a) or not weg():
+        return False
+    text = f"{anzahl} neue{'r' if anzahl == 1 else ''} Beleg{'' if anzahl == 1 else 'e'} aus dem Postfach – bitte unter Finanzen → Ausgaben prüfen"
+    try:
+        zustellen("DJ Office Studio", text, a=a)
+        return True
+    except Exception:   # noqa: BLE001 – Abholen darf daran nicht scheitern
+        return False
+
+
+# ---------- Hintergrund ----------
+
+def _faellig_jetzt(a, jetzt):
+    return a.get("meldung_an") and jetzt.strftime("%H:%M") >= (a.get("meldung_zeit") or "09:00") \
+        and a.get("_meldung_tag") != jetzt.date().isoformat()
+
+
+def _schleife():
+    time.sleep(60)
+    while True:
+        try:
+            a, jetzt = db.get_settings(), datetime.now()
+            if weg() and _faellig_jetzt(a, jetzt):
+                db.save_settings({"_meldung_tag": jetzt.date().isoformat()})
+                tagesmeldung()
+        except Exception:   # noqa: BLE001 – der Wächter darf nie sterben
+            pass
+        time.sleep(TAKT)
+
+
+def waechter_starten():
+    import finanzen
+    if finanzen.HINTERGRUND and not _waechter:
+        t = threading.Thread(target=_schleife, daemon=True, name="meldungen")
+        _waechter.append(t)
+        t.start()
+
+
+# ---------- Desktop: Meldung des Betriebssystems ----------
+
+def desktop_melden(titel, text):
+    """macOS: Mitteilungszentrale, Windows: Infobereich – ohne Zusatzpakete, Texte nie im Befehl selbst."""
+    if sys.platform == "darwin":
+        subprocess.run(["osascript", "-e", "on run argv", "-e", "display notification (item 2 of argv) with title (item 1 of argv)",
+                        "-e", "end run", titel, text], check=False, timeout=15, capture_output=True)
+    elif sys.platform == "win32":
+        skript = (
+            "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] > $null;"
+            "$x = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02);"
+            "$t = $x.GetElementsByTagName('text'); $t.Item(0).AppendChild($x.CreateTextNode($env:DJOS_TITEL)) > $null;"
+            "$t.Item(1).AppendChild($x.CreateTextNode($env:DJOS_TEXT)) > $null;"
+            "[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier("
+            "'{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe').Show("
+            "[Windows.UI.Notifications.ToastNotification]::new($x))")
+        subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", skript], check=False, timeout=30,
+                       capture_output=True, env=os.environ | {"DJOS_TITEL": titel, "DJOS_TEXT": text},
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    else:
+        subprocess.run(["notify-send", titel, text], check=False, timeout=15, capture_output=True)
+
+
+# ---------- API ----------
+
+@bp.get("/api/meldungen")
+def stand():
+    a = db.get_settings()
+    return jsonify({"weg": weg(), "arten": list(ARTEN.items()),   # Liste: Reihenfolge bleibt
+                    "anstehend": [p for p in anstehend(a=a) if p["art"] in arten(a)], "letzter_tag": a.get("_meldung_tag"),
+                    "zeit": a.get("meldung_zeit") or "09:00"})
+
+
+@bp.post("/api/meldungen/probe")
+def probe():
+    try:
+        zustellen("DJ Office Studio", "Probemeldung – so sehen Benachrichtigungen aus.")
+    except MeldungFehler as e:
+        return jsonify({"error": str(e)}), 400
+    except Exception as e:   # noqa: BLE001
+        return jsonify({"error": f"Meldung nicht zugestellt ({e.__class__.__name__})"}), 400
+    return jsonify({"ok": True})

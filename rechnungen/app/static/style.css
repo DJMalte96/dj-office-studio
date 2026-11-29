@@ -478,7 +478,7 @@ button.small[data-act="kopie"] { padding: 4px 9px; vertical-align: middle; }
 button[data-act="kopie"] svg.ico, button[data-act="qr"] svg.ico { display: block; }
 
 /* Angebotsliste hat viele Spalten und Buttons – etwas engere Zellabstände, damit sie in die Karte passt */
-#tab-angebote .card:last-child table.list th, #tab-angebote .card:last-child table.list td { padding-left: 6px; padding-right: 6px; }
+#angebote-alle table.list th, #angebote-alle table.list td { padding-left: 6px; padding-right: 6px; }
 #tab-angebote table.list td.btns button { margin-left: 3px; }
 
 /* Mittlere Fensterbreiten (z. B. Home Assistant mit Seitenleiste): Buttons dürfen umbrechen, damit Tabellen in die Karte passen */
@@ -1241,3 +1241,61 @@ dialog.handbuch[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); 
   .hb-text { padding: 4px 16px 80px; }
   .hb-kopf input { width: 46vw; }
 }
+
+/* ---------- seit 1.17: „i“-Infos und Benachrichtigungen ---------- */
+.info-i { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; min-height: 0; padding: 0;
+  margin: 0 0 0 6px; border-radius: 50%; border: 1px solid var(--border); background: var(--card); color: var(--muted);
+  font: italic 600 11.5px/1 Georgia, "Times New Roman", serif; vertical-align: 2px; cursor: pointer; box-shadow: none; flex: none; }
+.info-i:hover, .info-i.offen { border-color: var(--text); color: var(--text); background: var(--card); }
+.info-i:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.info-pop { position: fixed; z-index: 1000; background: var(--card); color: var(--text); border: 1px solid var(--border);
+  border-radius: 12px; box-shadow: var(--shadow-lg); padding: 12px 14px; font-size: 13.5px; line-height: 1.45; text-align: left; }
+.info-pop p { margin: 0 0 8px; font-weight: 400; }
+.info-pop .link { background: none; border: 0; box-shadow: none; color: var(--ink); font-weight: 600; font-size: 13px; padding: 0; min-height: 0; cursor: pointer; text-decoration: underline; }
+.nachlass-box .info-i { align-self: center; }
+.mel-zeile { align-items: flex-end; gap: 16px; margin: 12px 0 4px; }
+.mel-zeile .mel-zeit { flex: 0 0 140px; margin: 0; }
+.mel-zeile .hint { flex: 1 1 280px; margin: 0 0 10px; }
+.mel-arten { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 2px 16px; margin: 14px 0 6px; }
+.mel-arten strong { grid-column: 1 / -1; margin-bottom: 4px; }
+.mel-arten label.inline { margin: 4px 0; }
+.mel-jetzt { margin: 10px 0; padding: 10px 14px; border-radius: 10px; background: var(--input-bg); border: 1px solid var(--border); }
+.mel-jetzt:empty { display: none; }
+.mel-jetzt ul { margin: 6px 0 0; padding-left: 18px; font-size: 13.5px; }
+.mel-jetzt li { margin: 2px 0; }
+.termin-warnung { margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; background: var(--gelb-soft); border: 1px solid var(--gelb); font-size: 14px; }
+.termin-warnung b { color: var(--gelb); }
+.termin-warnung ul { margin: 4px 0 0; padding-left: 18px; }
+.termin-warnung li { margin: 2px 0; }
+.kunden-export { gap: 8px; align-items: center; margin: 0 0 12px; flex-wrap: wrap; }
+.kunden-export .hint { margin: 0; }
+.pos-knoepfe { display: flex; gap: 10px; flex-wrap: wrap; }
+.pos-knoepfe #pos-add { flex: 1 1 auto; width: auto; }
+.pos-knoepfe #anfahrt-add { border-style: dashed; padding: 11px 18px; }
+.anf-vorschau, .mahn-vorschau { margin: 10px 0; padding: 10px 14px; border-radius: 10px; background: var(--input-bg); border: 1px solid var(--border); font-size: 14px; }
+.mahn-vorschau:empty { display: none; }
+.mahn-vorschau.fehler { color: var(--danger); background: var(--danger-soft); border-color: transparent; }
+.sprache-wahl select { max-width: 100%; }
+.papierkorb-dok summary { cursor: pointer; list-style: none; }
+.papierkorb-dok summary::-webkit-details-marker { display: none; }
+.papierkorb-dok summary h2 { margin: 0; display: inline; }
+.papierkorb-dok details[open] summary { margin-bottom: 10px; }
+.pos-knoepfe { align-items: center; }
+/* seit 1.17: Teilzahlungen */
+.tz-alt { text-decoration: line-through; color: var(--muted); font-weight: 400; font-size: 13px; }
+.tz-balken { display: block; height: 5px; border-radius: 3px; background: var(--border); margin: 5px 0 2px auto; overflow: hidden; max-width: 130px; }
+.tz-balken span { display: block; height: 100%; background: var(--neon); }
+.tz-vorschau { margin: 10px 0; padding: 10px 14px; border-radius: 10px; background: var(--input-bg); border: 1px solid var(--border); font-size: 14px; }
+.tz-liste { margin: 4px 0 10px; }
+.tz-liste td, .tz-liste th { padding: 8px 6px; }
+/* seit 1.17: Liste „Offene Rechnungen“ bleibt in ihrer Karte (vorher ragten Schloss und ✕ hinaus) */
+table.offen-liste th, table.offen-liste td { padding-left: 6px; padding-right: 6px; }
+.offen-aktionen button.icon { margin-left: 0; }
+/* seit 1.17: Nummernformat */
+.nr-format { margin: 14px 0 4px; }
+.nr-zeile { display: grid; grid-template-columns: 90px 130px auto auto 1fr; gap: 6px 14px; align-items: end; margin: 8px 0; }
+.nr-zeile > span:first-child { padding-bottom: 10px; font-weight: 600; }
+.nr-zeile label { margin: 0; }
+.nr-zeile label.inline { padding-bottom: 10px; white-space: nowrap; }
+.nr-bsp { padding-bottom: 10px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+@media (max-width: 700px) { .nr-zeile { grid-template-columns: 1fr 1fr; } .nr-zeile > span:first-child { grid-column: 1 / -1; padding: 0; } }

@@ -1,6 +1,6 @@
 """Testserver mit erfundenen Daten für die Browser-Tests (tests/browser). Nur Beispieldaten – keine echten Personen.
 
-Aufruf: python tests/browser/server.py <szenario>   (leer | basis | 111 | 114 | xss)
+Aufruf: python tests/browser/server.py <szenario>   (leer | basis | 111 | 114 | 116 | 117 | xss)
 Druckt „BEREIT <url>“, sobald der Server läuft; beendet sich, wenn der Test-Prozess ihn beendet.
 """
 import io
@@ -206,6 +206,36 @@ def szenario_116():
     imaplib.IMAP4_SSL = FakeIMAP
 
 
+HA_AUFRUFE = []
+
+
+def szenario_117():
+    """Seit 1.17: wie 116, dazu ein nachgestelltes Home Assistant (Benachrichtigungen an der Glocke)."""
+    import meldungen
+    szenario_116()
+    # Rechnung 041 (Firma) mit Zahlungserinnerung, deren Frist vor 20 Tagen ablief → Verzugszinsen möglich
+    r = c.post("/api/rechnungen", json={"nummer": "041", "datum": d(-60), "kunde": {"name": "Muster Events GmbH", "strasse": "Hafenstr. 5",
+               "plz": "12380", "ort": "Hafenstadt"}, "zahlungsbedingung": "Bitte innerhalb der nächsten 8 Tage überweisen.",
+               "positionen": [{"beschreibung": "DJ – Tätigkeit Firmenfeier – 19:00 Uhr bis 1:00 Uhr", "lieferdatum": d(-61), "preis": 900}]}).get_json()
+    m = c.post(f"/api/rechnungen/{r['id']}/mahnung").get_json()
+    with db.connect() as con:
+        con.execute("UPDATE mahnungen SET datum = ?, frist = ? WHERE id = ?", (d(-27), d(-20), m["id"]))
+
+    def ha(pfad, daten=None):
+        HA_AUFRUFE.append({"pfad": pfad, "daten": daten})
+        return []
+    meldungen.weg = lambda: "ha"
+    meldungen._ha = ha
+    innen = main.app.wsgi_app
+
+    def mit_ha_liste(env, start):   # nur im Testserver: was „Home Assistant“ bekommen hat
+        if env.get("PATH_INFO") == "/api/_test/ha":
+            start("200 OK", [("Content-Type", "application/json")])
+            return [json.dumps(HA_AUFRUFE).encode()]
+        return innen(env, start)
+    main.app.wsgi_app = mit_ha_liste
+
+
 def szenario_xss():
     """Jedes Textfeld enthält Schadcode; löst er im Browser aus, ruft er __x('<feld>') auf."""
     def X(feld):
@@ -282,6 +312,8 @@ if __name__ == "__main__":
         basis(); szenario_114()
     elif szenario == "116":
         basis(); szenario_116()
+    elif szenario == "117":
+        basis(); szenario_117()
     elif szenario == "xss":
         szenario_xss()
     from waitress import create_server

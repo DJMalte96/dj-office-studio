@@ -75,6 +75,8 @@ async function rechnungAusVertrag(v, art = "rechnung") {
   if (art === "anzahlung") { ra.art = "prozent"; ra.wert = Number(v.felder.anzahlung) || 30; await raSetzen("anzahlung"); }
   else if (anz.length) await raSetzen("schluss", anz.map(r => r.id));
   setAusVertrag(v, art === "anzahlung" ? "Anzahlungsrechnung" : anz.length ? "Schlussrechnung" : "Rechnung");
+  const ang = v.angebot_id && (state.angebote || []).find(x => x.id === v.angebot_id);   // seit 1.17: Sprache des Angebots
+  if (ang) $("#r-sprache").value = ang.sprache === "en" ? "en" : "de";
   window.scrollTo(0, 0);
 }
 
@@ -400,7 +402,8 @@ async function oeffneAkte(name) {
   const letzteR = erinnerung?.letzte.beleg;
   const adresse = [stamm.zusatz, stamm.strasse, [stamm.plz, stamm.ort].filter(Boolean).join(" ")].filter(Boolean).join(", ");
   $("#ka-inhalt").innerHTML = `<div class="ka-kopf"><div><h2>${esc(stamm.name)}${k.stamm ? `<span class="ku-stamm">Stammkunde</span>` : ""}</h2>
-      <div class="hint">${esc(adresse)}${stamm.email ? `${adresse ? " · " : ""}${esc(stamm.email)}` : ""}</div></div>
+      <div class="hint">${esc(adresse)}${stamm.email ? `${adresse ? " · " : ""}${esc(stamm.email)}` : ""}${stamm.telefon
+        ? ` · <a href="tel:${esc(stamm.telefon.replace(/[^\d+]/g, ""))}" class="ka-tel">☎ ${esc(stamm.telefon)}</a>` : ""}</div></div>
       <div class="row"><button type="button" class="small" data-ka="angebot">＋ Angebot</button>
         <button type="button" class="small secondary" data-ka="vertrag">＋ Vertrag</button>
         <button type="button" class="small secondary" data-ka="rechnung">＋ Rechnung</button></div></div>
@@ -473,7 +476,10 @@ async function kaKundenListe(sec, kunden) {
   try { await kaLaden(); } catch (e) { return; }
   const karte = $$(".card", sec)[1], tbody = $("tbody", karte);
   if (!kunden.length) return;
-  $("h2", karte).insertAdjacentHTML("afterend", `<p class="hint">Ein Klick auf den Namen öffnet die Kundenakte mit allen Angeboten, Verträgen, Rechnungen und Barzahlungen.</p>`);
+  $("h2", karte).insertAdjacentHTML("afterend", `<p class="hint">Ein Klick auf den Namen öffnet die Kundenakte mit allen Angeboten, Verträgen, Rechnungen und Barzahlungen.</p>
+    <div class="row kunden-export"><span class="hint">Alle Kunden herunterladen:</span>
+      <button type="button" class="small secondary" data-kunden-export="csv" title="Name, Anschrift, E-Mail, Anzahl Rechnungen, Umsatz, letzte Feier und Notiz – öffnet sich in Excel oder Numbers">⇩ Excel-Tabelle (CSV)</button>
+      <button type="button" class="small secondary" data-kunden-export="vcf" title="Name, Anschrift und E-Mail – zum Import in Kontakte (Mac, iPhone, Outlook, Google)">⇩ Kontakte (vCard)</button></div>`);
   dupHinweis(karte);
   tbody.insertAdjacentHTML("beforebegin", `<thead><tr><th>Kunde</th><th>Feiern</th><th class="num">Umsatz</th><th>Letzte / nächste Feier</th><th></th></tr></thead>`);
   const zeilen = $$("tr[data-id]", tbody).map(tr => {
@@ -534,4 +540,10 @@ $("#dup").addEventListener("click", async e => {
     paar.remove();
   } catch (err) { b.disabled = false; return toast(err.message, true); }
   if (!$$("#dup .dup-paar").length) { $("#dup").close(); renderStamm("kunden"); }
+});
+
+// Seit 1.17: Kundenliste herunterladen (Excel-Tabelle bzw. Kontakte)
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-kunden-export]");
+  if (b) ladeHerunter(`api/kunden/export.${b.dataset.kundenExport}`);
 });
