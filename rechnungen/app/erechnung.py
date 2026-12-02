@@ -17,6 +17,8 @@ from decimal import Decimal
 from xml.etree import ElementTree
 from xml.parsers import expat
 
+from formate import datum as _de
+
 MAX_BYTES = 20 * 1024 * 1024
 MAX_ELEMENTE = 200_000
 MAX_TIEFE = 64
@@ -500,8 +502,6 @@ def _menge(wert):
     return "" if wert is None else f"{wert:.4f}".rstrip("0").rstrip(".").replace(".", ",")
 
 
-def _de(iso):
-    return f"{iso[8:10]}.{iso[5:7]}.{iso[:4]}" if iso else ""
 
 
 def lesefassung(r):

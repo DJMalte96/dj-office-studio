@@ -316,7 +316,6 @@ table.list th[data-sort]::after { content: attr(data-pfeil); margin-left: 5px; f
 .offen-liste td { vertical-align: middle; }
 .h2-sub { font-size: 13px; font-weight: 500; color: var(--muted); margin-left: 6px; }
 .haken-spalte { width: 90px; text-align: center !important; }
-.loesch-spalte { width: 44px; text-align: right !important; }
 input.offen-haken { width: 20px; height: 20px; transform: none; accent-color: var(--neon); }
 a.rlink { color: var(--text); font-weight: 650; text-decoration: none; border-bottom: 1px dashed transparent; }
 a.rlink:hover { border-bottom-color: var(--neon); }
@@ -337,27 +336,12 @@ ul.hinweise li { padding: 10px 14px; border-radius: 10px; font-size: 14px; backg
 ul.hinweise li.rot { background: var(--danger-soft); border-left-color: var(--danger); }
 ul.hinweise li.gelb, ul.hinweise li.warn { background: var(--gelb-soft); border-left-color: var(--gelb); }
 ul.hinweise li.ok { background: var(--primary-soft); border-left-color: var(--neon); }
-ul.hinweise a, ul.mini-liste a { color: var(--text); font-weight: 650; text-decoration: none; border-bottom: 1px dashed transparent; }
-ul.hinweise a:hover, ul.mini-liste a:hover { border-bottom-color: var(--neon); }
+ul.hinweise a { color: var(--text); font-weight: 650; text-decoration: none; border-bottom: 1px dashed transparent; }
+ul.hinweise a:hover { border-bottom-color: var(--neon); }
 
-/* Kennzahlen & Mini-Listen */
+/* Kennzahlen */
 .stat-gross { font-size: 28px; font-weight: 750; letter-spacing: -.02em; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
 .stat-gross small { display: block; font-size: 13px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
-.stat-liste { display: grid; }
-.stat-zeile { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
-.stat-zeile:last-child { border-bottom: none; }
-.stat-zeile span { color: var(--muted); font-size: 14px; }
-.stat-zeile strong { font-size: 17px; text-align: right; font-variant-numeric: tabular-nums; }
-.stat-zeile small { grid-column: 2; text-align: right; color: var(--muted); font-size: 12px; }
-ul.mini-liste { list-style: none; margin: 0; padding: 0; }
-ul.mini-liste li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; flex-wrap: wrap; }
-ul.mini-liste li:last-child { border-bottom: none; }
-ul.mini-liste li.leer { color: var(--muted); }
-ul.mini-liste .ml-text { flex: 1; min-width: 0; display: grid; }
-ul.mini-liste .ml-text small { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-ul.mini-liste .ml-text a { justify-self: start; }
-ul.mini-liste .num { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-ul.mini-liste li { flex-wrap: nowrap; }
 
 /* ---------- Angebote ---------- */
 body:not(.modus-angebot) .nur-angebot { display: none !important; }
@@ -488,11 +472,6 @@ button[data-act="kopie"] svg.ico, button[data-act="qr"] svg.ico { display: block
   table.list td.btns { min-width: 120px; }
 }
 
-@media (max-width: 560px) {
-  ul.mini-liste li { flex-wrap: wrap; }
-  ul.mini-liste .ml-text { flex: 1 1 100%; }
-}
-
 /* Desktop-App im eigenen Fenster */
 body:not(.app-fenster) .nur-app-fenster { display: none !important; }
 .daten-ordner { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: -4px 0 16px; }
@@ -607,7 +586,6 @@ table.euer-tabelle tr.eingerueckt td:first-child { padding-left: 26px; }
 table.euer-tabelle tr.eingerueckt small { display: block; color: var(--muted); }
 table.euer-tabelle tr.gewinn td { font-weight: 800; font-size: 17px; border-top: 2px solid var(--text); }
 .export-liste { margin: 8px 0 16px; padding-left: 18px; font-size: 14px; }
-#start-finanzen .stat-gross small { margin-top: 2px; }
 .kopf > select { width: auto; min-width: 120px; }
 .bezahltam-alle { margin: 4px 0 14px; }
 .bezahltam-alle .mini-hinweis { margin-top: 8px; }
@@ -737,7 +715,6 @@ ul.ja-liste li small { display: block; color: var(--muted); font-size: 12.5px; m
 .nur-lesen input[type=checkbox] { pointer-events: none; }
 .gesperrt-zeile { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 10px 14px;
   border-radius: 10px; background: var(--input-bg); font-size: 14px; margin: 8px 0; }
-li.ja-hinweis .ausblenden { float: right; font-weight: 500; color: var(--muted); }
 .ja-zurueck { position: fixed; right: 18px; bottom: 18px; z-index: 40; box-shadow: var(--shadow-lg); }
 details.jahre-einstellungen { margin: 10px 0 4px; }
 details.jahre-einstellungen summary { cursor: pointer; font-weight: 600; font-size: 14px; }

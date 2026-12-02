@@ -20,6 +20,7 @@ from datetime import date, datetime, timedelta
 from flask import Blueprint, jsonify
 
 import db
+import formate
 
 bp = Blueprint("meldungen", __name__)
 
@@ -88,8 +89,7 @@ def _tage_seit(iso, heute):
         return -1     # kaputtes Datum (z. B. aus einer fremden Sicherung): nicht melden statt alle Meldungen anzuhalten
 
 
-def _de(iso):
-    return f"{iso[8:10]}.{iso[5:7]}.{iso[:4]}" if iso and len(iso) >= 10 else iso or ""
+_de = formate.datum
 
 
 def _vorname(name):

@@ -24,6 +24,7 @@ import abos
 import abschluss
 import datev
 import db
+import formate
 import kundenakte
 import handbuch
 import meldungen
@@ -1288,8 +1289,7 @@ def _belege_uebernehmen(quelle, ordner="belege"):
     return anzahl
 
 
-def _betrag(v):
-    return f"{v:.2f}".replace(".", ",")
+_betrag = formate.komma
 
 
 @app.get("/api/export")
@@ -1351,11 +1351,7 @@ def export_zip(jahr, a=None, ziel=None, mit_belegen=True):
 
 # ---------- E-Mail-Versand ----------
 
-def _de(iso):
-    try:
-        return date.fromisoformat(iso).strftime("%d.%m.%Y")
-    except (TypeError, ValueError):
-        return ""
+_de = formate.datum
 
 
 def _versand_beleg(art, beleg_id, mahnung_id=None, a=None):

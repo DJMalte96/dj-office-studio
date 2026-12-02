@@ -782,6 +782,7 @@ rechnungen/
     waehrung.py          Fremdwährung: Dollar/Pfund/Franken erkennen, EZB-Kurs abrufen und zwischenspeichern
     datev.py             DATEV-Export: Buchungsstapel (EXTF 700, SKR 03/04), Vorschau, ZIP mit Belegen
     stundenlohn.py       Echter Stundenlohn je Auftritt (Spielzeit, Fahrzeit, Zeitaufwand)
+    formate.py           Gemeinsame Schreibweisen: Datum, Euro, Betrag mit Komma
     static/              Oberfläche (HTML, CSS, JavaScript; vertraege.js = Dokumente, kundenakte.js = Kundenakte und Vertrag → Rechnung,
                          rundgang.js = Rundgang und Schnellsuche, sicherung.js = Sicherungs-Passwort, handy.js = Menüleiste unten,
                          einstellungen.js = Einstellungen nach Themen, Postfach, Handbuch, stundenlohn.js = Stundenlohn und DATEV,

@@ -15,6 +15,7 @@ from datetime import date, datetime
 from flask import Blueprint, abort, jsonify, request, send_file
 
 import db
+import formate
 
 bp = Blueprint("vertraege", __name__)
 ORDNER = "vertraege"                 # unter DATA_DIR: anlagen/, unterschrieben/ (kommt in die Datensicherung)
@@ -717,15 +718,7 @@ def pdf_bytes(v):
 
 # ---------- Vertragstext ----------
 
-def _euro(v):
-    return f"{v:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".") + " €"
-
-
-def _de(iso):
-    try:
-        return date.fromisoformat(iso).strftime("%d.%m.%Y")
-    except (TypeError, ValueError):
-        return ""
+_euro, _de = formate.euro, formate.datum
 
 
 def _de_lang(iso):

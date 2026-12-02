@@ -165,8 +165,6 @@ def parse_document(text):
     return out
 
 
-parse_invoice = parse_document   # alter Name
-
 
 def textbaustein_vorschlag(beschreibung):
     """Uhrzeiten durch {von}/{bis} ersetzen und einen kurzen Titel ableiten."""

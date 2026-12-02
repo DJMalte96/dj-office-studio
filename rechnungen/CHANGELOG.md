@@ -2,6 +2,12 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.19.2 – 2026-12-02
+
+### Intern
+- Code aufgeräumt: nicht mehr benutzte Funktionen und Stilregeln (u. a. von der alten Startseite) entfernt.
+- Datum, Euro-Beträge und Beträge mit Komma werden an einer Stelle formatiert (neues Modul `formate.py`) statt in sechs Dateien; ein ungültiges Datum ergibt überall einheitlich einen leeren Text.
+
 ## 1.19.1 – 2026-12-02
 
 ### Sicherheit

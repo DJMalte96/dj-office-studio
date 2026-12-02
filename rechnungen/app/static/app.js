@@ -813,7 +813,6 @@ const ra = { modus: "normal", vorher: null, haken: new Set(), fahrt: null, kunde
   ...(() => { try { const v = JSON.parse(localStorage.getItem(ANZ_SPEICHER)); return { art: v.art === "betrag" ? "betrag" : "prozent", wert: Number(v.wert) > 0 ? Number(v.wert) : 30 }; }
     catch { return { art: "prozent", wert: 30 }; } })() };
 const gueltigeRechnungen = () => (state.rechnungen || []).filter(r => !r.storno_von && !r.storniert_durch);
-const istAbzugText = t => /^abzüglich Anzahlung\b/.test(t || "");
 /* Schlussrechnung, in der eine Anzahlungsrechnung abgezogen ist (ohne die gerade bearbeitete) */
 const verrechnetIn = (anz, ausser = null) => gueltigeRechnungen().find(r => r.id !== ausser && r.rechnungsart === "schluss"
   && r.positionen.some(p => p.anzahlung_id === anz.id));

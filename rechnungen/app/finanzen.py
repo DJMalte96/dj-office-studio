@@ -17,6 +17,7 @@ from flask import Blueprint, Response, abort, jsonify, request
 import belege
 import dateilesen
 import db
+import formate
 import erechnung
 import pdflesen
 import texterkennung
@@ -999,8 +1000,7 @@ def _seite(inhalt):
                                                          "X-Content-Type-Options": "nosniff"})
 
 
-def _de_datum(iso):
-    return f"{iso[8:10]}.{iso[5:7]}.{iso[:4]}" if iso and len(iso) >= 10 else ""
+_de_datum = formate.datum
 
 
 def _esc(s):
@@ -1299,7 +1299,6 @@ def fahrt_vorschau():
 
 # ======================= Anschaffungen (Abschreibung) =======================
 
-GWG_GRENZE = 800.0                              # netto: bis hier sofort absetzbar (geringwertiges Wirtschaftsgut)
 COMPUTER = re.compile(r"(?i)laptop|notebook|macbook|computer|\bpc\b|imac|mac mini|tablet|ipad|monitor|drucker|software|lizenz")
 
 
@@ -1513,8 +1512,7 @@ KU_GRENZE_VORJAHR = 25000.0     # Umsatz im Vorjahr höchstens 25.000 € …
 KU_GRENZE_JAHR = 100000.0       # … und im laufenden Jahr höchstens 100.000 € (Überschreiten → sofort steuerpflichtig)
 
 
-def _euro(v):
-    return f"{v:,.2f} €".replace(",", "X").replace(".", ",").replace("X", ".")
+_euro = formate.euro
 
 
 def _zahlungen(rechnungen, jahr):
@@ -1846,8 +1844,7 @@ def _zelle(x):
     return x
 
 
-def _b(v):
-    return "" if v is None else f"{v:.2f}".replace(".", ",")
+_b = formate.komma
 
 
 def export_finanzen(zf, jahr, a, mit_belegen=True):

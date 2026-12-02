@@ -17,6 +17,7 @@ from flask import Blueprint, Response, abort, jsonify, request, send_file
 
 import db
 import finanzen
+import formate
 
 bp = Blueprint("abschluss", __name__)
 
@@ -116,12 +117,7 @@ def jahre_festhalten(a=None):
 
 # ---------- Prüfen ----------
 
-def _de(iso):
-    return f"{iso[8:10]}.{iso[5:7]}.{iso[:4]}" if iso and len(iso) >= 10 else (iso or "")
-
-
-def _euro(v):
-    return finanzen._euro(v or 0)
+_de, _euro = formate.datum, formate.euro
 
 
 def zehn_tage_kandidaten(jahr):

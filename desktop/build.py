@@ -40,7 +40,7 @@ args += ["--hidden-import", "texterkennung", "--collect-data", "rapidocr", "--co
 args += ["--exclude-module", "msoffcrypto", "--hidden-import", "sicherung", "--hidden-import", "verschluesselung", "--hidden-import", "postfach", "--hidden-import", "meldungen", "--hidden-import", "termine", "--hidden-import", "handbuch", "--hidden-import", "markdown",
          "--hidden-import", "kundenakte", "--hidden-import", "vertraege", "--hidden-import", "zugferd",
          "--hidden-import", "facturx", "--hidden-import", "waehrung",
-         "--hidden-import", "datev", "--hidden-import", "stundenlohn"]
+         "--hidden-import", "datev", "--hidden-import", "stundenlohn", "--hidden-import", "formate"]
 # factur-x: nur das Schema für EN 16931 und die XMP-Vorlagen mitnehmen – die übrigen Schemata haben so lange Dateinamen,
 # dass Windows die Pfade (über 260 Zeichen) beim Entpacken nicht mehr schafft
 import facturx  # noqa: E402
