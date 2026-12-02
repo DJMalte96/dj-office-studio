@@ -1324,3 +1324,49 @@ table.offen-liste td:first-child .rlink { word-break: break-word; }
 .ruecklage { margin-top: 10px; font-size: 13.5px; color: var(--muted); }
 .ruecklage b { color: var(--text); }
 @media (max-width: 700px) { .teile-kopf { display: none; } .teil-zeile { grid-template-columns: 1fr 1fr; } }
+
+/* seit 1.19: Beleg nachreichen, Stundenlohn, DATEV */
+a.nachreichen { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+a.nachreichen:hover { color: var(--ink); }
+#ohne-beleg-filter.an { background: var(--primary-soft); border-color: var(--primary); }
+.beleg-passt { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 12px; margin: 0 0 12px;
+  border-radius: 10px; background: var(--primary-soft); font-size: 13.5px; }
+.beleg-passt button { flex: none; }
+.ohne-beleg button { margin: 12px 0 6px; }
+.stunden-tabelle td { vertical-align: top; }
+.aw-felder { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px 12px; }
+.aw-vorschau { font-size: 14px; margin: 10px 0 0; }
+.aufwand-felder label, .datev-felder label { flex: 1; min-width: 120px; }
+.datev-konten summary { cursor: pointer; font-weight: 600; margin: 6px 0; }
+.datev-konten td:last-child { width: 90px; }
+.datev-konten input { margin: 0; text-align: right; }
+.ka-std { color: var(--muted); white-space: nowrap; }
+
+/* 1.19: Belege fehlen, DATEV-Vorschau */
+a.nachreichen.fehlt { color: var(--gelb); font-weight: 600; }
+#beleg-erwartet-label { margin: 4px 0 8px; }
+.datev-hinweise { margin: 0 0 10px; padding-left: 18px; color: var(--gelb); }
+.datev-hinweise:empty { display: none; }
+.datev-tabelle { max-height: min(52vh, 520px); overflow: auto; border: 1px solid var(--border); border-radius: 10px; }
+.datev-tabelle table { margin: 0; font-size: .88em; }
+.datev-tabelle thead th { position: sticky; top: 0; background: var(--card, var(--bg)); z-index: 1; }
+.datev-tabelle td { vertical-align: top; }
+.datev-tabelle .dv-konto { font-variant-numeric: tabular-nums; font-weight: 600; }
+.datev-tabelle tr.dv-sonst td { background: var(--gelb-soft); }
+
+/* 1.19: Garantie, Kündigungsfrist, Steuerberater */
+.garantie-zeile { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; }
+.garantie-zeile label { flex: 1 1 220px; margin: 0; }
+.garantie-knoepfe { display: inline-flex; gap: 6px; padding-bottom: 6px; }
+.frist-bald, small.frist-bald { color: var(--gelb); font-weight: 600; }
+.frist-feld { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+.abo-kuendigung { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--primary-soft); line-height: 1.6; }
+.abo-kuendigung.bald { background: var(--gelb-soft); }
+.abo-kuendigung-knoepfe { display: inline-flex; gap: 6px; flex-wrap: wrap; margin-left: 4px; }
+.stb-arten { border: 0; padding: 0; margin: 0 0 12px; display: grid; gap: 4px; }
+.stb-arten legend { font-weight: 600; margin-bottom: 4px; }
+.stb-arten label.stb-art { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: normal; cursor: pointer; }
+.stb-arten input[type=radio] { width: auto; margin: 0; flex: none; accent-color: var(--primary, currentColor); }
+.stb-arten label.aus { opacity: .5; cursor: not-allowed; }
+.stb-verlauf { margin: 4px 0 0; padding-left: 18px; font-size: .85em; color: var(--muted); }
+#garantien-body tr.beendet td { opacity: .6; }

@@ -138,18 +138,23 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
   - **Ausgaben mit Belegen**: PDF-Rechnungen, Fotos (JPG, PNG, HEIC) und Kauf-Mails (.eml, .msg – z. B. von Beatport, iTunes/Apple, Amazon, Qobuz, Bandcamp) per Drag & Drop hochladen – auch ganze Mail-Ordner (Postfach-Export .mbox) oder Finder-Ordner mit Hunderten Mails auf einmal. Die App liest Lieferant, Datum, Betrag und Umsatzsteuer aus – bei **Fotos und Scans mit Texterkennung, vollständig lokal** – und schlägt eine Kategorie vor; man prüft nur noch und übernimmt. Ein **Belege-Ordner** wird automatisch eingelesen (Home Assistant: `/share/belege`) – praktisch mit Scanner-Apps, Cloud-Ordnern oder Mail-Regeln. Wer **Paperless-ngx** nutzt, lässt die App einfach den Ordner lesen, in dem Paperless die Ausgaben ablegt. Die Originale bleiben unverändert gespeichert, doppelte Belege werden erkannt, Gelöschtes landet im **Papierkorb** und lässt sich wiederherstellen. Ausgaben ohne Beleg (z. B. Parkautomat) gehen mit Notiz. Privatanteil in Prozent (z. B. Handyvertrag).
   - **Belege in Dollar, Pfund und Franken**: Die App erkennt die Währung, rechnet zum Kurs der Europäischen Zentralbank vom Zahltag in Euro um und trägt den Betrag ins Feld ein – den Betrag vom Kontoauszug kann man jederzeit eintragen. Originalbetrag, Währung und Kurs stehen im Export.
   - **Beleg aufteilen**: Eine Rechnung mit Mischpult, Kabeln und etwas Privatem auf mehrere Kategorien verteilen – jeder Teil wird eine eigene Ausgabe mit demselben Beleg, eine Anschaffung kommt ins Anlagenverzeichnis.
+  - **Beleg nachreichen**: Taucht der Beleg zu einer Ausgabe ohne Beleg doch noch auf, hängt man ihn an – kommt er per Mail oder Upload herein, schlägt die App die passende Ausgabe von selbst vor. Ausgaben mit „Beleg kommt noch“ (und Abo-Abbuchungen) erinnern auf der Startseite, per Benachrichtigung und beim Jahresabschluss.
+  - **Garantie**: Bei Technik und Anschaffungen „Garantie bis“ eintragen – die App erinnert 30 Tage vorher und hat den Kaufbeleg mit einem Klick parat.
+  - **Dein Stundenlohn**: Was je Auftritt nach Fahrtkosten pro Stunde übrig bleibt – mit Spielzeit aus der Rechnung, Fahrzeit aus der Route und Vorbereitung, Auf- und Abbau.
   - **Fahrten**: Zu jeder Rechnung wird automatisch die Hin- und Rückfahrt zum Veranstaltungsort erfasst – auf Wunsch mit Kilometern von OpenStreetMap, sonst von Hand. Pro Rechnung abwählbar, eigene Fahrten (z. B. zum Musikladen) lassen sich ergänzen. Mit Privatfahrzeug zählt die Kilometerpauschale (Standard 0,30 €/km).
   - **Anschaffungen & Abschreibung**: Geräte über 800 € netto werden über die Nutzungsdauer abgeschrieben (linear, monatsgenau; Computer im Kaufjahr voll). Anlagenverzeichnis mit Restwerten, Übernahme von Geräten aus Vorjahren und Verkauf/Ausscheiden.
   - **Übersicht** mit Einnahmen, Ausgaben und Gewinn des Jahres samt **Rücklage fürs Finanzamt** (einstellbarer Anteil vom Gewinn), Diagramm je Monat (auch als Tabelle) und Ausgaben nach Kategorie.
   - **Kleinunternehmer-Grenzen**: Die Übersicht zeigt, wie viel Umsatz im Jahr schon zusammengekommen ist – gemessen an den 25.000 € (entscheidet, ob man im nächsten Jahr noch Kleinunternehmer ist) und den 100.000 € (darüber sofort umsatzsteuerpflichtig), dazu den Vorjahresumsatz. Wird es knapp – auch mit offenen Rechnungen –, warnen Übersicht, Startseite und Prüfliste.
   - **E-Rechnungen empfangen**: XRechnung und ZUGFeRD/Factur-X aus XML, PDF oder Mail lesen – mit Lesefassung, Original und Warnungen (eigene Rechnung, Gutschrift, Fremdwährung, doppelt).
   - **EÜR & Export**: Einnahmen-Überschuss-Rechnung nach Zahlungseingang und -ausgang mit Vorschlag für die Zeilen der Anlage EÜR, Prüfliste vor dem Export (ungeprüfte Belege, fehlende Bezahlt-Daten, fehlende Kilometer …) und ein ZIP für den Steuerberater mit allen Tabellen, Rechnungen und Belegen. Sonstige Einnahmen ohne Rechnung (z. B. Verkauf eines alten Geräts) lassen sich ergänzen.
-  - **Abos**: Musikpool, DJ-Software & Co. einmal anlegen – wöchentlich bis alle paar Jahre oder im eigenen Rhythmus. Fällige Abbuchungen erscheinen zum Bestätigen; kommt die Rechnung als Mail oder PDF, hängt die App sie an, statt doppelt zu buchen. Preisänderungen ab einem Datum, Kündigung mit Enddatum, 10-Tage-Regel automatisch.
+  - **DATEV-Export**: Buchungsstapel (SKR 03 oder 04), den der Steuerberater direkt in DATEV einliest – mit Vorschau jeder Buchung und auf Wunsch mit allen Belegen.
+  - **An den Steuerberater senden**: Export oder DATEV-Stapel mit einem Klick über das eigene Postfach – ist der Anhang zu groß, fragt die App, ob sie ohne die Belege senden soll.
+  - **Abos**: Musikpool, DJ-Software & Co. einmal anlegen – wöchentlich bis alle paar Jahre oder im eigenen Rhythmus. Fällige Abbuchungen erscheinen zum Bestätigen; kommt die Rechnung als Mail oder PDF, hängt die App sie an, statt doppelt zu buchen. Preisänderungen ab einem Datum, Kündigung mit Enddatum, 10-Tage-Regel automatisch. Mit Mindestlaufzeit und Kündigungsfrist erinnert die App rechtzeitig, bevor sich ein Abo verlängert.
   - **Jahr abschließen**: Ein fertiges Jahr in drei Schritten prüfen, kontrollieren und abschließen. Die App legt ein Paket mit Abschlussblatt und Prüfsumme ab und sperrt das Jahr gegen Änderungen – ansehen, herunterladen und erneut verschicken geht weiter. Ein Jahr wird nie von selbst gesperrt; wieder öffnen geht mit Begründung. Kleinunternehmer und Fahrzeug gelten je Jahr.
 - **Stammdaten** für Kunden, Rechnungsposten und Zahlungsbedingungen.
 - **Handbuch in der App** (⚙ Einstellungen → Über die App): diese Anleitung mit Bildern und Suche – auch ohne Internet. Kleine **„i“** neben vielen Funktionen erklären kurz, was sie tun, und springen auf Wunsch an die passende Stelle im Handbuch.
-- **Benachrichtigungen**: einmal am Tag eine kurze Meldung mit dem, was neu ansteht – überfällige Rechnungen, Verträge, die nicht unterschrieben zurück sind, Angebote zum Nachfragen, fällige Sicherung; neue Belege aus dem Postfach sofort. In Home Assistant an der Glocke in der Seitenleiste, in der Desktop-Version als Mitteilung von Windows bzw. macOS – bewusst nicht aufs Handy.
-- **Schnellsuche** (Lupe oder Strg/⌘ + K) über Rechnungen, Angebote, Kunden, Belege und Seiten – und ein **Rundgang** durch die App für den Einstieg (beim ersten Start, jederzeit wiederholbar).
+- **Benachrichtigungen**: einmal am Tag eine kurze Meldung mit dem, was neu ansteht – überfällige Rechnungen, Verträge, die nicht unterschrieben zurück sind, Angebote zum Nachfragen, fehlende Belege, Kündigungsfristen von Abos, ablaufende Garantien, fällige Sicherung; neue Belege aus dem Postfach sofort. In Home Assistant an der Glocke in der Seitenleiste, in der Desktop-Version als Mitteilung von Windows bzw. macOS – bewusst nicht aufs Handy.
+- **Schnellsuche** (Lupe oder Strg/⌘ + K) über Rechnungen, Angebote, Kunden, Belege und Seiten – auch über den Text auf den Belegen (z. B. eine Seriennummer) – und ein **Rundgang** durch die App für den Einstieg (beim ersten Start, jederzeit wiederholbar).
 - **Verschlüsselte Sicherungen**: Mit einem Sicherungs-Passwort sind alle Sicherungen verschlüsselt – auch die automatische Tagessicherung der Desktop-Version, ohne dass man dafür etwas eingibt. Auf Wunsch landet jeden Tag eine verschlüsselte Komplettsicherung in einem Cloud-Ordner (Nextcloud, iCloud Drive, OneDrive, NAS).
 - Helles und dunkles Design (folgt der Geräteeinstellung, umschaltbar oben rechts), nutzbar am Computer, Tablet und Handy – auf dem Handy mit Menüleiste unten in Daumenreichweite.
 
@@ -171,6 +176,8 @@ Beim allerersten Start bietet die App einen kurzen Rundgang an (ca. zwei Minuten
 ### Schnellsuche
 
 Die Lupe oben rechts oder **Strg + K** (Mac: **⌘ + K**) öffnet die Suche über Rechnungen, Angebote, Kunden, Belege und Seiten. Gesucht wird in Namen, Orten, Nummern, Texten, Daten und Beträgen; mehrere Wörter grenzen ein („eva hochzeit“). Mit ↑ ↓ auswählen, Enter öffnet den Treffer direkt.
+
+Ab drei Zeichen sucht die App auch im **Text auf den Belegen** – in PDFs, Mails samt PDF-Anhang, E-Rechnungen und (nach der Texterkennung) Fotos. So findet „kopfhörer“ die Rechnung, auf der der Kopfhörer steht, oder eine Seriennummer den Kaufbeleg. Diese Treffer stehen unter **Steht auf dem Beleg**, mit der Fundstelle. Belege von vor 1.19 liest die App beim ersten Suchen einmal im Hintergrund nach.
 
 ![Screenshot: Schnellsuche](docs/bilder/suche.png)
 
@@ -354,6 +361,18 @@ Einnahmen, Ausgaben und Gewinn des gewählten Jahres – so gerechnet wie in der
 
 ![Screenshot: Finanzen – Übersicht](docs/bilder/finanzen.png)
 
+#### Dein Stundenlohn
+
+Unter der Übersicht steht die Karte **Dein Stundenlohn**: je Auftritt die Gage (ohne Umsatzsteuer und ohne verrechnete Anzahlungen) minus Fahrtkosten, geteilt durch alle Stunden – und darüber der Schnitt des Jahres. Die Stunden setzen sich zusammen aus
+
+- **Spielzeit** – aus den Uhrzeiten der Rechnung („19:00 Uhr bis 1:00 Uhr“); Rechnungen ohne Uhrzeit (z. B. Technikverleih) zählen nicht,
+- **Fahrt** – aus der Strecke: mit der Fahrzeit laut Kartendienst, sonst mit 60 km/h geschätzt,
+- **Vorbereitung, Aufbau, Abbau** – aus ⚙ Einstellungen → Finanzen & Fahrten → **Zeitaufwand je Auftritt** (Standard 2 / 1,5 / 1 Stunde).
+
+Mit **⏱ Zeiten** trägt man für einen Auftritt die echten Stunden ein (leer = Vorschlag); die Vorschau rechnet sofort mit. In der Kundenakte steht der Stundenlohn hinter jeder Rechnung. Der Stundenlohn ist nur zur eigenen Orientierung und zählt nirgends in EÜR oder Export.
+
+![Screenshot: Dein Stundenlohn](docs/bilder/stundenlohn.png)
+
 #### Texterkennung für Fotos und Scans
 
 Fotos (auch HEIC, schief, quer oder auf dem Kopf) und PDFs ohne Text liest die App im Hintergrund, einen nach dem anderen – in der Liste steht solange „Text wird gelesen …“. Man kann den Beleg währenddessen schon öffnen und ausfüllen; eigene Eingaben werden nie überschrieben. Danach sind Lieferant, Datum, Betrag und – wenn er rechnerisch passt – der Umsatzsteuersatz vorgeschlagen. Gibt es keine Summenzeile, weist die App darauf hin. **Immer mit dem Beleg vergleichen:** Texterkennung kann sich verlesen, Handschrift und stark verblasste Bons liest sie oft nicht. Bei PDFs werden die ersten drei Seiten gelesen. Mit **Text erkennen** lässt sich ein Beleg ohne Betrag erneut lesen.
@@ -367,6 +386,21 @@ Belege in das Feld ziehen – PDFs, Fotos oder Kauf-Mails als .eml/.msg. **Apple
 ![Screenshot: Ausgaben](docs/bilder/ausgaben.png)
 
 ![Screenshot: Beleg prüfen](docs/bilder/beleg-pruefen.png)
+
+#### Beleg nachreichen und „Belege fehlen“
+
+Eine Ausgabe ohne Beleg (z. B. Parkautomat, Abo-Abbuchung) bekommt ihren Beleg später:
+
+- In der Liste steht statt 📎 **nachreichen** – ein Klick öffnet die Dateiauswahl (PDF, Foto oder Mail). Betrag, Kategorie und Datum bleiben, wie sie sind; nur der Beleg kommt dazu. Das geht auch in abgeschlossenen Jahren.
+- Kommt der Beleg per Mail, Postfach oder Upload unter **Neu – bitte prüfen** herein, erkennt die App die passende Ausgabe ohne Beleg (gleicher Betrag, höchstens 14 Tage auseinander) und bietet **📎 Dort anhängen** an – so wird nichts doppelt gebucht.
+- **📎 Ohne Beleg** über der Liste zeigt nur die Ausgaben, bei denen der Beleg fehlt.
+- **Beleg kommt noch – bis dahin erinnern:** Häkchen bei einer Ausgabe ohne Beleg (dann ist die Notiz kein Pflichtfeld). Diese Ausgaben – und Abo-Abbuchungen ohne Beleg – stehen gelb als **fehlt noch** in der Liste, auf der Startseite („📎 2 Belege fehlen noch“), nach einer Woche in den Benachrichtigungen und als gelber Punkt beim Jahresabschluss. Eigenbelege ohne Häkchen (Parkautomat mit Notiz) erinnern nicht.
+
+![Screenshot: Ausgaben ohne Beleg](docs/bilder/ohne-beleg.png)
+
+#### Garantie
+
+Bei Ausgaben der Kategorien Technik und Anschaffung gibt es das Feld **Garantie bis** – mit **1 Jahr / 2 Jahre / 3 Jahre** ab Kaufdatum. Es lässt sich auch in abgeschlossenen Jahren ändern (es zählt nicht in der EÜR). Unter **Anschaffungen** steht die Liste **Garantien** mit dem Kaufbeleg; 30 Tage vor dem Ende erinnern Startseite und Benachrichtigung.
 
 #### Belege in Dollar, Pfund und Franken
 
@@ -418,6 +452,7 @@ Unter **Ausgaben → ↻ Abos** legt man Musikpool, DJ-Software & Co. einmal an:
 - **Nichts doppelt:** Kommt die Rechnung als Mail oder PDF herein (auch aus Paperless oder dem Belege-Ordner) oder ist die Zahlung schon als Ausgabe erfasst, erkennt die App sie am Lieferanten, am Betrag und an einem Datum bis 10 Tage daneben – **Mit Beleg bestätigen** bzw. **Damit verknüpfen**.
 - **10-Tage-Regel:** Abbuchungen ab dem 22.12. für den nächsten Zeitraum zählen automatisch zum neuen Jahr (nicht bei wöchentlichen Abos).
 - **Preis ändern** gilt ab heute, frühere Buchungen bleiben. **Kündigen** = Ende eintragen. Löschen entfernt nur das Abo, gebuchte Ausgaben bleiben.
+- **Kündigungsfrist:** Mit **Mindestlaufzeit** (z. B. 1 Jahr – verlängert sich jeweils darum, gerechnet ab Beginn) und **Kündigungsfrist** (Tage, Wochen oder Monate) zeigt die Liste „kündbar bis …“. 30 Tage vor dem letzten Kündigungstag erinnern Startseite und Benachrichtigung. Im Abo: **Ich habe gekündigt** setzt das Ende auf den Tag vor der Verlängerung, **Behalten** schweigt bis zur nächsten Verlängerung.
 - Im **Jahresabschluss** sind noch nicht bestätigte Abbuchungen des Jahres ein roter Punkt. In ein abgeschlossenes Jahr wird nichts gebucht.
 
 ![Screenshot: Fällige Abos](docs/bilder/abos-faellig.png)
@@ -460,6 +495,24 @@ Die EÜR des Jahres mit allen Einnahmen- und Ausgabenposten und dem Gewinn. Die 
 
 ![Screenshot: EÜR & Export](docs/bilder/euer.png)
 
+#### DATEV-Export
+
+Arbeitet dein Steuerberater mit DATEV, liest er einen **Buchungsstapel** direkt ein, statt abzutippen. Unter ⚙ Einstellungen → Finanzen & Fahrten → **Steuerberater & DATEV** trägt man **Beraternummer** und **Mandantennummer** ein (beides vom Steuerberater) und wählt **SKR 03 oder SKR 04**. Danach öffnet **DATEV-Export …** unter EÜR & Export zuerst eine Vorschau:
+
+- jede Buchung mit Datum, Belegnummer, Text, Soll- und Habenkonto (mit Namen) und Betrag; 📎 = es gibt eine Belegdatei,
+- Hinweise, z. B. auf Ausgaben unter „Sonstige“ (gelb markiert – passt eine Kategorie besser?) oder ohne Beleg,
+- **⇩ Nur Buchungsstapel** (`EXTF_Buchungsstapel_2026.csv`) oder **⇩ Mit Belegen (ZIP)** – jede Datei beginnt mit der Belegnummer ihrer Buchung (Rechnungsnummer, `A12` für Ausgaben).
+
+Enthalten sind Zahlungseingänge (auch Teilzahlungen und Erstattungen), sonstige Einnahmen, Ausgaben (Privatanteil auf Privatentnahme), die Kilometerpauschale und die Abschreibung. Die Konten sind übliche Vorschläge – unter **Konten anpassen** lässt sich jedes ändern. **Bitte die Konten mit dem Steuerberater abstimmen.** Ist DATEV eingerichtet, liegt der Stapel auch im Export (Ordner `DATEV`).
+
+![Screenshot: DATEV-Vorschau](docs/bilder/datev.png)
+
+#### An den Steuerberater senden
+
+Mit der Mailadresse des Steuerberaters (⚙ Einstellungen → Finanzen & Fahrten → Steuerberater & DATEV) und eingerichtetem E-Mail-Versand schickt **✉ An Steuerberater senden …** die Unterlagen des Jahres über dein Postfach: den **Export**, den **DATEV-Buchungsstapel** oder den **DATEV-Buchungsstapel mit Belegen**. Betreff und Text sind vorausgefüllt und änderbar, auf Wunsch geht eine Kopie an dich; darunter steht, was zuletzt verschickt wurde. Mails über 20 MB nehmen viele Postfächer nicht an – dann fragt die App, ob sie **ohne die Belege** senden soll; den Export mit Belegen lädt man herunter und gibt ihn anders weiter (z. B. per Cloud-Link).
+
+![Screenshot: An den Steuerberater senden](docs/bilder/steuerberater.png)
+
 #### Jahr abschließen
 
 Ist ein Jahr fertig, schließt man es unter **EÜR & Export** ab – ab dem 11. Januar des Folgejahres, nach den 10 Tagen um den Jahreswechsel. **Ein Jahr wird nie von selbst gesperrt**: Bis man es abschließt, lässt sich alles ändern. Die Startseite erinnert dezent daran (ausblendbar). **Jahr abschließen …** führt in drei Schritten durch:
@@ -497,7 +550,7 @@ Alle Einstellungen werden **in der App** gemacht: oben rechts auf **⚙** klicke
 | Steuer | Steuernummer, Kleinunternehmer (§ 19 UStG) – Hinweis auf die Steuerbefreiung (ab Belegdatum 18.11.2026: „Steuerbefreiung nach § 19 UStG (Kleinunternehmerregelung)“, ältere Belege behalten ihre ursprüngliche Formulierung); ohne Kleinunternehmerregelung: Umsatzsteuersatz (19 % / 7 %) und optional USt-IdNr. |
 | Nummern & Fristen | Rechnungen ab Nr., Angebote ab Nr. (danach wird automatisch hochgezählt), Gültigkeit neuer Angebote in Tagen; **Nummernformat** je Rechnungen und Angebote: Präfix (z. B. „RE-“), Jahr davor („RE-2026-038“) und auf Wunsch jedes Jahr wieder ab 1 – ohne Neubeginn wird einfach weitergezählt, schon geschriebene Nummern bleiben |
 | Ablage & Paperless | Ordner für PDF-Kopien (Standard `/share/rechnungen`), **Belege-Ordner** (Standard `/share/belege`, wird automatisch eingelesen) mit „Eingelesene Dateien verschieben“, „Paperless-ngx ist installiert“, Paperless-Eingangsordner; **Belege aus Paperless** |
-| Finanzen & Fahrten | Fahrzeug (Privatfahrzeug mit Kilometerpauschale / Betriebsfahrzeug), Kilometersatz, Startadresse (Standard: eigene Adresse), Kartendienst OpenStreetMap ein/aus, „Fahrt erfassen“ bei neuen Rechnungen; **Rücklage fürs Finanzamt** in % vom Gewinn (Standard 25 %, 0 = aus) |
+| Finanzen & Fahrten | Fahrzeug (Privatfahrzeug mit Kilometerpauschale / Betriebsfahrzeug), Kilometersatz, Startadresse (Standard: eigene Adresse), Kartendienst OpenStreetMap ein/aus, „Fahrt erfassen“ bei neuen Rechnungen; **Rücklage fürs Finanzamt** in % vom Gewinn (Standard 25 %, 0 = aus); **Zeitaufwand je Auftritt** (Vorbereitung, Aufbau, Abbau – für den Stundenlohn); **Steuerberater & DATEV**: Mailadresse des Steuerberaters, Berater- und Mandantennummer, Kontenrahmen (SKR 03/04), eigene Konten |
 | E-Mail-Versand | eigene E-Mail-Adresse, Anbieter-Vorlage, Postausgangsserver (SMTP), Port, Verschlüsselung, Benutzername, Passwort, „Antworten an“, Kopie an mich, Textvorlagen für Rechnung / Angebot / Mahnung |
 
 Unten auf der Seite steht außerdem die installierte Version mit Link zum Changelog.
@@ -518,7 +571,7 @@ Diese Anleitung gibt es auch in der App: **⚙ Einstellungen → Über die App �
 Unter **⚙ Einstellungen → Benachrichtigungen** schaltest du ein, dass die App sich von selbst meldet:
 
 - **Wann:** einmal am Tag zur eingestellten Uhrzeit (Standard 9:00 Uhr) eine Meldung mit allem, was **neu** ansteht. Jeder Punkt kommt nur einmal – eine überfällige Rechnung nach einer Woche noch einmal, falls sie dann immer noch offen ist. Neue Belege aus dem Postfach melden sich gleich nach dem Abholen.
-- **Was:** Rechnung überfällig, Vertrag seit einer Woche nicht unterschrieben zurück, Angebot nachfragen, neue Belege aus dem Postfach, Sicherung fällig – jedes einzeln abschaltbar. Darunter zeigt die App, was gerade anstehen würde.
+- **Was:** Rechnung überfällig, Vertrag seit einer Woche nicht unterschrieben zurück, Angebot nachfragen, neue Belege aus dem Postfach, Sicherung fällig, Belege fehlen noch (seit einer Woche, dann wöchentlich), Abo-Kündigungsfrist naht, Garantie läuft ab – jedes einzeln abschaltbar. Darunter zeigt die App, was gerade anstehen würde.
 - **Wohin – Home Assistant:** an der **Glocke** in der Seitenleiste von Home Assistant, nicht aufs Handy. Eine neue Meldung ersetzt die vorige. Dafür darf das Add-on seit 1.17 die Home-Assistant-Schnittstelle nutzen – nur für diese Meldung.
 - **Wohin – Desktop-Version:** als Mitteilung von Windows bzw. macOS. Gemeldet wird, solange die App geöffnet ist. Auf dem Mac erscheint sie als Mitteilung von „Skripteditor“; falls nichts kommt, unter Systemeinstellungen → Mitteilungen erlauben.
 - **Probemeldung senden** prüft die Einrichtung.
@@ -725,9 +778,12 @@ rechnungen/
     paperless.py         Abholen von Ausgaben-Belegen aus Paperless-ngx (REST-Schnittstelle, nur lesend)
     strecken.py          Entfernungen über OpenStreetMap (Nominatim, OSRM) mit Zwischenspeicher
     waehrung.py          Fremdwährung: Dollar/Pfund/Franken erkennen, EZB-Kurs abrufen und zwischenspeichern
+    datev.py             DATEV-Export: Buchungsstapel (EXTF 700, SKR 03/04), Vorschau, ZIP mit Belegen
+    stundenlohn.py       Echter Stundenlohn je Auftritt (Spielzeit, Fahrzeit, Zeitaufwand)
     static/              Oberfläche (HTML, CSS, JavaScript; vertraege.js = Dokumente, kundenakte.js = Kundenakte und Vertrag → Rechnung,
                          rundgang.js = Rundgang und Schnellsuche, sicherung.js = Sicherungs-Passwort, handy.js = Menüleiste unten,
-                         einstellungen.js = Einstellungen nach Themen, Postfach, Handbuch)
+                         einstellungen.js = Einstellungen nach Themen, Postfach, Handbuch, stundenlohn.js = Stundenlohn und DATEV,
+                         steuerberater.js = An den Steuerberater senden und Garantien)
 desktop/
   start.py               Starter der Desktop-Version (Server + eigenes App-Fenster mit pywebview, Daten im Dokumente-Ordner)
   requirements.txt       Zusätzliche Pakete nur für die Desktop-Version (pywebview)

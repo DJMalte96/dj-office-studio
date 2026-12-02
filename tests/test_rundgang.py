@@ -1,5 +1,4 @@
 """Seit 1.12: Rundgang nur bei neuer Installation anbieten."""
-import sqlite3
 
 
 def test_neue_installation_bietet_rundgang_an(client):

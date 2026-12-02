@@ -5,7 +5,6 @@ sitzt in der Datenbank (Trigger in db.py): Sie weist jede Änderung ab, die die 
 Ansehen, Herunterladen, erneut Verschicken und das Bezahlen offener Rechnungen in einem späteren Jahr gehen weiter.
 """
 import hashlib
-import io
 import json
 import os
 import re
@@ -146,6 +145,8 @@ def pruefung(jahr):
     for p in e["pruefliste"]:
         if p["aktion"] == "grenzen":
             punkte.append({"stufe": "gelb", "text": p["text"]})
+        elif p["aktion"] == "ohne_beleg":
+            continue                       # steht unten ausführlich (fehlende Belege)
         elif p["stufe"] == "warn":
             punkte.append({"stufe": "rot", "text": p["text"], "aktion": p["aktion"]})
         elif p["stufe"] == "info" and "noch offen" in p["text"]:
@@ -163,6 +164,12 @@ def pruefung(jahr):
         punkte.insert(0, {"stufe": "rot", "aktion": "ausgaben",
                           "text": f"{len(offen)} Abo-Abbuchung{'' if len(offen) == 1 else 'en'} {jahr} nicht bestätigt",
                           "klein": " · ".join(f"{f['lieferant']} {_de(f['datum'])}" for f in offen[:6]) + (" …" if len(offen) > 6 else "")})
+    fehlend = [x for x in finanzen.fehlende_belege() if x["jahr"] == str(jahr)]
+    if fehlend:   # seit 1.19: nur ein Hinweis – Belege lassen sich auch nach dem Abschluss noch anhängen
+        punkte.append({"stufe": "gelb", "aktion": "ohne_beleg",
+                       "text": f"{len(fehlend)} Beleg{'' if len(fehlend) == 1 else 'e'} {jahr} fehl{'t' if len(fehlend) == 1 else 'en'} noch",
+                       "klein": " · ".join(f"{x['lieferant'] or 'Ausgabe'} {_de(x['datum'])}" for x in fehlend[:6]) + (" …" if len(fehlend) > 6 else "")
+                       + " – lässt sich auch nach dem Abschluss noch anhängen"})
     for a in zehn_tage_kandidaten(jahr):
         tag = a["bezahlt_am"] or a["belegdatum"]
         punkte.append({"stufe": "gelb", "art": "zehn_tage", "id": a["id"], "jahre": [jahr, jahr + 1], "gewaehlt": int(a["jahr"]),

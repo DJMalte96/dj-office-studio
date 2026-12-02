@@ -215,7 +215,7 @@ def bestaetigen(abo_id, datum, aktion, betrag=None, ab_jetzt=False, beleg_id=Non
         else:
             aid = con.execute(
                 "INSERT INTO ausgaben (status, belegdatum, bezahlt_am, lieferant, beschreibung, kategorie, betrag, privatanteil, notiz,"
-                " abo_id, euer_jahr) VALUES ('ok', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " abo_id, euer_jahr, beleg_erwartet) VALUES ('ok', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)",
                 (datum, datum, abo["lieferant"], beschreibung, abo["kategorie"], wert, abo["privatanteil"] or 0, NOTIZ, abo_id,
                  str(euer_jahr) if euer_jahr else None)).lastrowid
         con.execute("INSERT INTO abo_termine (abo_id, datum, status, ausgabe_id) VALUES (?, ?, 'ok', ?)", (abo_id, datum, aid))
@@ -290,7 +290,77 @@ def _werte(d, alt=None):
                 raise ValueError
         except (TypeError, ValueError):
             fehler.append("Privatanteil zwischen 0 und 100 %")
+    # seit 1.19: Mindestlaufzeit und Kündigungsfrist (leer = jederzeit kündbar, keine Erinnerung)
+    if "laufzeit_monate" in d:
+        try:
+            v = d.get("laufzeit_monate")
+            w["laufzeit_monate"] = int(v) if v not in (None, "", 0, "0") else None
+            if w["laufzeit_monate"] is not None and not 1 <= w["laufzeit_monate"] <= 60:
+                raise ValueError
+        except (TypeError, ValueError):
+            fehler.append("Laufzeit zwischen 1 und 60 Monaten")
+    if "frist_anzahl" in d:
+        try:
+            v = d.get("frist_anzahl")
+            w["frist_anzahl"] = int(v) if v not in (None, "") else None
+            if w["frist_anzahl"] is not None and not 0 <= w["frist_anzahl"] <= 365:
+                raise ValueError
+        except (TypeError, ValueError):
+            fehler.append("Kündigungsfrist: bitte eine Zahl von 0 bis 365")
+    if "frist_einheit" in d:
+        w["frist_einheit"] = d.get("frist_einheit") or "monate"
+        if w["frist_einheit"] not in FRIST_EINHEITEN:
+            fehler.append("Unbekannte Einheit der Kündigungsfrist")
+    if alt and any(k in w and w[k] != alt.get(k) for k in ("laufzeit_monate", "frist_anzahl", "frist_einheit")):
+        w["behalten_bis"] = None     # Vertrag geändert → wieder erinnern
     return w, fehler
+
+
+FRIST_EINHEITEN = {"tage": ("Tag", "Tage"), "wochen": ("Woche", "Wochen"), "monate": ("Monat", "Monate")}
+KUENDIGUNG_VORLAUF = 30   # so viele Tage vor dem letzten Kündigungstag erinnern
+
+
+def _plus_monate(d, n):
+    m = d.month - 1 + n
+    j, m = d.year + m // 12, m % 12 + 1
+    return date(j, m, min(d.day, calendar.monthrange(j, m)[1]))
+
+
+def kuendigung(abo, heute):
+    """Seit 1.19: Nächste Verlängerung und letzter Kündigungstag dafür → {verlaengert_am, kuendigen_bis, tage, erinnern}
+    oder None (ohne Laufzeit, schon gekündigt/beendet). Verlängert wird jeweils um die Laufzeit ab Beginn."""
+    if abo.get("ende"):
+        return None
+    heute = date.fromisoformat(heute) if isinstance(heute, str) else heute
+    try:   # Werte aus einer fremden Sicherung sind nicht geprüft: lieber keine Erinnerung als ein Fehler
+        lz, n = int(abo.get("laufzeit_monate") or 0), int(abo.get("frist_anzahl") or 0)
+        beginn = date.fromisoformat(abo["beginn"])
+        if not 1 <= lz <= 60 or not 0 <= n <= 365:
+            return None
+        einheit = abo.get("frist_einheit") or "monate"
+        for k in range(1, 1200 // lz + 2):
+            verl = _plus_monate(beginn, k * lz)
+            bis = (_plus_monate(verl, -n) if einheit == "monate" else verl - timedelta(days=n * (7 if einheit == "wochen" else 1))) - timedelta(days=1)
+            if bis >= heute:
+                tage = (bis - heute).days
+                return {"verlaengert_am": verl.isoformat(), "kuendigen_bis": bis.isoformat(), "tage": tage,
+                        "erinnern": tage <= KUENDIGUNG_VORLAUF and abo.get("behalten_bis") != verl.isoformat()}
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return None
+
+
+def kuendigungen(heute=None):
+    """Abos, bei denen jetzt die Kündigungsfrist naht (und nicht „behalten“ gewählt wurde)."""
+    heute = heute or date.today()
+    with db.connect() as con:
+        abos = _abos(con)
+    out = []
+    for a in abos:
+        k = kuendigung(a, heute)
+        if k and k["erinnern"]:
+            out.append({"id": a["id"], "lieferant": a["lieferant"], "betrag": betrag_am(a, a["preise"], heute.isoformat())} | k)
+    return sorted(out, key=lambda x: x["kuendigen_bis"])
 
 
 def _ausgabe(abo, heute):
@@ -301,7 +371,7 @@ def _ausgabe(abo, heute):
     pro_monat = 0.0 if beendet else (betrag * 52 / 12 / n if art == "w" else betrag / n)
     return abo | {"rhythmus_name": rhythmus_name(abo), "betrag_aktuell": betrag, "beendet": beendet,
                   "naechste": None if beendet else naechster(abo, heute), "pro_monat": round(pro_monat, 2),
-                  "wochenweise": art == "w"}
+                  "wochenweise": art == "w", "kuendigung": None if beendet else kuendigung(abo, heute)}
 
 
 @bp.get("/api/abos")
@@ -315,6 +385,7 @@ def liste_api():
     for a in abos:
         a["offen"] = offen.get(a["id"], 0)
     return jsonify({"abos": abos, "rhythmen": [{"id": k, "name": v[2]} for k, v in RHYTHMEN.items()],
+                    "frist_einheiten": [{"id": k, "name": v[1]} for k, v in FRIST_EINHEITEN.items()],
                     "einheiten": [{"id": k, "name": v[1]} for k, v in EINHEITEN.items()], "vorschlaege": VORSCHLAEGE,
                     "pro_monat": round(sum(a["pro_monat"] for a in abos), 2)})
 
@@ -365,6 +436,33 @@ def aendern(aid):
                         (aid, ab, neuer_betrag))
         abo = next(a for a in _abos(con) if a["id"] == aid)
     return jsonify(_ausgabe(abo, heute))
+
+
+@bp.post("/api/abos/<int:aid>/kuendigung")
+def kuendigung_api(aid):
+    """{"wahl": "behalten"} → bis zur nächsten Verlängerung nicht mehr erinnern;
+    {"wahl": "gekuendigt"} → Ende = Tag vor der Verlängerung (keine Abbuchungen mehr danach)."""
+    wahl = (request.get_json(silent=True) or {}).get("wahl")
+    heute = date.today()
+    with db.connect() as con:
+        abo = next((a for a in _abos(con) if a["id"] == aid), None) or abort(404)
+        k = kuendigung(abo, heute)
+        if not k:
+            return jsonify({"error": "Für dieses Abo ist keine Verlängerung eingetragen."}), 409
+        if wahl == "behalten":
+            con.execute("UPDATE abos SET behalten_bis = ? WHERE id = ?", (k["verlaengert_am"], aid))
+        elif wahl == "gekuendigt":
+            ende = (date.fromisoformat(k["verlaengert_am"]) - timedelta(days=1)).isoformat()
+            con.execute("UPDATE abos SET ende = ? WHERE id = ?", (ende, aid))
+        else:
+            return jsonify({"error": "Unbekannte Wahl"}), 400
+        abo = next(a for a in _abos(con) if a["id"] == aid)
+    return jsonify(_ausgabe(abo, heute.isoformat()))
+
+
+@bp.get("/api/abos/kuendigungen")
+def kuendigungen_api():
+    return jsonify(kuendigungen())
 
 
 @bp.delete("/api/abos/<int:aid>")

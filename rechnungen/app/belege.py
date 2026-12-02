@@ -288,6 +288,39 @@ def pdf_text(daten):
     return grenzen.text_begrenzen(pdflesen.text(daten)[0])
 
 
+MAX_SUCHTEXT = 20_000      # Zeichen Belegtext für die Suche (seit 1.19)
+
+
+def suchtext_kuerzen(t):
+    t = re.sub(r"[ \t\r\f\v\u00a0]+", " ", str(t or ""))
+    return re.sub(r"\n[ \n]+", "\n", t).strip()[:MAX_SUCHTEXT]
+
+
+def suchtext(name, daten):
+    """Seit 1.19: lesbarer Text eines Belegs für die Suche – PDF, Mail (samt PDF-Anhängen), Outlook, XML.
+    Fotos und Scans: leer, den Text liefert die Texterkennung. Nie ein Fehler – dann eben leer."""
+    try:
+        typ = typ_von(name, daten)
+        if typ == "pdf":
+            return suchtext_kuerzen(pdf_text(daten))
+        if typ in ("mail", "msg"):
+            mail, anhaenge = mail_lesen(daten) if typ == "mail" else msg_lesen(daten)
+            teile = [mail["betreff"], grenzen.text_begrenzen(mail["text"] or "") or html_zu_text(mail["html"] or "")]
+            for _n, _t, d in anhaenge[:MAX_MAIL_PDFS]:
+                if d[:5] == b"%PDF-":
+                    try:
+                        teile.append(pdf_text(d))
+                    except Exception:   # noqa: BLE001 – ein kaputter Anhang verhindert nicht den Rest
+                        pass
+            return suchtext_kuerzen("\n".join(x for x in teile if x))
+        if typ == "xml":
+            roh = daten[:MAX_HTML].decode("utf-8", "replace")
+            return suchtext_kuerzen(html.unescape(re.sub(r"<[^<>]{0,2000}>", " ", roh)))
+    except Exception:   # noqa: BLE001
+        pass
+    return ""
+
+
 def mail_lesen(daten):
     """.eml → dict(absender, betreff, datum, message_id, text, html, anhaenge=[(name, typ, bytes)])."""
     msg = email.message_from_bytes(daten, policy=MAIL_REGELN)
@@ -427,6 +460,7 @@ def auswerten(name, daten):
             text, abgebrochen = "", e.grund
         except Exception:
             text = ""
+        v["_volltext"] = text       # für die Suche (seit 1.19) – finanzen.beleg_aufnehmen nimmt es heraus
         if rechnungen:
             _aus_erechnung(v, rechnungen)
             if abgebrochen:     # sonst ließe sich die Warnung „steht so nicht im PDF“ mit einem teuren PDF aushebeln
@@ -455,6 +489,7 @@ def auswerten(name, daten):
             v["hinweise"].append("Mail konnte nicht gelesen werden – im Mailprogramm als .eml speichern oder Werte eintragen")
             return v
         v["message_id"] = mail["message_id"]
+        v["_volltext"] = "\n".join(x for x in (mail["betreff"], grenzen.text_begrenzen(mail["text"] or "") or html_zu_text(mail["html"] or "")) if x)
         v["belegdatum"] = mail["datum"]
         shop = shop_aus_absender(mail["absender"])
         if not shop:
@@ -478,6 +513,7 @@ def auswerten(name, daten):
                 text = ""
             if text.strip():
                 v["hinweise"].append("Werte aus der angehängten PDF-Rechnung")
+                v["_volltext"] += "\n" + text
         if not text.strip():
             klartext = grenzen.text_begrenzen(mail["text"])
             text = klartext if klartext.strip() and (BETRAG.search(klartext) or waehrung.erkennen(klartext)) \

@@ -459,6 +459,30 @@
             <input name="ruecklage_prozent" type="number" min="0" max="60" step="1"></label>
           <p class="hint">Die App zeigt, wie viel du vom bisherigen Gewinn ungefähr für die Einkommensteuer beiseitelegen solltest. Das ist nur eine grobe Richtgröße – wie viel es wirklich ist, hängt von deinen übrigen Einkünften ab; im Zweifel den Steuerberater fragen. Häufig genommen werden 20–30 %.</p>
         </div>
+        <div class="card" id="aufwand-karte" data-thema="fahrten">
+          <h2>Zeitaufwand je Auftritt <span class="h2-sub">für deinen Stundenlohn unter Finanzen</span></h2>
+          <div class="row aufwand-felder">
+            <label>Vorbereitung <span class="opt">(Std.)</span><input name="aufwand_vorbereitung" inputmode="decimal"></label>
+            <label>Aufbau <span class="opt">(Std.)</span><input name="aufwand_aufbau" inputmode="decimal"></label>
+            <label>Abbau <span class="opt">(Std.)</span><input name="aufwand_abbau" inputmode="decimal"></label>
+          </div>
+          <p class="hint">Gilt für jeden Auftritt, bei dem du nichts Eigenes einträgst (Finanzen → Dein Stundenlohn → ⏱ Zeiten). Die Spielzeit kommt aus den Uhrzeiten der Rechnung, die Fahrzeit aus den Kilometern der Fahrt (60 km/h).</p>
+        </div>
+        <div class="card" id="datev-karte" data-thema="fahrten">
+          <h2>Steuerberater &amp; DATEV <span class="h2-sub">Export per Mail und Buchungsstapel unter EÜR &amp; Export</span></h2>
+          <label>Mailadresse des Steuerberaters <span class="opt">(für „An Steuerberater senden“)</span><input name="steuerberater_email" type="email" autocomplete="off" placeholder="z. B. kanzlei@example.com"></label>
+          <div class="row datev-felder">
+            <label>Beraternummer<input name="datev_berater" inputmode="numeric" maxlength="7" placeholder="z. B. 1234567" autocomplete="off"></label>
+            <label>Mandantennummer<input name="datev_mandant" inputmode="numeric" maxlength="5" placeholder="z. B. 10001" autocomplete="off"></label>
+            <label>Kontenrahmen<select name="datev_skr"><option value="03">SKR 03</option><option value="04">SKR 04</option></select></label>
+          </div>
+          <p class="hint">Beide Nummern bekommst du von deinem Steuerberater – frag ihn dabei auch, ob er SKR 03 oder SKR 04 nutzt. Ohne Nummern gibt es keinen DATEV-Export; der übrige Export bleibt, wie er ist.</p>
+          <details class="datev-konten"><summary>Konten anpassen</summary>
+            <p class="hint">Die App bucht auf übliche Konten (grau). Nutzt dein Steuerberater andere, trag seine hier ein – leer = Vorschlag.</p>
+            <table class="list"><tbody id="datev-konten"></tbody></table>
+            <input type="hidden" name="datev_konten">
+          </details>
+        </div>
         <div class="card" id="fahrten-karte" data-thema="fahrten">
           <h2>Finanzen &amp; Fahrten <span class="h2-sub">für die Fahrten zu Veranstaltungen (Finanzen → Fahrten)</span></h2>
           <div class="grid2">
@@ -681,12 +705,14 @@
           <input id="ausgaben-suche" placeholder="Ausgaben durchsuchen …">
           <select id="ausgaben-jahr" aria-label="Jahr"></select>
           <select id="ausgaben-kategorie" aria-label="Kategorie"><option value="">Alle Kategorien</option></select>
+          <button type="button" class="small secondary hidden" id="ohne-beleg-filter" aria-pressed="false" title="Nur Ausgaben ohne Beleg zeigen">📎 Ohne Beleg <span id="ohne-beleg-anzahl"></span></button>
           <div class="umschalter" id="ausgaben-ansicht"><button type="button" data-ansicht="einzeln">Einzeln</button><button type="button" data-ansicht="gruppiert">Zusammengefasst</button></div>
         </div>
         <table class="list ausgaben-tabelle">
           <thead><tr><th>Bezahlt am</th><th>Lieferant</th><th>Beschreibung</th><th>Kategorie</th><th class="num">Betrag</th><th>Beleg</th><th></th></tr></thead>
           <tbody id="ausgaben-body"></tbody>
         </table>
+        <input type="file" id="nachreichen-datei" hidden accept=".pdf,.xml,.eml,.msg,.jpg,.jpeg,.png,.heic,.heif,.webp,application/pdf,application/xml,text/xml,image/*,message/rfc822">
         <p class="hint" id="ausgaben-summe"></p>
       </div>
     </section>
@@ -724,6 +750,7 @@
             <p class="ocr-stand" id="ocr-stand" role="status" hidden></p>
             <button type="button" class="small secondary" id="ocr-starten" hidden>Text erkennen</button>
             <ul class="hinweise" id="beleg-hinweise"></ul>
+            <div class="beleg-passt hidden" id="beleg-passt" role="status"></div>
             <label>Lieferant<input name="lieferant" list="lieferanten-liste" required></label>
             <datalist id="lieferanten-liste"></datalist>
             <p class="erkannt" id="erkannt-lieferant"></p>
@@ -762,6 +789,11 @@
               <label>Zu einer Rechnung gehörig <span class="opt">(optional)</span><select name="rechnung_id"><option value="">– keine –</option></select></label>
             </div>
             <label id="beleg-notiz-label">Notiz <span class="opt" id="notiz-hinweis">(optional)</span><input name="notiz"></label>
+            <div class="garantie-zeile hidden" id="garantie-zeile">
+              <label>Garantie bis <span class="opt">(optional – 30 Tage vorher kommt eine Erinnerung)</span><input name="garantie_bis" type="date"></label>
+              <span class="garantie-knoepfe" role="group" aria-label="Garantie ab Kaufdatum"><button type="button" class="small secondary" data-garantie="1">1 Jahr</button><button type="button" class="small secondary" data-garantie="2">2 Jahre</button><button type="button" class="small secondary" data-garantie="3">3 Jahre</button></span>
+            </div>
+            <label class="inline hidden" id="beleg-erwartet-label"><input type="checkbox" name="beleg_erwartet"> Beleg kommt noch – bis dahin erinnern</label>
             <div class="actions">
               <button type="button" class="secondary danger-text ja-weg" id="beleg-verwerfen">Verwerfen</button>
               <button type="submit" id="beleg-speichern">✓ Übernehmen</button>
@@ -809,6 +841,12 @@
         <p class="hint" id="anlagen-summe"></p>
         <p class="hint">Neue Anschaffungen über 800 € entstehen automatisch, wenn eine Ausgabe die Kategorie „Anschaffung über 800 €“ bekommt. Nutzungsdauern sind Vorschläge – bitte mit dem Steuerberater abstimmen.</p>
       </div>
+      <div class="card" id="garantien-karte" hidden>
+        <h2>Garantien <span class="h2-sub">laufend und kürzlich abgelaufen</span></h2>
+        <table class="list"><thead><tr><th>Gerät</th><th>gekauft</th><th class="num">Betrag</th><th>Garantie bis</th><th></th></tr></thead>
+          <tbody id="garantien-body"></tbody></table>
+        <p class="hint">Das Datum trägst du bei der Ausgabe ein (Technik und Anschaffungen). 30 Tage vor dem Ende erinnert die App – dann ist der Kaufbeleg mit einem Klick da.</p>
+      </div>
     </section>
 
     <!-- ================= Finanzen: Übersicht ================= -->
@@ -840,6 +878,12 @@
           <div id="finanzen-kategorien"></div>
         </div>
       </div>
+      <div class="card" id="stunden-karte" hidden>
+        <h2>Dein Stundenlohn <span class="h2-sub" id="stunden-schnitt"></span></h2>
+        <p class="hint">Was je Stunde Arbeit übrig bleibt: Gage ohne Umsatzsteuer minus Fahrtkosten, geteilt durch alle Stunden – Spielzeit, Vorbereitung, Auf- und Abbau, Fahrt. Vorbereitung, Auf- und Abbau sind geschätzt (⚙ Einstellungen → Finanzen &amp; Fahrten), bis du mit ⏱ Zeiten deine echten einträgst. Nur zur Orientierung – zählt nicht in der EÜR.</p>
+        <table class="list stunden-tabelle"><thead><tr><th>Feier</th><th>Kunde</th><th class="num">Gage</th><th class="num">Stunden</th><th class="num">pro Stunde</th><th></th></tr></thead>
+          <tbody id="stunden-body"></tbody></table>
+      </div>
     </section>
 
     <!-- ================= Finanzen: EÜR & Export ================= -->
@@ -868,6 +912,9 @@
               <li>alle Ausgaben-Belege (PDFs, Fotos, Original-Mails)</li>
             </ul>
             <button type="button" id="euer-export">⇩ Export <span id="euer-export-jahr"></span> herunterladen</button>
+            <button type="button" class="secondary" id="euer-datev">DATEV-Export …</button>
+            <button type="button" class="secondary" id="euer-stb">✉ An Steuerberater senden …</button>
+            <p class="mini-hinweis">Der DATEV-Buchungsstapel ist für Steuerberater, die mit DATEV arbeiten: Er liest ihn direkt ein, statt abzutippen – auf Wunsch mit allen Belegen. Vorher siehst du jede Buchung mit ihren Konten. Berater- und Mandantennummer trägst du unter ⚙ Einstellungen → Finanzen &amp; Fahrten ein; dann liegt er auch im Export (Ordner „DATEV“).</p>
             <p class="mini-hinweis">Derselbe Export steht auch unter ⚙ Einstellungen → Datensicherung &amp; Export.</p>
           </div>
           <div class="card">
@@ -1206,6 +1253,49 @@
       <div class="actions"><button type="button" class="secondary" data-tz="zu">Abbrechen</button><button type="button" data-tz="ok" id="tz-ok">Zahlung vermerken</button></div>
     </form>
   </dialog>
+  <dialog id="aufwand-dialog" class="dialog">
+    <form method="dialog" autocomplete="off">
+      <h2>Zeitaufwand</h2>
+      <p class="hint" id="aw-info"></p>
+      <div class="aw-felder">
+        <label>Spielzeit<input data-aw="spiel" inputmode="decimal"></label>
+        <label>Vorbereitung<input data-aw="vorbereitung" inputmode="decimal"></label>
+        <label>Aufbau<input data-aw="aufbau" inputmode="decimal"></label>
+        <label>Abbau<input data-aw="abbau" inputmode="decimal"></label>
+        <label>Fahrt<input data-aw="fahrt" inputmode="decimal"></label>
+      </div>
+      <p class="mini-hinweis">In Stunden, z. B. 1,5. Leer lassen = Vorschlag (grau): Spielzeit aus der Rechnung, Fahrt aus der Route (Fahrzeit laut Kartendienst, sonst 60 km/h), der Rest aus den Einstellungen.</p>
+      <p class="aw-vorschau" id="aw-vorschau" role="status"></p>
+      <div class="actions"><button type="button" class="secondary" data-aw-knopf="zu">Abbrechen</button><button type="button" data-aw-knopf="ok">Speichern</button></div>
+    </form>
+  </dialog>
+  <dialog id="datev-dialog" class="dialog ja" aria-labelledby="datev-titel">
+    <form method="dialog" autocomplete="off">
+      <h2 id="datev-titel">DATEV-Export</h2>
+      <p class="hint" id="datev-info" role="status"></p>
+      <ul class="datev-hinweise" id="datev-hinweise"></ul>
+      <div class="datev-tabelle">
+        <table class="list"><thead><tr><th>Datum</th><th>Beleg</th><th>Buchungstext</th><th>Soll</th><th>Haben</th><th class="num">Betrag</th></tr></thead>
+          <tbody id="datev-body"></tbody></table>
+      </div>
+      <div class="actions"><button type="button" class="secondary" data-dv-knopf="zu">Schließen</button>
+        <button type="button" class="secondary" data-dv-knopf="csv">⇩ Nur Buchungsstapel</button>
+        <button type="button" data-dv-knopf="zip">⇩ Mit Belegen (ZIP)</button></div>
+    </form>
+  </dialog>
+  <dialog id="stb-dialog" class="dialog" aria-labelledby="stb-titel">
+    <form method="dialog" autocomplete="off">
+      <h2 id="stb-titel">An den Steuerberater senden</h2>
+      <p class="hint">An <b id="stb-an"></b> · über dein Postfach</p>
+      <fieldset class="stb-arten" id="stb-arten"></fieldset>
+      <label>Betreff<input id="stb-betreff" maxlength="300"></label>
+      <label>Text<textarea id="stb-text" rows="6" maxlength="5000"></textarea></label>
+      <label class="inline"><input type="checkbox" id="stb-kopie" checked> Kopie an mich</label>
+      <p class="mini-hinweis">Mails über 20 MB nehmen viele Postfächer nicht an. Ist der Anhang mit Belegen zu groß, fragt die App, ob sie ohne die Belege senden soll – die kannst du dann herunterladen und anders weitergeben.</p>
+      <ul class="stb-verlauf" id="stb-verlauf"></ul>
+      <div class="actions"><button type="button" class="secondary" data-stb="zu">Abbrechen</button><button type="button" data-stb="senden" id="stb-senden">✉ Senden</button></div>
+    </form>
+  </dialog>
   <dialog id="anfahrt-dialog" class="dialog">
     <form method="dialog" autocomplete="off">
       <h2>Anfahrt berechnen</h2>
@@ -1332,6 +1422,8 @@
   <script src="static/einstellungen.js"></script>
   <script src="static/meldungen.js"></script>
   <script src="static/info.js"></script>
+  <script src="static/stundenlohn.js"></script>
+  <script src="static/steuerberater.js"></script>
   <script src="static/rundgang.js"></script>
 </body>
 </html>

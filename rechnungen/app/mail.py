@@ -140,8 +140,10 @@ def senden(cfg, an, betreff, text, anhaenge=(), kopie_an=None, ssl_kontext=None)
     msg["Date"] = formatdate(localtime=True)
     msg["Message-ID"] = make_msgid(domain=absender.rsplit("@", 1)[-1])
     msg.set_content(text)
-    for name, daten in anhaenge:
-        msg.add_attachment(daten, maintype="application", subtype="pdf", filename=name)
+    for name, daten in anhaenge:   # seit 1.19 auch ZIP und CSV (Export an den Steuerberater)
+        endung = name.rsplit(".", 1)[-1].lower()
+        subtype = {"pdf": "pdf", "zip": "zip", "csv": "octet-stream"}.get(endung, "octet-stream")
+        msg.add_attachment(daten, maintype="application", subtype=subtype, filename=name)
     empfaenger = list(an) + ([kopie_an] if kopie_an and kopie_an not in an else [])
 
     server, port = cfg["smtp_server"].strip(), int(cfg.get("smtp_port") or 587)

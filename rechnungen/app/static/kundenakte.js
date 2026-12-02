@@ -389,7 +389,8 @@ async function oeffneAkte(name) {
   const eintraege = [
     ...k.b.rechnungen.map(r => ({ art: r.rechnungsart === "anzahlung" ? "Anzahlung" : r.storno_von ? "Storno" : "Rechnung", nr: r.nummer,
       datum: feierVon(r), text: anlassVon(r), betrag: r.gesamt,
-      status: r.storno_von || r.storniert_durch ? "storniert" : r.bezahlt ? "bezahlt" : "offen", oeffne: () => loadIntoForm(r) })),
+      status: r.storno_von || r.storniert_durch ? "storniert" : r.bezahlt ? "bezahlt" : "offen", oeffne: () => loadIntoForm(r),
+      rid: !r.storno_von && !r.storniert_durch && r.rechnungsart !== "anzahlung" ? r.id : null })),
     ...k.b.angebote.map(a => ({ art: "Angebot", nr: a.nummer, datum: feierVon(a), text: anlassVon(a), betrag: a.gesamt,
       status: STATUS_TEXT[a.status] || a.status, oeffne: () => loadAngebotIntoForm(a) })),
     ...k.b.vertraege.map(v => ({ art: "Vertrag", nr: v.nummer, datum: v.datum, text: v.anlass, betrag: v.gage,
@@ -423,10 +424,11 @@ async function oeffneAkte(name) {
     ${Object.keys(k.jahre).length ? `<div class="ka-jahre">${Object.entries(k.jahre).sort().map(([j, s]) => `<span>${j}: ${euroGanz(s)}</span>`).join("")}</div>` : ""}
     <table class="ka-liste">${eintraege.map((x, i) => `<tr data-i="${i}"><td><span class="ka-art">${x.art}</span> ${esc(x.nr || "")}</td>
       <td>${x.datum ? fmtDate(x.datum) : "–"}<br><small>${esc(x.text || "")}</small></td><td class="num">${euroCent(x.betrag || 0)}</td>
-      <td>${esc(x.status || "")}${x.foto ? ` · <a href="api/barzahlungen/${x.foto}/beleg" class="ka-foto">📎 Foto</a>` : ""}</td></tr>`).join("")
+      <td>${esc(x.status || "")}${x.rid ? `<span class="ka-std" data-std="${x.rid}"></span>` : ""}${x.foto ? ` · <a href="api/barzahlungen/${x.foto}/beleg" class="ka-foto">📎 Foto</a>` : ""}</td></tr>`).join("")
       || `<tr><td class="hint">Noch nichts für diesen Kunden.</td></tr>`}</table>`;
   ka.akte = { name, stamm, eintraege, erinnerung };
   if (!$("#kundenakte").open) $("#kundenakte").showModal();
+  if (typeof stundenInAkte === "function") stundenInAkte();   // stundenlohn.js (seit 1.19)
 }
 
 $("#kundenakte").addEventListener("click", async e => {

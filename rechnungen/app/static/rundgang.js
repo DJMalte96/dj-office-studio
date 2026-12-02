@@ -152,7 +152,7 @@
     ["Einstellungen", "einstellungen", "⚙"], ["Datensicherung herunterladen", "sichern", "⇩"], ["Rundgang starten", "rundgang", "?"],
     ["Handbuch (Anleitung)", "handbuch", "📖"], ["Belege aus dem Postfach", "postfach", "✉"],
   ];
-  let daten = null, treffer = [], aktiv = 0;
+  let daten = null, treffer = [], aktiv = 0, textTreffer = { q: "", liste: [] }, textUhr = null;
   const norm = t => String(t ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   const betragTexte = v => [String(v), String(v).replace(".", ","), Math.round(v).toString(),
     Number(v).toLocaleString("de-DE", { minimumFractionDigits: 2 })];
@@ -180,6 +180,8 @@
     const as = daten.angebote.filter(a => passt([a.nummer, a.name, a.kunde.name, a.kunde.ort, a.datum, fmtDate(a.datum), ...betragTexte(a.gesamt), ...a.positionen.map(p => p.beschreibung), a.status, "angebot"])).slice(0, 5);
     const ks = daten.kunden.filter(k => passt([k.name, k.zusatz, k.strasse, k.plz, k.ort, k.email])).slice(0, 4);
     const bs = daten.ausgaben.filter(b => b.status !== "papierkorb" && passt([b.lieferant, b.beschreibung, b.notiz, b.belegdatum, fmtDate(b.belegdatum), ...betragTexte(b.betrag || 0), b.kategorie_name || b.kategorie])).slice(0, 5);
+    const schon = new Set(bs.map(b => b.id));   // seit 1.19: was auf dem Beleg steht (vom Server, kommt kurz danach)
+    const ts = textTreffer.q === q.trim() ? textTreffer.liste.filter(b => !schon.has(b.id)).slice(0, 5) : [];
     const vs = daten.vertraege.filter(v => passt([v.name, v.nummer, v.kunde.name, v.kunde.ort, v.anlass, v.datum, fmtDate(v.datum),
       ...betragTexte(v.gage), "vertrag", v.status])).slice(0, 4);
     const ss = SEITEN.filter(s => passt([s[0]])).slice(0, 4);
@@ -190,6 +192,7 @@
     if (vs.length) g.push(["Verträge", vs.map(v => ({ art: "vertrag", v }))]);
     if (ks.length) g.push(["Kunden", ks.map(k => ({ art: "kunde", k }))]);
     if (bs.length) g.push(["Belege & Ausgaben", bs.map(b => ({ art: "beleg", b }))]);
+    if (ts.length) g.push(["Steht auf dem Beleg", ts.map(b => ({ art: "beleg", b }))]);
     if (ss.length && !seiteZuerst) g.push(["Seiten", ss.map(s => ({ art: "seite", s }))]);
     return g;
   }
@@ -208,7 +211,7 @@
       return `<span class="sym">✍</span><span class="txt"><b>${markiere(`${v.name} · ${v.kunde.name || "ohne Kunde"}`, q)}</b>
         <small>${v.datum ? fmtDate(v.datum) : "ohne Termin"} · ${esc(v.anlass || "")}</small></span><span class="rechts">${fmtEuro(v.gage)} · ${esc(v.status)}</span>`; }
     if (t.art === "beleg") { const b = t.b;
-      return `<span class="sym">↧</span><span class="txt"><b>${markiere(b.lieferant || "Beleg", q)}</b><small>${fmtDate(b.belegdatum)} · ${esc(b.beschreibung || b.kategorie_name || "")}</small></span>
+      return `<span class="sym">${b.ausschnitt ? "🔍" : "↧"}</span><span class="txt"><b>${markiere(b.lieferant || "Beleg", q)}</b><small>${fmtDate(b.belegdatum)} · ${b.ausschnitt ? `„${markiere(b.ausschnitt, q)}“` : esc(b.beschreibung || b.kategorie_name || "")}</small></span>
         <span class="rechts">${fmtEuro(b.betrag || 0)}${b.status === "neu" ? " · zu prüfen" : ""}</span>`; }
     return `<span class="sym">${t.s[2]}</span><span class="txt"><b>${markiere(t.s[0], q)}</b><small>Seite öffnen</small></span>`;
   }
@@ -224,7 +227,7 @@
   }
   async function oeffneSuche() {
     if (schritt >= 0) return;
-    $("#suche-eingabe").value = ""; aktiv = 0;
+    $("#suche-eingabe").value = ""; aktiv = 0; textTreffer = { q: "", liste: [] };
     $("#suche-liste").innerHTML = `<div class="suche-leer">Lade …</div>`;
     $("#suche").showModal(); $("#suche-eingabe").focus();
     try { await laden(); } catch (e) { return toast(e.message, true); }
@@ -249,7 +252,18 @@
     showTab(ziel);
   }
   $("#suche-knopf").addEventListener("click", oeffneSuche);
-  $("#suche-eingabe").addEventListener("input", () => { aktiv = 0; zeigen(); });
+  $("#suche-eingabe").addEventListener("input", () => {
+    aktiv = 0; zeigen();
+    clearTimeout(textUhr);
+    const q = $("#suche-eingabe").value.trim();
+    if (q.length < 3 || !daten) return;
+    textUhr = setTimeout(async () => {
+      const r = await api(`ausgaben/textsuche?q=${encodeURIComponent(q)}`).catch(() => null);
+      if (!r || $("#suche-eingabe").value.trim() !== q || !$("#suche").open) return;
+      textTreffer = { q, liste: r.treffer };
+      if (r.treffer.length) zeigen();
+    }, 250);
+  });
   $("#suche-eingabe").addEventListener("keydown", e => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();

@@ -71,11 +71,45 @@ def koordinaten(adresse, ssl_kontext=None):
     return punkt
 
 
+def _strecke(start, ziel):
+    return " ".join((start or "").lower().split()) + "→" + " ".join((ziel or "").lower().split())
+
+
+def fahrzeit_kmh(start, ziel):
+    """Seit 1.19: Durchschnittstempo der Route laut Kartendienst (km/h) – nur aus dem Zwischenspeicher, ohne Abfrage.
+    None, wenn die Strecke noch nicht (oder vor 1.19) berechnet wurde."""
+    if not start or not ziel:
+        return None
+    km, minuten = _cache("km:" + _strecke(start, ziel)), _cache("min:" + _strecke(start, ziel))
+    if not km or not minuten or minuten <= 0:
+        return None
+    return km / (minuten / 60)
+
+
+def fahrzeit_nachholen(paare, ssl_kontext=None, hoechstens=20):
+    """Für Strecken, die vor 1.19 berechnet wurden, nur die Fahrzeit abfragen (Koordinaten liegen schon vor).
+    Rückgabe: Anzahl nachgeholter Strecken. Fehler werden übergangen – dann bleibt es bei 60 km/h."""
+    fertig = 0
+    for start, ziel in list(dict.fromkeys(paare))[:hoechstens]:
+        if not start or not ziel or _cache("min:" + _strecke(start, ziel)) is not None or _cache("km:" + _strecke(start, ziel)) is None:
+            continue
+        try:
+            (lat1, lon1), (lat2, lon2) = koordinaten(start, ssl_kontext), koordinaten(ziel, ssl_kontext)
+            daten = _laden(f"{OSRM}/{lon1},{lat1};{lon2},{lat2}?overview=false", ssl_kontext)
+            dauer = daten["routes"][0].get("duration") if daten.get("code") == "Ok" and daten.get("routes") else None
+        except (StreckenFehler, KeyError, IndexError, TypeError, ValueError):
+            continue
+        if isinstance(dauer, (int, float)) and 0 < dauer < 7 * 86400:
+            _merken("min:" + _strecke(start, ziel), round(dauer / 60, 1))
+            fertig += 1
+    return fertig
+
+
 def strecke_km(start, ziel, ssl_kontext=None):
-    """Straßen-Entfernung (einfache Strecke) in km, auf 1 Nachkommastelle."""
+    """Straßen-Entfernung (einfache Strecke) in km, auf 1 Nachkommastelle. Die Fahrzeit wird mit gemerkt (seit 1.19)."""
     if not start or not ziel:
         raise StreckenFehler("Start- oder Zieladresse fehlt")
-    schluessel = "km:" + " ".join(start.lower().split()) + "→" + " ".join(ziel.lower().split())
+    schluessel = "km:" + _strecke(start, ziel)
     treffer = _cache(schluessel)
     if treffer is not None:
         return treffer
@@ -84,5 +118,8 @@ def strecke_km(start, ziel, ssl_kontext=None):
     if daten.get("code") != "Ok" or not daten.get("routes"):
         raise StreckenFehler("Keine Route gefunden")
     km = round(daten["routes"][0]["distance"] / 1000, 1)
+    dauer = daten["routes"][0].get("duration")
+    if isinstance(dauer, (int, float)) and 0 < dauer < 7 * 86400:
+        _merken("min:" + _strecke(start, ziel), round(dauer / 60, 1))
     _merken(schluessel, km)
     return km

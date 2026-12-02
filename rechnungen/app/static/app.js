@@ -57,9 +57,9 @@ function fmtEuro(v) {
 }
 
 function fmtDate(iso) {
-  if (!iso) return "";
-  const [y, m, d] = iso.split("-");
-  return `${d}.${m}.${y.slice(2)}`;
+  // Nur Ziffern und Punkte heraus – so ist das Ergebnis überall sicher, auch bei Daten aus einer manipulierten Sicherung (seit 1.19)
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso ?? ""));
+  return m ? `${m[3]}.${m[2]}.${m[1].slice(2)}` : "";
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -276,6 +276,7 @@ async function ladeEinstellungen() {
   if (typeof sicherungStatusLaden === "function") sicherungStatusLaden();   // sicherung.js
   if (typeof postfachLaden === "function") { postfachLaden(); einstellungenMarkieren(); }   // einstellungen.js
   if (typeof meldungenLaden === "function") meldungenLaden();   // meldungen.js (seit 1.17)
+  if (typeof stundenEinstellungen === "function") stundenEinstellungen(werte);   // stundenlohn.js (seit 1.19)
   form.elements.km_satz.value = Number(werte.km_satz || 0.3).toFixed(2).replace(".", ",");
   form.elements.anfahrt_satz.value = Number(werte.anfahrt_satz || 0.5).toFixed(2).replace(".", ",");
   if (typeof nrBeispiel === "function") nrBeispiel();   // einstellungen.js
@@ -2482,6 +2483,11 @@ async function renderStart() {
   if (baldAb) wichtig.push(["gelb", `✎ ${baldAb} Angebot${baldAb === 1 ? " läuft" : "e laufen"} bald ab`, `data-start="angebote"`]);
   [ka.vertraege, ka.bar, ka.ruhe, ka.kunden] = await Promise.all([api("vertraege").catch(() => []), api("barzahlungen").catch(() => []),
     api("kunden/erinnerung").catch(() => ({})), api("kunden").catch(() => [])]);
+  const fehlend = await api("ausgaben/fehlende-belege").catch(() => ({ anzahl: 0, jahre: [] }));   // seit 1.19
+  if (fehlend.anzahl) wichtig.push(["gelb", `📎 ${fehlend.anzahl} Beleg${fehlend.anzahl === 1 ? " fehlt" : "e fehlen"} noch`, `data-start="ohne-beleg" data-jahr="${esc(fehlend.jahre[0] || "")}"`]);
+  const [kuend, garant] = await Promise.all([api("abos/kuendigungen").catch(() => []), api("garantien").catch(() => [])]);   // seit 1.19
+  for (const k of kuend.slice(0, 3)) wichtig.push(["gelb", `✂ ${esc(k.lieferant)} kündigen bis ${fmtDate(k.kuendigen_bis)}?`, `data-start="abos" title="${esc(`Verlängert sich am ${fmtDate(k.verlaengert_am)}`)}"`]);
+  for (const g of garant.filter(g => g.bald).slice(0, 3)) wichtig.push(["gelb", `🛡 Garantie ${esc(g.lieferant || g.beschreibung || "Gerät")} bis ${fmtDate(g.garantie_bis)}`, `data-start="garantie" data-id="${g.id}" title="${esc(g.beschreibung || "")}"`]);
   const vtOffen = ka.vertraege.filter(v => v.status === "verschickt").length;
   if (vtOffen) wichtig.push(["gelb", `✍ ${vtOffen} ${vtOffen === 1 ? "Vertrag" : "Verträge"} nicht unterschrieben zurück`, `data-start="vertraege"`]);
   const nachfassen = angebote.filter(nachfassenFaellig).length;
@@ -2606,6 +2612,9 @@ $("#start").addEventListener("click", async e => {
       case "liste": case "angebote": case "ausgaben": case "finanzen": case "vertraege": return showTab(was);
       case "belege": showTab("ausgaben"); return setTimeout(() => $("#alle-pruefen")?.click(), 700);
       case "bezahlt-am": return oeffneBezahltAm();
+      case "ohne-beleg": return ohneBelegZeigen(b.dataset.jahr);
+      case "abos": showTab("ausgaben"); return setTimeout(() => zeigeAbos(), 300);
+      case "garantie": showTab("ausgaben"); return setTimeout(() => oeffneBeleg(Number(b.dataset.id)), 300);
       case "einstellungen": return $("#einstellungen-btn").click();
       case "zu-karte": {
         const z = $(`#start ${b.dataset.ziel}`);

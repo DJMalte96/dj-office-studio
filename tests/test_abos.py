@@ -1,7 +1,7 @@
 """1.9.0 Abos: Termine je Rhythmus, fällige Abbuchungen, bestätigen/aussetzen, Beleg erkennen, Preisänderung, 10-Tage-Regel,
 Zusammenspiel mit dem Jahresabschluss."""
 import io
-from datetime import date, timedelta
+from datetime import date
 
 import pytest
 

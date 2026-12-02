@@ -203,6 +203,14 @@ for lieferant, betrag, datum, text in (("Druckerei Beispiel", 24.90, f"{j}-01-20
                                       "beschreibung": text, "notiz": "Beispiel"}).get_json()
     c.delete(f"/api/ausgaben/{r['id']}")
 
+# seit 1.19: Ausgaben ohne Beleg („Beleg kommt noch“ und Eigenbeleg), Garantie, DATEV und Steuerberater
+for datum, lieferant, betrag, kategorie, text, kommt in ((d(-9), "Lichtladen Beispiel", 89.00, "technik", "LED-Leiste", True),
+                                                         (d(-12), "Parkhaus am Markt", 8.50, "reise", "Parken Firmenfeier", False)):
+    if datum[:4] == str(j):
+        c.post("/api/ausgaben", json={"belegdatum": datum, "lieferant": lieferant, "betrag": betrag, "kategorie": kategorie, "beschreibung": text,
+                                      "notiz": "" if kommt else "Automat, kein Bon", "beleg_erwartet": kommt})
+db.save_settings({"datev_berater": "1234567", "datev_mandant": "10001", "datev_skr": "03", "steuerberater_email": "kanzlei@example.de"})
+
 from playwright.sync_api import sync_playwright  # noqa: E402
 from waitress import create_server  # noqa: E402
 
@@ -340,6 +348,26 @@ with sync_playwright() as p:
     page.screenshot(path=str(ZIEL / "fahrten.png"), full_page=True)
     oeffne(page, "Finanzen", "euer")
     page.screenshot(path=str(ZIEL / "euer.png"), full_page=True)
+    # seit 1.19: DATEV-Vorschau, An den Steuerberater, Stundenlohn, Ausgaben ohne Beleg
+    page.click("#euer-datev")
+    page.wait_for_timeout(1200)
+    page.locator("#datev-dialog").screenshot(path=str(ZIEL / "datev.png"))
+    page.click("[data-dv-knopf=zu]")
+    page.click("#euer-stb")
+    page.wait_for_timeout(1000)
+    page.evaluate("document.activeElement && document.activeElement.blur()")
+    page.locator("#stb-dialog").screenshot(path=str(ZIEL / "steuerberater.png"))
+    page.click("[data-stb=zu]")
+    oeffne(page, "Finanzen", "finanzen")
+    page.evaluate("document.querySelector('header').style.visibility = 'hidden'")   # klebende Kopfleiste verdeckt sonst den Titel
+    page.locator("#stunden-karte").screenshot(path=str(ZIEL / "stundenlohn.png"))
+    page.evaluate("document.querySelector('header').style.visibility = ''")
+    oeffne(page, "Finanzen", "ausgaben")
+    page.click("#ohne-beleg-filter")
+    page.wait_for_timeout(500)
+    page.mouse.move(5, 890)
+    page.locator("#ausgaben-body").locator("xpath=ancestor::div[contains(@class,'card')]").screenshot(path=str(ZIEL / "ohne-beleg.png"))
+    page.click("#ohne-beleg-filter")
 
     # Absender ändern: Rückfrage zu den noch nicht festgeschriebenen Rechnungen (wird abgebrochen)
     page.click("#einstellungen-btn")

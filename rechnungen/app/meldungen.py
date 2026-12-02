@@ -17,7 +17,7 @@ import urllib.error
 import urllib.request
 from datetime import date, datetime, timedelta
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify
 
 import db
 
@@ -29,6 +29,9 @@ ARTEN = {   # Schlüssel → Beschriftung in den Einstellungen
     "nachfragen": "Angebot nachfragen",
     "postfach": "Neue Belege aus dem Postfach",
     "sicherung": "Sicherung fällig",
+    "belege": "Belege fehlen noch",   # seit 1.19
+    "kuendigung": "Abo-Kündigungsfrist naht",
+    "garantie": "Garantie läuft ab",
 }
 VERTRAG_TAGE = 7          # so lange nach dem Verschicken darf ein Vertrag unterwegs sein
 TAKT = 300                # Hintergrund prüft alle 5 Minuten, ob die Uhrzeit erreicht ist
@@ -78,6 +81,17 @@ def _tage_ziel(r):
     return date.fromisoformat(r["datum"][:10]) + timedelta(days=int(m.group(1)))
 
 
+def _tage_seit(iso, heute):
+    try:
+        return (heute - date.fromisoformat(str(iso)[:10])).days
+    except ValueError:
+        return -1     # kaputtes Datum (z. B. aus einer fremden Sicherung): nicht melden statt alle Meldungen anzuhalten
+
+
+def _de(iso):
+    return f"{iso[8:10]}.{iso[5:7]}.{iso[:4]}" if iso and len(iso) >= 10 else iso or ""
+
+
 def _vorname(name):
     return (name or "").split(" ")[0]
 
@@ -110,6 +124,21 @@ def anstehend(heute=None, a=None):
         if tage >= nf:
             punkte.append({"art": "nachfragen", "schluessel": f"nachfragen|{o['id']}",
                            "text": f"Angebot {o['nummer']} an {_vorname(o['kunde']['name'])}: keine Antwort seit {tage} Tagen – nachfragen?"})
+    import finanzen   # seit 1.19: Belege, die noch kommen sollen – nach einer Woche, dann wöchentlich
+    fehlend = [x for x in finanzen.fehlende_belege() if _tage_seit(x["datum"], heute) >= 7]
+    if fehlend:
+        namen = ", ".join(dict.fromkeys(x["lieferant"] or "Ausgabe" for x in fehlend))
+        punkte.append({"art": "belege", "schluessel": f"belege|{max(x['id'] for x in fehlend)}", "wieder": 7,
+                       "text": f"{len(fehlend)} Beleg{'' if len(fehlend) == 1 else 'e'} fehl{'t' if len(fehlend) == 1 else 'en'} noch ({namen[:80]})"})
+    import abos   # seit 1.19: Kündigungsfrist von Abos, Garantie
+    for k in abos.kuendigungen(heute):
+        punkte.append({"art": "kuendigung", "schluessel": f"kuendigung|{k['id']}|{k['verlaengert_am']}", "wieder": 7,
+                       "text": f"Abo {k['lieferant']} verlängert sich am {_de(k['verlaengert_am'])} – kündigen bis {_de(k['kuendigen_bis'])}"})
+    for g in finanzen.garantien(heute):
+        if g["bald"]:
+            was = " ".join(x for x in (g["lieferant"], g["beschreibung"]) if x) or "Gerät"
+            punkte.append({"art": "garantie", "schluessel": f"garantie|{g['id']}|{g['garantie_bis']}",
+                           "text": f"Garantie {was[:60]} endet am {_de(g['garantie_bis'])}"})
     intervall = int(a.get("sicherung_erinnerung_tage", 30) or 0)
     letzte = a.get("_letzte_sicherung")
     if intervall:

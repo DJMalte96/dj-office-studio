@@ -32,6 +32,11 @@ CREATE TABLE IF NOT EXISTS postfach_abgeholt (
     ordner TEXT,
     abgeholt TEXT DEFAULT CURRENT_TIMESTAMP
 );
+-- seit 1.19: eigener Zeitaufwand je Auftritt (Rechnung) für den Stundenlohn – NULL = Standard aus den Einstellungen
+CREATE TABLE IF NOT EXISTS aufwand (
+    rechnung_id INTEGER PRIMARY KEY REFERENCES rechnungen(id) ON DELETE CASCADE,
+    spiel REAL, vorbereitung REAL, aufbau REAL, abbau REAL, fahrt REAL
+);
 -- seit 1.18: Wechselkurse der EZB (Zwischenspeicher für Ausgaben in Fremdwährung)
 CREATE TABLE IF NOT EXISTS wechselkurse (
     waehrung TEXT NOT NULL,
@@ -519,6 +524,18 @@ def init():
         # seit 1.9: Ausgabe aus einem Abo
         if "abo_id" not in {r["name"] for r in con.execute("PRAGMA table_info(ausgaben)")}:
             con.execute("ALTER TABLE ausgaben ADD COLUMN abo_id INTEGER")
+        # seit 1.19: Ausgabe ohne Beleg, deren Beleg noch kommt (erinnern) – Abo-Abbuchungen ohne Beleg von Anfang an
+        if "beleg_erwartet" not in {r["name"] for r in con.execute("PRAGMA table_info(ausgaben)")}:
+            con.execute("ALTER TABLE ausgaben ADD COLUMN beleg_erwartet INTEGER DEFAULT 0")
+            con.execute("UPDATE ausgaben SET beleg_erwartet = 1 WHERE abo_id IS NOT NULL AND beleg_datei IS NULL AND status = 'ok'")
+        # seit 1.19: Text des Belegs für die Suche (NULL = noch nicht gelesen), Garantie bis
+        for spalte in ("beleg_text", "garantie_bis"):
+            if spalte not in {r["name"] for r in con.execute("PRAGMA table_info(ausgaben)")}:
+                con.execute(f"ALTER TABLE ausgaben ADD COLUMN {spalte} TEXT")
+        # seit 1.19: Kündigungsfrist von Abos (Laufzeit in Monaten, Frist, „behalten“ bis zur Verlängerung am …)
+        for spalte, typ in (("laufzeit_monate", "INTEGER"), ("frist_anzahl", "INTEGER"), ("frist_einheit", "TEXT"), ("behalten_bis", "TEXT")):
+            if spalte not in {r["name"] for r in con.execute("PRAGMA table_info(abos)")}:
+                con.execute(f"ALTER TABLE abos ADD COLUMN {spalte} {typ}")
         _trigger_anlegen(con)
         for (titel, text), anlass in LEGACY_TEXTBAUSTEINE.items():
             con.execute("UPDATE textbausteine SET titel = ?, text = ?, preis = NULL, grundpreis = NULL,"

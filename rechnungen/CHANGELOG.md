@@ -2,6 +2,27 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.19.0 – 2026-12-02
+
+### Neu
+- **Beleg nachreichen**: Bei Ausgaben ohne Beleg „📎 nachreichen“ – Datei wählen, Betrag und Kategorie bleiben. Kommt der Beleg per Mail, Postfach oder Upload herein, schlägt die App die passende Ausgabe ohne Beleg vor (gleicher Betrag, höchstens 14 Tage auseinander) und hängt ihn dort an, statt doppelt zu buchen – auch in abgeschlossenen Jahren. Filter „📎 Ohne Beleg“ in der Liste.
+- **Belege fehlen**: Häkchen „Beleg kommt noch – bis dahin erinnern“ bei Ausgaben ohne Beleg (Abo-Abbuchungen automatisch). Erinnerung auf der Startseite, per Benachrichtigung und beim Jahresabschluss.
+- **DATEV-Export**: Buchungsstapel für den Steuerberater (EXTF, SKR 03/04, Konten anpassbar) mit Vorschau jeder Buchung und auf Wunsch als ZIP mit allen Belegen; Berater- und Mandantennummer unter ⚙ Einstellungen → Finanzen & Fahrten. Liegt auch im Export (Ordner „DATEV“).
+- **An den Steuerberater senden**: Export oder DATEV-Stapel mit einem Klick über das eigene Postfach; über 20 MB fragt die App, ob sie ohne die Belege senden soll.
+- **Dein Stundenlohn**: je Auftritt Gage minus Fahrtkosten geteilt durch Spielzeit, Fahrzeit (laut Route), Vorbereitung, Auf- und Abbau; eigene Zeiten je Auftritt, Standardwerte in den Einstellungen, Stundenlohn auch in der Kundenakte.
+- **Abo-Kündigungsfrist**: Mindestlaufzeit und Kündigungsfrist je Abo; 30 Tage vor dem letzten Kündigungstag erinnern Startseite und Benachrichtigung, „Ich habe gekündigt“ oder „Behalten“.
+- **Garantie**: „Garantie bis“ bei Technik und Anschaffungen (auch in abgeschlossenen Jahren änderbar), Liste unter Anschaffungen, Erinnerung 30 Tage vorher.
+- **Suche im Belegtext**: Die Schnellsuche findet auch, was auf den Belegen steht (PDF, Mail, E-Rechnung, Foto nach der Texterkennung); ältere Belege werden einmal im Hintergrund gelesen.
+
+### Sicherheit
+- Datumsangaben werden in der Oberfläche nur noch als Ziffern ausgegeben – auch ein präpariertes Datum aus einer fremden Sicherung kann keinen Code mehr einschleusen.
+- Ungültige Werte aus einer fremden Sicherung (Datum, Kündigungsfrist) halten Benachrichtigungen und Abo-Liste nicht mehr an.
+
+### Intern
+- Neue Tabelle `aufwand`, neue Spalten bei Ausgaben (`beleg_erwartet`, `beleg_text`, `garantie_bis`) und Abos (Laufzeit, Frist).
+- Routen speichern die Fahrzeit mit; Strecken von vor 1.19 holen sie bei eingeschaltetem Kartendienst nach.
+- Browser-Tests um 1.19 erweitert; XSS-Test deckt die neuen Ansichten ab.
+
 ## 1.18.0 – 2026-11-29
 
 ### Neu

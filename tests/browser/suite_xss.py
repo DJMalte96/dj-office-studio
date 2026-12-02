@@ -36,6 +36,25 @@ def lauf(pg, URL, ok, ENGINE, B, DATEIEN):
     pg.keyboard.press("Escape")
     schritt("Beleg in Fremdwährung (seit 1.18)", "showTab('ausgaben'); api('ausgaben').then(l => oeffneBeleg(l.find(a => a.lieferant === 'FX-Probe').id))", warte=1500)
     pg.keyboard.press("Escape")
+    # seit 1.19
+    schritt("Stundenlohn", "showTab('start'); showTab('finanzen')", warte=1500)
+    schritt("Zeitaufwand-Dialog", None, "#stunden-body [data-std-act=zeit]", warte=700); pg.keyboard.press("Escape")
+    schritt("Ohne Beleg / fehlt noch", "showTab('start'); ohneBelegZeigen()", warte=1500)
+    schritt("Garantie im Beleg", "api('ausgaben').then(l => oeffneBeleg(l.find(a => a.garantie_bis).id))", warte=1500)
+    schritt("Garantien-Liste", "showTab('anschaffungen')", warte=1500)
+    schritt("DATEV-Vorschau", "showTab('euer')", "#euer-datev", warte=1500)
+    schritt("An den Steuerberater", "showTab('euer')", "#euer-stb", warte=1500)
+    schritt("Abo mit Kündigungsfrist", "showTab('start'); showTab('ausgaben'); setTimeout(() => zeigeAbos(), 200)", warte=1200)
+    for i in range(3):
+        try:
+            pg.locator("[data-abos=bearbeiten]").nth(i).click(); pg.wait_for_timeout(500)
+            pg.click("[data-abos=liste]"); pg.wait_for_timeout(500)
+        except Exception:   # noqa: BLE001
+            break
+    schritt("Kundenakte mit Stundenlohn", "api('kunden').then(l => oeffneAkte(l[0].name))", warte=1500)
+    schritt("Suche im Belegtext", "document.querySelector('#suche-knopf').click()", warte=1000)
+    pg.fill("#suche-eingabe", "belegtext"); pg.wait_for_timeout(1500)
+    pg.keyboard.press("Escape")
     schritt("Abos-Dialog", "showTab('start'); showTab('ausgaben')", warte=900)
     pg.click("#abos-oeffnen"); pg.wait_for_timeout(900); pg.locator("[data-abos=bearbeiten]").first.click(); pg.wait_for_timeout(600)
     pg.keyboard.press("Escape")

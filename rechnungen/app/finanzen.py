@@ -8,8 +8,9 @@ import json
 import math
 import os
 import re
+import threading
 import sqlite3
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from flask import Blueprint, Response, abort, jsonify, request
 
@@ -41,7 +42,8 @@ KATEGORIEN = {
 }
 
 FELDER = ("belegdatum", "bezahlt_am", "lieferant", "beschreibung", "kategorie", "betrag", "ust_satz", "privatanteil",
-          "notiz", "rechnung_id", "waehrung", "betrag_original", "kurs", "kurs_datum")   # Fremdwährung seit 1.18
+          "notiz", "rechnung_id", "waehrung", "betrag_original", "kurs", "kurs_datum",   # Fremdwährung seit 1.18
+          "beleg_erwartet", "garantie_bis")                                            # seit 1.19: Beleg kommt noch, Garantie
 
 
 PAPIERKORB = "papierkorb"       # Status: zählt nirgends mit, ist aber wiederherstellbar
@@ -72,6 +74,7 @@ AUS_JAHR = "COALESCE(euer_jahr, substr(COALESCE(bezahlt_am, belegdatum), 1, 4))"
 def _zeile(r):
     d = dict(r)
     d["erkannt"] = json.loads(d.pop("erkannt_json") or "{}")
+    d.pop("beleg_text", None)                  # nur für die Suche – zu groß für jede Liste
     d["kategorie_name"] = KATEGORIEN.get(d["kategorie"], (d["kategorie"],))[0]
     d["jahr"] = d.get("euer_jahr") or (d.get("bezahlt_am") or d.get("belegdatum") or "")[:4]
     return d
@@ -172,6 +175,7 @@ def beleg_aufnehmen(name, daten, paperless=None, automatisch=False, in_papierkor
     if (automatisch or paperless) and _endgueltig_geloescht(pruef):
         return None, None
     v = belege.auswerten(name, daten)
+    volltext = v.pop("_volltext", None)
     vorhanden = _doppelt(pruef, v["message_id"])
     if vorhanden:
         return None, vorhanden
@@ -200,15 +204,18 @@ def beleg_aufnehmen(name, daten, paperless=None, automatisch=False, in_papierkor
     ocr = "wartet" if not v.get("erechnung") and belege.braucht_texterkennung(v["typ"], v["betrag"], daten) else None
     if not v["belegdatum"]:
         v["datum_ersatz"] = belegdatum      # Platzhalter: den darf die Texterkennung später ersetzen
+    text = belege.suchtext_kuerzen(volltext) if volltext is not None else belege.suchtext(name, daten)
+    if paperless and (paperless.get("text") or "").strip():
+        text = belege.suchtext_kuerzen(f"{text}\n{paperless['text']}")
     with db.connect() as con:
         aid = con.execute(
             "INSERT INTO ausgaben (status, belegdatum, bezahlt_am, lieferant, beschreibung, kategorie, betrag, ust_satz,"
             " beleg_name, beleg_typ, beleg_pruefsumme, mail_message_id, erkannt_json, paperless_id, ocr,"
-            " waehrung, betrag_original, kurs, kurs_datum)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " waehrung, betrag_original, kurs, kurs_datum, beleg_text)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (PAPIERKORB if in_papierkorb else "neu", belegdatum, belegdatum, v["lieferant"] or "", v["beschreibung"] or "", kategorie, v["betrag"], v["ust_satz"],
              name, v["typ"], pruef, v["message_id"], json.dumps(v), pl_id, ocr,
-             fx.get("waehrung"), fx.get("betrag_original"), fx.get("kurs"), fx.get("kurs_datum"))).lastrowid
+             fx.get("waehrung"), fx.get("betrag_original"), fx.get("kurs"), fx.get("kurs_datum"), text)).lastrowid
         rel = os.path.join("belege", belegdatum[:4], f"{aid}_{_dateiname(name)}")
         ziel = os.path.join(db.DATA_DIR, rel)
         os.makedirs(os.path.dirname(ziel), exist_ok=True)
@@ -354,7 +361,7 @@ def _pruefen(d, ohne_beleg=False):
     for k in FELDER:
         if k in d:
             w[k] = d[k]
-    for k in ("belegdatum", "bezahlt_am"):
+    for k in ("belegdatum", "bezahlt_am", "garantie_bis"):
         if k in w:
             w[k] = (w[k] or "").strip() or None
             if w[k] and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", w[k]):
@@ -362,6 +369,8 @@ def _pruefen(d, ohne_beleg=False):
     for k in ("lieferant", "beschreibung", "notiz"):
         if k in w:
             w[k] = (w[k] or "").strip()
+    if "beleg_erwartet" in w:
+        w["beleg_erwartet"] = 1 if w["beleg_erwartet"] in (True, 1, "1", "true", "on") else 0
     if "kategorie" in w and w["kategorie"] not in KATEGORIEN:
         fehler.append("Unbekannte Kategorie")
     for k in ("betrag", "ust_satz", "privatanteil"):
@@ -395,9 +404,9 @@ def _pruefen(d, ohne_beleg=False):
 
 
 def _pflicht(a):
-    """Vor dem Übernehmen: Datum, Lieferant, Betrag – ohne Beleg zusätzlich eine Notiz."""
+    """Vor dem Übernehmen: Datum, Lieferant, Betrag – ohne Beleg zusätzlich eine Notiz (außer der Beleg kommt noch)."""
     fehlt = [t for k, t in (("belegdatum", "Belegdatum"), ("lieferant", "Lieferant"), ("betrag", "Betrag")) if a.get(k) in (None, "")]
-    if not a.get("beleg_datei") and not (a.get("notiz") or "").strip():
+    if not a.get("beleg_datei") and not a.get("beleg_erwartet") and not (a.get("notiz") or "").strip():
         fehlt.append("Notiz (warum kein Beleg)")
     return fehlt
 
@@ -487,6 +496,233 @@ def dateien_aufnehmen(eingang, automatisch=False):
     return {"neu": neu, "doppelt": doppelt, "papierkorb": papierkorb, "fehler": fehler}
 
 
+# ---------- Beleg nachreichen (seit 1.19): Ausgabe ohne Beleg bekommt ihren Beleg ----------
+
+ABO_OHNE_BELEG = "aus Abo – Beleg fehlt (z. B. Kontoauszug)"   # = abos.NOTIZ (abos importiert finanzen)
+
+
+def _ohne_beleg_passend(a):
+    """Für einen neuen Beleg: übernommene Ausgabe ohne Beleg mit gleichem Betrag, höchstens 14 Tage daneben – die nächste."""
+    if a["status"] != "neu" or a["betrag"] is None or not a.get("belegdatum"):
+        return None
+    try:
+        tag = date.fromisoformat(a["belegdatum"])
+    except ValueError:
+        return None
+    with db.connect() as con:
+        kandidaten = [dict(x) for x in con.execute(
+            "SELECT id, lieferant, beschreibung, betrag, belegdatum, bezahlt_am FROM ausgaben WHERE status = 'ok' AND beleg_datei IS NULL"
+            " AND ABS(betrag - ?) < 0.005", (a["betrag"],))]
+    beste = None
+    for x in kandidaten:
+        try:
+            tage = min(abs((date.fromisoformat(d) - tag).days) for d in (x["belegdatum"], x["bezahlt_am"]) if d)
+        except ValueError:
+            continue
+        if tage <= 14 and (not beste or tage < beste[0]):
+            beste = (tage, x)
+    return beste[1] if beste else None
+
+
+def anhaengen(quelle_id, ziel_id):
+    """Den Beleg der neuen Ausgabe quelle an die übernommene Ausgabe ziel (ohne Beleg) hängen; quelle verschwindet.
+    Betrag, Kategorie usw. von ziel bleiben – geändert wird nur der Beleg. Auch in abgeschlossenen Jahren erlaubt."""
+    q, z = holen(quelle_id), holen(ziel_id)
+    if not q or not z:
+        abort(404)
+    if q["status"] != "neu" or not q.get("beleg_datei"):
+        raise ValueError("Dieser Beleg ist schon übernommen – bitte die Liste neu laden.")
+    if z["status"] != "ok" or z.get("beleg_datei"):
+        raise ValueError("Diese Ausgabe hat schon einen Beleg.")
+    with db.connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        n = con.execute(
+            "UPDATE ausgaben SET beleg_datei = ?, beleg_name = ?, beleg_typ = ?, beleg_pruefsumme = ?, mail_message_id = ?,"
+            " paperless_id = COALESCE(paperless_id, ?), notiz = CASE WHEN notiz = ? THEN '' ELSE notiz END, beleg_erwartet = 0,"
+            " beleg_text = (SELECT beleg_text FROM ausgaben WHERE id = ?)"
+            " WHERE id = ? AND status = 'ok' AND beleg_datei IS NULL",
+            (q["beleg_datei"], q["beleg_name"], q["beleg_typ"], q["beleg_pruefsumme"], q["mail_message_id"], q["paperless_id"],
+             ABO_OHNE_BELEG, quelle_id, ziel_id)).rowcount
+        if not n:
+            raise ValueError("Diese Ausgabe hat schon einen Beleg.")
+        con.execute("DELETE FROM ausgaben WHERE id = ? AND status = 'neu'", (quelle_id,))
+    hinweis = None
+    if q["betrag"] is not None and z["betrag"] is not None and abs(q["betrag"] - z["betrag"]) >= 0.005:
+        hinweis = f"Auf dem Beleg stehen {_euro(q['betrag'])}, eingetragen sind {_euro(z['betrag'])} – bitte prüfen."
+    return holen(ziel_id), hinweis
+
+
+@bp.post("/api/ausgaben/<int:aid>/anhaengen")
+def beleg_anhaengen(aid):
+    """Neuer Beleg aid → an die Ausgabe {"an": id} ohne Beleg hängen."""
+    ziel = _daten().get("an")
+    if not isinstance(ziel, int):
+        return _fehler("Ungültige Ausgabe")
+    try:
+        a, hinweis = anhaengen(aid, ziel)
+    except ValueError as e:
+        return _fehler(str(e), 409)
+    return jsonify({"ausgabe": a, "hinweis": hinweis})
+
+
+@bp.post("/api/ausgaben/<int:aid>/beleg")
+def beleg_nachreichen(aid):
+    """Datei hochladen und an die Ausgabe aid (ohne Beleg) hängen. Ist die Datei schon als neuer Beleg da, wird der genommen."""
+    z = holen(aid) or abort(404)
+    if z["status"] != "ok" or z.get("beleg_datei"):
+        return _fehler("Diese Ausgabe hat schon einen Beleg.", 409)
+    f = request.files.get("datei")
+    daten = f.read() if f else b""
+    if not daten:
+        return _fehler("Keine Datei")
+    name = f.filename or "Beleg"
+    if belege.ist_mbox(name, daten):
+        return _fehler("Bitte eine einzelne Datei (PDF, Foto, Mail) wählen, keinen ganzen Mail-Ordner.")
+    try:
+        neu, vorhanden = beleg_aufnehmen(name, daten)
+    except Exception as e:
+        return _fehler(f"Datei konnte nicht gelesen werden ({type(e).__name__})")
+    if not neu:
+        alt = holen(vorhanden) if vorhanden else None
+        if not alt or alt["status"] != "neu":
+            return _fehler("Diesen Beleg gibt es schon bei einer anderen Ausgabe" + (" (im Papierkorb)" if alt and _im_papierkorb(vorhanden) else "") + ".", 409)
+        neu = alt
+    try:
+        a, hinweis = anhaengen(neu["id"], aid)
+    except ValueError as e:
+        return _fehler(str(e), 409)
+    return jsonify({"ausgabe": a, "hinweis": hinweis})
+
+
+def fehlende_belege():
+    """Seit 1.19: Ausgaben, deren Beleg noch kommen soll (Abo-Abbuchungen, „Beleg kommt noch“) – älteste zuerst."""
+    with db.connect() as con:
+        return [dict(x) for x in con.execute(
+            f"SELECT id, lieferant, betrag, COALESCE(bezahlt_am, belegdatum) AS datum, {AUS_JAHR} AS jahr FROM ausgaben"
+            " WHERE status = 'ok' AND beleg_datei IS NULL AND beleg_erwartet = 1 ORDER BY datum, id")]
+
+
+@bp.get("/api/ausgaben/fehlende-belege")
+def fehlende_belege_api():
+    liste_ = fehlende_belege()
+    return jsonify({"anzahl": len(liste_), "liste": liste_[:50], "jahre": sorted({x["jahr"] for x in liste_ if x["jahr"]}, reverse=True)})
+
+
+# ---------- Suche im Belegtext (seit 1.19) ----------
+
+_suchtext_sperre = threading.Lock()
+
+
+def suchtext_nachholen(hoechstens=None):
+    """Belege von vor 1.19 haben noch keinen Suchtext: Dateien lesen und eintragen. Rückgabe: Anzahl."""
+    if not _suchtext_sperre.acquire(blocking=False):
+        return 0
+    n = 0
+    try:
+        with db.connect() as con:
+            rows = [dict(r) for r in con.execute("SELECT id, beleg_datei, beleg_name, beleg_pruefsumme FROM ausgaben"
+                                                 " WHERE beleg_text IS NULL AND beleg_datei IS NOT NULL ORDER BY id DESC")]
+        for r in rows[:hoechstens]:
+            pfad = _beleg_pfad(r)
+            text = ""
+            if pfad:
+                try:
+                    with open(pfad, "rb") as f:
+                        text = belege.suchtext(r["beleg_name"] or os.path.basename(pfad), f.read())
+                except OSError:
+                    text = ""
+            with db.connect() as con:
+                con.execute("UPDATE ausgaben SET beleg_text = ? WHERE id = ? AND beleg_pruefsumme IS ? AND beleg_text IS NULL",
+                            (text, r["id"], r["beleg_pruefsumme"]))
+            n += 1
+    finally:
+        _suchtext_sperre.release()
+    return n
+
+
+def _ausschnitt(text, wort, rand=45):
+    i = text.casefold().find(wort)
+    if i < 0:
+        return ""
+    a, b = max(0, i - rand), min(len(text), i + len(wort) + rand)
+    return ("…" if a else "") + " ".join(text[a:b].split()) + ("…" if b < len(text) else "")
+
+
+def belegtext_suche(q, hoechstens=8):
+    """Ausgaben, auf deren Beleg alle Wörter stehen → [{id, lieferant, belegdatum, betrag, status, ausschnitt}]."""
+    woerter = [w for w in str(q or "").casefold().split() if len(w) >= 2][:6]
+    if not woerter or len(" ".join(woerter)) < 3:
+        return []
+    sql = "SELECT id, lieferant, beschreibung, belegdatum, betrag, status, kategorie, beleg_text FROM ausgaben" \
+          " WHERE status != 'papierkorb' AND teil_von IS NULL AND beleg_text != ''" + " AND beleg_text LIKE ? ESCAPE '\\'" * len(woerter)
+    muster = ["%" + w.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%" for w in woerter]
+    out = []
+    with db.connect() as con:
+        for r in con.execute(sql + " ORDER BY COALESCE(bezahlt_am, belegdatum) DESC, id DESC LIMIT 200", muster):
+            text = r["beleg_text"] or ""
+            klein = text.casefold()
+            if all(w in klein for w in woerter):   # LIKE kennt Groß/klein nur bei a–z
+                out.append({k: r[k] for k in ("id", "lieferant", "beschreibung", "belegdatum", "betrag", "status")}
+                           | {"kategorie_name": KATEGORIEN.get(r["kategorie"], (r["kategorie"],))[0], "ausschnitt": _ausschnitt(text, woerter[0])})
+                if len(out) >= hoechstens:
+                    break
+    return out
+
+
+@bp.get("/api/ausgaben/textsuche")
+def belegtext_suche_api():
+    with db.connect() as con:
+        offen = con.execute("SELECT COUNT(*) FROM ausgaben WHERE beleg_text IS NULL AND beleg_datei IS NOT NULL").fetchone()[0]
+    if offen and not _suchtext_sperre.locked():
+        _im_hintergrund(suchtext_nachholen)
+    return jsonify({"treffer": belegtext_suche(request.args.get("q", "")), "wird_gelesen": offen})
+
+
+# ---------- Garantie (seit 1.19) ----------
+
+GARANTIE_VORLAUF = 30   # Tage vorher erinnern
+
+
+def garantien(heute=None):
+    """Ausgaben mit Garantie, die noch läuft oder vor höchstens 60 Tagen endete – die bald endenden zuerst."""
+    heute = heute or date.today()
+    with db.connect() as con:
+        rows = [dict(r) for r in con.execute(
+            "SELECT id, lieferant, beschreibung, belegdatum, betrag, garantie_bis, beleg_datei IS NOT NULL AS hat_beleg FROM ausgaben"
+            " WHERE status = 'ok' AND garantie_bis IS NOT NULL AND garantie_bis >= ? ORDER BY garantie_bis, id",
+            ((heute - timedelta(days=60)).isoformat(),))]
+    for r in rows:
+        try:
+            r["tage"] = (date.fromisoformat(r["garantie_bis"]) - heute).days
+        except ValueError:
+            r["tage"] = None
+        r["bald"] = r["tage"] is not None and 0 <= r["tage"] <= GARANTIE_VORLAUF
+        r["hat_beleg"] = bool(r["hat_beleg"])
+    return [r for r in rows if r["tage"] is not None]
+
+
+@bp.get("/api/garantien")
+def garantien_api():
+    return jsonify(garantien())
+
+
+@bp.put("/api/ausgaben/<int:aid>/garantie")
+def garantie_setzen(aid):
+    """Auch in abgeschlossenen Jahren – die Garantie zählt nicht in der EÜR."""
+    bis = (_daten().get("garantie_bis") or "").strip() or None
+    if bis:
+        try:
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", bis):
+                raise ValueError
+            date.fromisoformat(bis)
+        except ValueError:
+            return _fehler("Ungültiges Datum")
+    with db.connect() as con:
+        if not con.execute("UPDATE ausgaben SET garantie_bis = ? WHERE id = ? AND status != 'papierkorb'", (bis, aid)).rowcount:
+            abort(404)
+    return jsonify({"id": aid, "garantie_bis": bis})
+
+
 @bp.post("/api/ausgaben")
 def ausgabe_anlegen():
     """Ausgabe ohne Beleg (z. B. Parkautomat) – direkt übernommen."""
@@ -509,7 +745,7 @@ def ausgabe_anlegen():
 @bp.get("/api/ausgaben/<int:aid>")
 def ausgabe_holen(aid):
     a = holen(aid) or abort(404)
-    return jsonify(_mit_sperre([a])[0] | {"doppelt_verdacht": _doppelt_verdacht(a)})
+    return jsonify(_mit_sperre([a])[0] | {"doppelt_verdacht": _doppelt_verdacht(a), "ohne_beleg": _ohne_beleg_passend(a)})
 
 
 def _doppelt_verdacht(a):
@@ -782,8 +1018,6 @@ def _html_bereinigen(roh):
 
 
 # ======================= Fahrten =======================
-
-import threading  # noqa: E402
 
 import strecken  # noqa: E402
 
@@ -1478,8 +1712,8 @@ def pruefliste(jahr, a, rechnungen=None):
     p = []
     with db.connect() as con:
         neu = con.execute("SELECT COUNT(*) FROM ausgaben WHERE status = 'neu'").fetchone()[0]
-        ohne_beleg = con.execute("SELECT COUNT(*) FROM ausgaben WHERE status = 'ok' AND beleg_datei IS NULL"
-                                 f" AND {AUS_JAHR} = ?", (str(jahr),)).fetchone()[0]
+        ohne_beleg, erwartet = con.execute("SELECT COUNT(*), COALESCE(SUM(beleg_erwartet), 0) FROM ausgaben WHERE status = 'ok'"
+                                           f" AND beleg_datei IS NULL AND {AUS_JAHR} = ?", (str(jahr),)).fetchone()
         tank = con.execute("SELECT COUNT(*) FROM ausgaben WHERE status = 'ok' AND kategorie = 'fahrzeug'"
                            f" AND {AUS_JAHR} = ?", (str(jahr),)).fetchone()[0]
         km_fehlen = con.execute("SELECT COUNT(*) FROM fahrten WHERE km_einfach IS NULL AND datum LIKE ?", (f"{jahr}%",)).fetchone()[0]
@@ -1494,8 +1728,10 @@ def pruefliste(jahr, a, rechnungen=None):
     if a.get("fahrzeug", "privat") != "betrieb":
         p.append(("warn", f"{tank} Ausgabe{'' if tank == 1 else 'n'} in der Kategorie „Fahrzeug“ – beim Privatfahrzeug dürfen Tankbelege usw. "
                           "nicht zusätzlich zur Kilometerpauschale angesetzt werden", "ausgaben") if tank else ("ok", "Keine Tankbelege (Privatfahrzeug)", None))
-    if ohne_beleg:
-        p.append(("info", f"{ohne_beleg} Ausgabe{'' if ohne_beleg == 1 else 'n'} ohne Beleg – mit Notiz", None))
+    if erwartet:
+        p.append(("info", f"{erwartet} Beleg{'' if erwartet == 1 else 'e'} fehl{'t' if erwartet == 1 else 'en'} noch", "ohne_beleg"))
+    if ohne_beleg - erwartet:
+        p.append(("info", f"{ohne_beleg - erwartet} Ausgabe{'' if ohne_beleg - erwartet == 1 else 'n'} ohne Beleg – mit Notiz", None))
     if offen:
         p.append(("info", f"{len(offen)} Rechnung{'' if len(offen) == 1 else 'en'} des Jahres noch offen – zählen erst bei Zahlung", None))
     if not a.get("kleinunternehmer"):
@@ -1614,7 +1850,7 @@ def _b(v):
     return "" if v is None else f"{v:.2f}".replace(".", ",")
 
 
-def export_finanzen(zf, jahr, a):
+def export_finanzen(zf, jahr, a, mit_belegen=True):
     """EÜR, Einnahmen, Ausgaben, Fahrten, Anlagenverzeichnis als CSV und alle Ausgaben-Belege in die Export-ZIP."""
     a = einstellungen_im_jahr(jahr, a)
     e = euer(jahr, a)
@@ -1650,7 +1886,7 @@ def export_finanzen(zf, jahr, a):
                                                  " ORDER BY COALESCE(bezahlt_am, belegdatum), id", (str(jahr),))]
     for x in liste_:
         datei = ""
-        if x.get("beleg_datei"):
+        if x.get("beleg_datei") and mit_belegen:
             pfad = _beleg_pfad(x)
             if pfad:
                 endung = ".xml" if x["beleg_typ"] == "xml" else os.path.splitext(x["beleg_name"] or x["beleg_datei"])[1].lower() or ".dat"
@@ -2021,6 +2257,7 @@ def _neu_auswerten(aid):
     with open(pfad, "rb") as f:
         daten = f.read()
     neu = belege.auswerten(a["beleg_name"] or os.path.basename(pfad), daten)
+    neu.pop("_volltext", None)
     if not neu.get("erechnung"):
         return 0
     _lieferant_vorschlagen(neu, None)
@@ -2266,6 +2503,8 @@ def _ocr_uebernehmen(aid, pruef, stand, text=None, problem=None):
         if not a:
             return                          # inzwischen verworfen oder Sicherung eingespielt
         w = {"ocr": stand}
+        if text:   # seit 1.19: erkannter Text kommt in die Suche
+            w["beleg_text"] = belege.suchtext_kuerzen(f"{a['beleg_text'] or ''}\n{text}")
         if a["status"] == "neu" or (a["status"] == PAPIERKORB and a["status_vorher"] != "ok"):
             v = json.loads(a["erkannt_json"] or "{}")
             hinweise = [h for h in v.get("hinweise", []) if not re.search(

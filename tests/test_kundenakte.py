@@ -162,7 +162,7 @@ def test_notiz_zum_kunden(client):
     neue_rechnung(client, nummer="038")                     # neue Rechnung für denselben Kunden löscht die Notiz nicht
     kunde = client.get("/api/kunden").get_json()[0]
     assert kunde["notiz"] == "mag keinen Schlager · Parken hinterm Haus"
-    assert client.get(f"/api/kunden?q=Anna").get_json()[0]["notiz"]          # Vorschlag im Editor bringt sie mit
+    assert client.get("/api/kunden?q=Anna").get_json()[0]["notiz"]          # Vorschlag im Editor bringt sie mit
     inv = client.get(f"/api/rechnungen/{rid}").get_json()
     assert "notiz" not in inv["kunde"]                                       # nie auf dem Beleg
     assert "Schlager" not in pdf_text(client.get(f"/api/rechnungen/{rid}/pdf").data)

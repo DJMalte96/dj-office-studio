@@ -268,6 +268,67 @@ def szenario_118():
     assert r.status_code == 200 and len(r.get_json()["neu"]) == 4, r.get_json()
 
 
+def szenario_119():
+    """Seit 1.19: Auftritte mit Uhrzeiten und Fahrten (Stundenlohn), Ausgaben ohne Beleg und ein passender neuer Beleg."""
+    import abos
+    from email.message import EmailMessage
+    c = main.app.test_client(); c.environ_base["HTTP_X_DJOS"] = "1"
+    h = date.today()
+    d = lambda n: (h + timedelta(days=n)).isoformat()
+    T = lambda anlass, von, bis: f"DJ – Tätigkeit {anlass} – {von} Uhr bis {bis} Uhr"
+    for nr, tage, k, text, preis, km in (("101", -80, 0, T("Hochzeit", "17:00", "2:00"), 1250, 38), ("102", -52, 1, T("Geburtstagsfeier", "20:00", "1:00"), 550, 12),
+                                         ("103", -24, 2, T("Firmenfeier", "19:00", "1:00"), 900, 64)):
+        kn = dict(zip(("name", "strasse", "plz", "ort"), KUNDEN[k]))
+        r = c.post("/api/rechnungen", json={"nummer": nr, "datum": d(tage), "kunde": kn, "zahlungsbedingung": "Bitte innerhalb von 8 Tagen überweisen.",
+                                             "fahrt_erfassen": False, "positionen": [{"beschreibung": text, "lieferdatum": d(tage), "preis": preis}]}).get_json()
+        c.patch(f"/api/rechnungen/{r['id']}/bezahlt", json={"bezahlt": True})
+        c.put(f"/api/rechnungen/{r['id']}/bezahlt_am", json={"bezahlt_am": d(tage + 3)})
+        start, ziel = "Musterweg 1, 12345 Beispielstadt", f"{kn['strasse']}, {kn['plz']} {kn['ort']}"
+        with db.connect() as con:
+            con.execute("INSERT INTO fahrten (rechnung_id, datum, anlass, start, ziel, km_einfach, hin_zurueck, km_satz, quelle)"
+                        " VALUES (?, ?, ?, ?, ?, ?, 1, 0.30, 'auto')", (r["id"], d(tage), text.split(" – ")[1], start, ziel, km))
+            if nr != "102":   # Route mit Fahrzeit vom Kartendienst (102: vor 1.19 berechnet → 60 km/h)
+                schl = " ".join(start.lower().split()) + "→" + " ".join(ziel.lower().split())
+                con.execute("INSERT OR REPLACE INTO strecken_cache (schluessel, wert) VALUES (?, ?), (?, ?)",
+                            ("km:" + schl, str(km), "min:" + schl, str(round(km / 75 * 60 + 6, 1))))
+        if nr == "101":   # echte Zeiten eingetragen
+            c.put(f"/api/stundenlohn/{r['id']}", json={"vorbereitung": 4, "aufbau": 2, "abbau": 1.5})
+    for tage, lieferant, betrag, kat, besch, notiz, kommt in ((-6, "Parkhaus am Markt", "12,50", "reise", "Parken Firmenfeier", "Automat, Bon verlegt", False),
+                                                              (-20, "DJ Pool", "29,99", "musik", "Musikpool – November", abos.NOTIZ, True),
+                                                              (-15, "Musikhaus Beispiel", "89,00", "technik", "Ersatz-Kopfhörerkabel", "", True),
+                                                              (-33, "Copyshop Probe", "7,80", "sonstiges", "Flyer-Kopien", "Bon im Auto", False),
+                                                              (-40, "Baumarkt Probe", "18,40", "technik", "Gaffa-Tape", "Kassenbon verloren", False)):
+        c.post("/api/ausgaben", json={"belegdatum": d(tage), "lieferant": lieferant, "betrag": betrag, "kategorie": kat, "beschreibung": besch,
+                                      "notiz": notiz, "beleg_erwartet": kommt})
+    k = EmailMessage()   # eine normale Ausgabe mit Beleg (für den DATEV-Export mit Belegen)
+    k["From"], k["Subject"], k["Message-ID"] = "Kabelshop Beispiel <rechnung@example.com>", "Ihre Rechnung", "<kabel119@example.com>"
+    k["Date"] = (h - timedelta(days=30)).strftime("%a, %d %b %Y 10:00:00 +0000")
+    k.set_content("Kabelshop Beispiel\nRechnung 4711\nXLR-Kabel 3 m\nBetrag 39,90 €\n")
+    neu = c.post("/api/ausgaben/belege", data={"dateien": [(io.BytesIO(k.as_bytes()), "kabelshop.eml")]}, content_type="multipart/form-data").get_json()
+    kid = (neu.get("neu") or neu.get("ausgaben") or [{}])[0].get("id") if isinstance(neu, dict) else None
+    if kid:
+        c.put(f"/api/ausgaben/{kid}", json={"lieferant": "Kabelshop Beispiel", "belegdatum": d(-30), "betrag": "39,90", "kategorie": "technik",
+                                            "beschreibung": "XLR-Kabel", "uebernehmen": True})
+    m = EmailMessage()
+    m["From"], m["Subject"], m["Message-ID"] = "Parkhaus am Markt <quittung@example.com>", "Ihre Parkquittung", "<parkquittung119@example.com>"
+    m["Date"] = (h - timedelta(days=5)).strftime("%a, %d %b %Y 10:00:00 +0000")
+    m.set_content("Parkhaus am Markt\nParkdauer 6 Std.\nBetrag 12,50 €\nenthaltene MwSt. 19 %  2,00 €\n")
+    c.post("/api/ausgaben/belege", data={"dateien": [(io.BytesIO(m.as_bytes()), "parkquittung.eml")]}, content_type="multipart/form-data")
+    db.save_settings({"datev_berater": "1234567", "datev_mandant": "10001", "datev_skr": "03",
+                      # Steuerberater-Mail: Postfach nur zum Ansehen des Dialogs (Server gibt es nicht – in der Vorschau nicht senden)
+                      "steuerberater_email": "kanzlei@example.com", "absender_email": "dj@example.com", "smtp_server": "smtp.example.invalid"})
+    # Garantie: Kabel bald, Controller noch lange
+    if kid:
+        c.put(f"/api/ausgaben/{kid}/garantie", json={"garantie_bis": d(14)})
+    c.post("/api/ausgaben", json={"belegdatum": d(-200), "lieferant": "Musikhaus Beispiel", "betrag": "649,00", "kategorie": "technik",
+                                  "beschreibung": "DJ-Controller Probe 4", "notiz": "Rechnung im Ordner", "garantie_bis": d(530)})
+    # Abo mit Mindestlaufzeit: verlängert sich in 20 Tagen, Frist 2 Wochen → Erinnerung
+    verl = h + timedelta(days=20)
+    c.post("/api/abos", json={"lieferant": "DJ Software Beispiel", "beschreibung": "Software-Jahreslizenz", "betrag": "119", "rhythmus": "jaehrlich",
+                              "kategorie": "musik", "beginn": verl.replace(year=verl.year - 1, day=min(verl.day, 28)).isoformat(),
+                              "laufzeit_monate": 12, "frist_anzahl": 2, "frist_einheit": "wochen"})
+
+
 def szenario_xss():
     """Jedes Textfeld enthält Schadcode; löst er im Browser aus, ruft er __x('<feld>') auf."""
     def X(feld):
@@ -311,6 +372,23 @@ def szenario_xss():
         fx = c.post("/api/ausgaben", json={"belegdatum": d(-4), "lieferant": name, "betrag": 5, "kategorie": "musik", "notiz": "Probe"}).get_json()["id"]
         with db.connect() as con:
             con.execute("UPDATE ausgaben SET waehrung = ?, betrag_original = 5, kurs = 1.1, kurs_datum = ? WHERE id = ?", (w, k, fx))
+    # seit 1.19: Garantie, „Beleg kommt noch“, Datum mit Schadcode (am Formular vorbei), Abo mit Kündigungsfrist,
+    # Auftritt mit Spielzeit (Stundenlohn), Belegtext, DATEV und Steuerberater-Verlauf
+    g = c.post("/api/ausgaben", json={"belegdatum": d(-8), "lieferant": X("gar_lieferant"), "beschreibung": X("gar_beschr"), "betrag": 120,
+                                      "kategorie": "technik", "beleg_erwartet": True, "garantie_bis": d(10)}).get_json()["id"]
+    with db.connect() as con:
+        con.execute("UPDATE ausgaben SET belegdatum = ? WHERE id = ?", (d(-8)[:8] + X("aus_datum"), g))
+    verl = h + timedelta(days=12)
+    ok(c.post("/api/abos", json={"lieferant": X("kuend_lieferant"), "betrag": "49", "rhythmus": "jaehrlich", "kategorie": "musik",
+                                 "beginn": verl.replace(year=verl.year - 1, day=min(verl.day, 28)).isoformat(),
+                                 "laufzeit_monate": 12, "frist_anzahl": 1, "frist_einheit": "wochen"}), "abo_frist")
+    ok(c.post("/api/rechnungen", json={"nummer": "019", "datum": d(-15), "kunde": K, "zahlungsbedingung": "8 Tage",
+                                       "positionen": [{"beschreibung": "DJ – " + X("std_anlass") + " – 19:00 Uhr bis 23:00 Uhr", "lieferdatum": d(-15), "preis": 400}]}), "std")
+    ok(c.post("/api/ausgaben/belege", data={"dateien": [(io.BytesIO(b"From: Laden <a@example.org>\nSubject: Kauf\nMessage-ID: <xss119@example.org>\n\nbelegtext "
+                                                        + X("belegtext").encode() + b" Gesamt 7,00 EUR"), "text.eml")]}, content_type="multipart/form-data"), "belegtext")
+    db.save_settings({"datev_berater": "1234567", "datev_mandant": "10001", "steuerberater_email": "kanzlei@example.com", "absender_email": "dj@example.com",
+                      "smtp_server": "smtp.example.invalid",
+                      "_steuerberater_versand": [{"jahr": X("stb_jahr"), "art": X("stb_art"), "an": X("stb_an"), "am": X("stb_am"), "ohne_belege": True}]})
     # Beleg mit Schad-Dateiname (wird „neu – bitte prüfen“)
     ok(c.post("/api/ausgaben/belege", data={"dateien": [(io.BytesIO(b"Rechnung\nSumme 12,00 EUR\n"), X("beleg_dateiname") + ".txt")]},
               content_type="multipart/form-data"), "beleg")
@@ -353,6 +431,8 @@ if __name__ == "__main__":
         basis(); szenario_117()
     elif szenario == "118":
         basis(); szenario_118()
+    elif szenario == "119":
+        basis(); szenario_119()
     elif szenario == "xss":
         szenario_xss()
     from waitress import create_server

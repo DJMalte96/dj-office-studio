@@ -22,6 +22,7 @@ import sqlite3
 
 import abos
 import abschluss
+import datev
 import db
 import kundenakte
 import handbuch
@@ -29,6 +30,7 @@ import meldungen
 import termine
 import postfach
 import sicherung
+import stundenlohn
 import zugferd
 import verschluesselung
 import vertraege
@@ -55,6 +57,8 @@ app.register_blueprint(postfach.bp)    # Belege aus dem Postfach (seit 1.16)
 app.register_blueprint(handbuch.bp)    # Handbuch in der App (seit 1.16)
 app.register_blueprint(meldungen.bp)   # Benachrichtigungen (seit 1.17)
 app.register_blueprint(termine.bp)     # Termin schon belegt? (seit 1.17)
+app.register_blueprint(datev.bp)       # DATEV-Export (seit 1.19)
+app.register_blueprint(stundenlohn.bp)  # Stundenlohn je Auftritt (seit 1.19)
 
 
 @app.errorhandler(abschluss.Gesperrt)
@@ -173,6 +177,11 @@ FELDER = {
     "mahnfrist_tage": (int, 7),       # Frist in Zahlungserinnerung/Mahnung (Tage ab Datum)
     "basiszins": (float, 1.27),       # seit 1.17: zuletzt verwendeter Basiszinssatz (Verzugszinsen in der Mahnung)
     "ruecklage_prozent": (int, 25),   # seit 1.18: so viel vom Gewinn fürs Finanzamt zurücklegen (0 = nicht anzeigen)
+    # seit 1.19: Zeitaufwand je Auftritt (Stunden) für den Stundenlohn, wenn nichts Eigenes eingetragen ist
+    "aufwand_vorbereitung": (float, 2.0), "aufwand_aufbau": (float, 1.5), "aufwand_abbau": (float, 1.0),
+    # seit 1.19: DATEV-Export – Nummern vom Steuerberater, Kontenrahmen und eigene Konten (JSON)
+    "datev_berater": (str, ""), "datev_mandant": (str, ""), "datev_skr": (str, "03"), "datev_konten": (str, ""),
+    "steuerberater_email": (str, ""),   # seit 1.19: Export per Mail an den Steuerberater
     # seit 1.17: Anfahrt als Position im Angebot bzw. in der Rechnung (Kilometer × Satz, Freikilometer)
     "anfahrt_satz": (float, 0.50), "anfahrt_frei_km": (int, 0), "anfahrt_hin_rueck": (bool, True),
     "sicherung_erinnerung_tage": (int, 30),
@@ -287,7 +296,7 @@ def _asset_version(name):
 def index():
     with open(os.path.join(STATIC_DIR, "index.html"), encoding="utf-8") as f:
         html = f.read()
-    for name in ("theme.js", "style.css", "datum.js", "app.js", "finanzen.js", "rundgang.js", "vertraege.js", "kundenakte.js", "sicherung.js", "handy.js", "einstellungen.js", "meldungen.js", "info.js"):
+    for name in ("theme.js", "style.css", "datum.js", "app.js", "finanzen.js", "rundgang.js", "vertraege.js", "kundenakte.js", "sicherung.js", "handy.js", "einstellungen.js", "meldungen.js", "info.js", "stundenlohn.js", "steuerberater.js"):
         html = html.replace(f'"static/{name}"', f'"static/{name}?v={_asset_version(name)}"')
     return Response(html, mimetype="text/html", headers={"Cache-Control": "no-cache"})
 
@@ -329,6 +338,9 @@ def settings_put():
             if k == "basiszins":   # kann negativ sein (2013–2022)
                 if not -10 <= werte[k] <= 20:
                     fehler.append("Basiszinssatz unplausibel")
+            elif k.startswith("aufwand_"):   # seit 1.19: Stunden
+                if not 0 <= werte[k] <= 24:
+                    fehler.append("Zeitaufwand: 0 bis 24 Stunden")
             elif not 0 < werte[k] <= 5:
                 fehler.append(f"„{k}“ muss zwischen 0 und 5 liegen")
         elif typ is bool:
@@ -350,6 +362,15 @@ def settings_put():
             werte[k] = (v or "").strip()
             if k.startswith("mail_betreff_") and not werte[k]:
                 werte[k] = standard
+    if werte.get("datev_berater") and not re.fullmatch(r"\d{4,7}", werte["datev_berater"]):
+        fehler.append("DATEV-Beraternummer: 4 bis 7 Ziffern")
+    if werte.get("datev_mandant") and not re.fullmatch(r"\d{1,5}", werte["datev_mandant"]):
+        fehler.append("DATEV-Mandantennummer: 1 bis 5 Ziffern")
+    if "datev_skr" in werte and werte["datev_skr"] not in ("03", "04"):
+        fehler.append("Kontenrahmen: SKR 03 oder SKR 04")
+    if "datev_konten" in werte:
+        werte["datev_konten"], f = datev.konten_pruefen(werte["datev_konten"])
+        fehler += f
     if "postfach_regeln" in werte:   # seit 1.16: Liste von Regeln als JSON
         try:
             werte["postfach_regeln"] = postfach.regeln_pruefen(werte["postfach_regeln"])
@@ -370,7 +391,7 @@ def settings_put():
         fehler.append("Fahrzeug muss „privat“ oder „betrieb“ sein")
     if werte.get("smtp_sicherheit", "starttls") not in mail.SICHERHEIT:
         fehler.append("Unbekannte Verschlüsselung")
-    for k in ("absender_email", "mail_antwort_an"):
+    for k in ("absender_email", "mail_antwort_an", "steuerberater_email"):
         if werte.get(k):
             try:
                 mail.adressen(werte[k])
@@ -505,6 +526,8 @@ def get_absender():
                       "fahrzeug": a.get("fahrzeug"), "km_satz": a.get("km_satz"),
                       "basiszins": a.get("basiszins"),   # seit 1.17
                       "ruecklage_prozent": a.get("ruecklage_prozent"),   # seit 1.18
+                      "aufwand_vorbereitung": a.get("aufwand_vorbereitung"), "aufwand_aufbau": a.get("aufwand_aufbau"),
+                      "aufwand_abbau": a.get("aufwand_abbau"),   # seit 1.19
                       "anfahrt_satz": a.get("anfahrt_satz"), "anfahrt_frei_km": a.get("anfahrt_frei_km"),
                       "anfahrt_hin_rueck": bool(a.get("anfahrt_hin_rueck")),
                       "version": APP_VERSION,
@@ -1278,8 +1301,9 @@ def export_year():
     return send_file(datei, mimetype="application/zip", as_attachment=True, download_name=f"Export_{jahr}.zip")
 
 
-def export_zip(jahr, a=None, ziel=None):
-    """Export als ZIP – in die Datei „ziel“ (auch Grundlage des Jahresabschluss-Pakets) bzw. ohne Ziel als Bytes."""
+def export_zip(jahr, a=None, ziel=None, mit_belegen=True):
+    """Export als ZIP – in die Datei „ziel“ (auch Grundlage des Jahresabschluss-Pakets) bzw. ohne Ziel als Bytes.
+    mit_belegen=False: ohne die Dateien der Ausgaben-Belege (für eine Mail, die sonst zu groß würde)."""
     rechnungen = sorted((r for r in db.list_invoices() if r["datum"].startswith(jahr)),
                         key=lambda r: (r["datum"], r["nummer"]))
     a = a or absender()
@@ -1314,7 +1338,11 @@ def export_zip(jahr, a=None, ziel=None):
         w.writerow(["davon bezahlt (ohne Stornorechnungen)", "", "", "", "", "", "", "", _betrag(bezahlt)])
         # BOM, damit Excel die Umlaute richtig erkennt
         zf.writestr(f"Rechnungen_{jahr}.csv", "\ufeff" + csv_buf.getvalue())
-        finanzen.export_finanzen(zf, jahr, a)   # seit 1.1: EÜR, Einnahmen, Ausgaben, Fahrten, Anlagen, Belege
+        finanzen.export_finanzen(zf, jahr, a, mit_belegen)   # seit 1.1: EÜR, Einnahmen, Ausgaben, Fahrten, Anlagen, Belege
+        try:                                    # seit 1.19: DATEV-Buchungsstapel, wenn Berater/Mandant eingetragen sind
+            zf.writestr(f"DATEV/{datev.dateiname(jahr)}", datev.buchungsstapel(jahr, a))
+        except datev.DatevFehler:
+            pass
     return None if ziel else buf.getvalue()
 
 
@@ -1435,6 +1463,77 @@ def mail_send():
         kid = beleg.get("kunde_id") or db.upsert_customer(beleg["kunde"])
         db.set_customer_email(kid, an[0])
     return jsonify({"an": an, "anhaenge": [n for n, _ in anhaenge]})
+
+
+# ---------- Seit 1.19: Unterlagen per Mail an den Steuerberater ----------
+
+MAIL_GRENZE_MB = 20      # größer nehmen viele Postfächer nicht an (Anhänge wachsen beim Versand um ein Drittel)
+STB_ARTEN = {"export": "Export (EÜR, Listen, Rechnungen, Belege)", "datev": "DATEV-Buchungsstapel",
+             "datev_belege": "DATEV-Buchungsstapel mit Belegen"}
+
+
+def _stb_vorlage(jahr, a, art):
+    name = a.get("name") or ""
+    return (f"Unterlagen {jahr}" + (f" – {name}" if name else ""),
+            f"Hallo,\n\nanbei meine Unterlagen für {jahr}: {STB_ARTEN[art]}.\n\nViele Grüße\n{name}".rstrip())
+
+
+def _stb_anhang(jahr, art, a, ohne_belege):
+    if art == "export":
+        return f"Export_{jahr}.zip", export_zip(jahr, a, mit_belegen=not ohne_belege)
+    if art == "datev_belege" and not ohne_belege:
+        return f"DATEV_{jahr}_mit_Belegen.zip", datev.paket(jahr, a)
+    return datev.dateiname(jahr), datev.buchungsstapel(jahr, a)
+
+
+@app.get("/api/export/steuerberater")
+def stb_stand():
+    a = absender()
+    jahr = request.args.get("jahr") or str(date.today().year)
+    art = request.args.get("art") if request.args.get("art") in STB_ARTEN else "export"
+    if not re.fullmatch(r"\d{4}", jahr):
+        return _fehler("Ungültiges Jahr")
+    betreff, text = _stb_vorlage(jahr, a, art)
+    return jsonify({"an": a.get("steuerberater_email") or "", "konfiguriert": mail.konfiguriert(a), "betreff": betreff, "text": text,
+                    "datev_bereit": datev._bereit(a), "arten": list(STB_ARTEN.items()),   # Liste: Reihenfolge bleibt "absender_email": a.get("absender_email", ""),
+                    "verlauf": [v for v in (db.get_settings().get("_steuerberater_versand") or []) if isinstance(v, dict)][-5:][::-1]})
+
+
+@app.post("/api/export/steuerberater")
+def stb_senden():
+    """{jahr, art, betreff, text, kopie, ohne_belege} – ist der Anhang zu groß, kommt 413 {zu_gross, mb}: dann ohne Belege senden."""
+    d = _daten()
+    a = absender()
+    jahr, art = str(d.get("jahr") or ""), d.get("art")
+    if not re.fullmatch(r"\d{4}", jahr) or art not in STB_ARTEN:
+        return _fehler("Ungültige Angaben")
+    try:
+        an = mail.adressen(a.get("steuerberater_email"))
+    except ValueError:
+        return _fehler("Bitte zuerst die Mailadresse deines Steuerberaters eintragen (⚙ Einstellungen → Finanzen & Fahrten → Steuerberater).")
+    betreff, text = (" ".join(str(d.get("betreff") or "").split())[:300], str(d.get("text") or "").strip()[:5000])   # Betreff: keine Zeilenumbrüche
+    if not betreff or not text:
+        return _fehler("Betreff und Text dürfen nicht leer sein.")
+    ohne = bool(d.get("ohne_belege"))
+    try:
+        name, daten = _stb_anhang(jahr, art, a, ohne)
+    except datev.DatevFehler as e:
+        return _fehler(str(e))
+    mb = round(len(daten) / 1024 / 1024, 1)
+    if len(daten) > MAIL_GRENZE_MB * 1024 * 1024:
+        if art == "datev" or ohne:
+            return _fehler(f"Der Anhang ist mit {mb:g} MB zu groß für eine Mail – bitte herunterladen und anders weitergeben.", 413)
+        return jsonify({"zu_gross": True, "mb": mb, "grenze": MAIL_GRENZE_MB}), 413
+    try:
+        mail.senden(a, an, betreff, text, [(name, daten)],
+                    kopie_an=a.get("absender_email") if d.get("kopie") else None, ssl_kontext=_ssl_kontext())
+    except ValueError as e:
+        return _fehler(str(e), 502)
+    verlauf = [v for v in (db.get_settings().get("_steuerberater_versand") or []) if isinstance(v, dict)][-19:]
+    verlauf.append({"jahr": jahr, "art": art, "an": ", ".join(an), "am": datetime.now().isoformat(timespec="minutes"),
+                    "ohne_belege": ohne and art != "datev", "mb": mb})
+    db.save_settings({"_steuerberater_versand": verlauf})
+    return jsonify({"an": an, "anhang": name, "mb": mb, "ohne_belege": ohne})
 
 
 @app.post("/api/versand/test")

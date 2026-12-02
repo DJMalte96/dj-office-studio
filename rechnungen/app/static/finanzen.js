@@ -77,7 +77,12 @@ function renderAusgaben() {
   const q = $("#ausgaben-suche").value.trim().toLowerCase();
   const kat = $("#ausgaben-kategorie").value;
   $$("#ausgaben-ansicht button").forEach(b => b.classList.toggle("an", b.dataset.ansicht === fin.ansicht));
-  const ok = fin.ausgaben.filter(a => a.status === "ok" && (!kat || a.kategorie === kat)
+  const ohne = fin.ausgaben.filter(a => a.status === "ok" && !a.beleg_datei);   // seit 1.19: Beleg nachreichen
+  $("#ohne-beleg-filter").classList.toggle("hidden", !ohne.length && !fin.ohneBeleg);
+  $("#ohne-beleg-anzahl").textContent = `(${ohne.length})`;
+  $("#ohne-beleg-filter").classList.toggle("an", !!fin.ohneBeleg);
+  $("#ohne-beleg-filter").setAttribute("aria-pressed", String(!!fin.ohneBeleg));
+  const ok = fin.ausgaben.filter(a => a.status === "ok" && (!fin.ohneBeleg || !a.beleg_datei) && (!kat || a.kategorie === kat)
     && (!q || [a.lieferant, a.beschreibung, a.notiz, a.kategorie_name].join(" ").toLowerCase().includes(q)));
   const geteilt = new Set(fin.ausgaben.map(a => a.teil_von).filter(Boolean));   // seit 1.18: aufgeteilte Belege
   const zeile = (a, kind = false) => `<tr data-id="${a.id}"${kind ? ' class="kind"' : ""}>
@@ -87,7 +92,7 @@ function renderAusgaben() {
       <td><span class="chip k-${a.kategorie}">${esc(a.kategorie_name)}</span></td>
       <td class="num">${euro2(a.betrag)}${fxNeben(a, true)}</td>
       <td>${a.beleg_datei ? `<a href="#" class="beleg-link" data-act="beleg" title="Beleg öffnen">📎</a>`
-        : `<span class="muted" title="${esc(a.notiz || "ohne Beleg")}">—</span>`}</td>
+        : `<a href="#" class="nachreichen${a.beleg_erwartet ? " fehlt" : ""}" data-act="nachreichen" title="${esc(a.beleg_erwartet ? "Beleg kommt noch" : a.notiz ? `ohne Beleg: ${a.notiz}` : "ohne Beleg")} – Beleg nachreichen">📎 ${a.beleg_erwartet ? "fehlt noch" : "nachreichen"}</a>`}</td>
       <td class="btns"><button type="button" class="small secondary" data-act="bearbeiten" title="${a.gesperrt ? "Ansehen" : "Bearbeiten"}">${a.gesperrt ? "Ansehen" : "✎"}</button></td>
     </tr>`;
   let html = "";
@@ -279,6 +284,7 @@ $("#ausgaben-body").addEventListener("click", e => {
   const id = Number(tr.dataset.id);
   if (act === "bearbeiten") oeffneBeleg(id);
   if (act === "beleg") belegOriginal(fin.ausgaben.find(a => a.id === id));
+  if (act === "nachreichen") nachreichenWaehlen(id);
 });
 $("#ausgaben-neu").addEventListener("click", e => {
   const b = e.target.closest("button[data-act=pruefen]");
@@ -334,6 +340,7 @@ async function oeffneBeleg(id) {
     if (f.elements[k]) f.elements[k].value = w[k] ?? "";
   }
   f.elements.betrag.value = w.betrag != null ? Number(w.betrag).toFixed(2).replace(".", ",") : "";
+  f.elements.garantie_bis.value = w.garantie_bis || "";   // seit 1.19
   f.elements.ust_satz.value = w.ust_satz ? String(Math.round(w.ust_satz)) : "";
   f.elements.rechnung_id.value = w.rechnung_id || "";
   // seit 1.18: Fremdwährung
@@ -345,18 +352,25 @@ async function oeffneBeleg(id) {
   fxZeigen();
   teileZuruecksetzen(a);
   const ohneBeleg = !a || !a.beleg_datei;
-  f.elements.notiz.required = ohneBeleg;
+  $("#beleg-erwartet-label").classList.toggle("hidden", !ohneBeleg || a?.status === "neu");   // seit 1.19
+  f.elements.beleg_erwartet.checked = !!a?.beleg_erwartet;
+  f.elements.notiz.required = ohneBeleg && !f.elements.beleg_erwartet.checked;
   lesemodus($("#tab-beleg"), a && a.gesperrt ? Number(a.jahr) : null);      // abgeschlossenes Jahr: nur ansehen
+  garantieFeld();   // die Garantie bleibt änderbar – sie zählt nicht in der EÜR
   if (a && a.gesperrt) $("#beleg-titel").textContent = "Ausgabe ansehen";
-  $("#notiz-hinweis").textContent = ohneBeleg ? "(Pflicht: warum gibt es keinen Beleg?)" : "(optional)";
+  notizHinweis();
 
   zeigeErkennung(a, neu);
   ocrImFormularVerfolgen();
+  passtZeigen(a);
 
   // Vorschau
   const v = $("#beleg-vorschau");
   if (!a || !a.beleg_datei) {
-    v.innerHTML = `<div class="ohne-beleg"><b>Ohne Beleg</b><br>Für Ausgaben ohne Quittung (z. B. Parkautomat) bitte in der Notiz festhalten, warum es keinen Beleg gibt.</div>`;
+    v.innerHTML = `<div class="ohne-beleg"><b>Ohne Beleg</b><br>Für Ausgaben ohne Quittung (z. B. Parkautomat) bitte in der Notiz festhalten, warum es keinen Beleg gibt.`
+      + (a ? `<br><button type="button" class="small" id="beleg-nachreichen-knopf">📎 Beleg nachreichen</button>
+        <br><small>Taucht der Beleg doch noch auf (PDF, Foto, Mail), hängst du ihn hier an – Betrag und Kategorie bleiben, wie sie sind.</small>` : "")
+      + `</div>`;
     $("#beleg-original").textContent = "";
   } else {
     v.innerHTML = belegVorschauHtml(a);
@@ -369,7 +383,8 @@ async function oeffneBeleg(id) {
   const speichern = f.querySelector("[type=submit]");
   const feld = !f.elements.betrag.value ? f.elements.betrag : !f.elements.lieferant.value ? f.elements.lieferant : speichern;
   // Gibt es eine Warnung, nicht an ihr vorbei zum Knopf scrollen
-  setTimeout(() => feld.focus({ preventScroll: feld === speichern && !!$("#beleg-hinweise").children.length }), 50);
+  const obenWichtig = !!$("#beleg-hinweise").children.length || !$("#beleg-passt").classList.contains("hidden");
+  setTimeout(() => feld.focus({ preventScroll: feld === speichern && obenWichtig }), 50);
 }
 
 function belegVorschauHtml(a) {
@@ -413,11 +428,19 @@ function naechsterOderListe() {
 
 $("#beleg-schliessen").addEventListener("click", () => { fin.warteschlange = []; showTab("ausgaben"); });
 
+function notizHinweis() {
+  const f = $("#beleg-form"), a = fin.aktuell, ohne = !a || !a.beleg_datei, kommt = ohne && f.elements.beleg_erwartet.checked;
+  f.elements.notiz.required = ohne && !kommt;
+  $("#notiz-hinweis").textContent = kommt ? "(optional – z. B. „Rechnung kommt per Post“)" : ohne ? "(Pflicht: warum gibt es keinen Beleg?)" : "(optional)";
+}
+$("#beleg-form").elements.beleg_erwartet.addEventListener("change", notizHinweis);
+
 $("#beleg-form").addEventListener("submit", async e => {
   e.preventDefault();
   const f = e.target;
   const d = Object.fromEntries(["lieferant", "belegdatum", "bezahlt_am", "beschreibung", "kategorie", "notiz", "privatanteil",
-    "betrag", "ust_satz", "rechnung_id", "waehrung", "betrag_original", "kurs", "kurs_datum"].map(k => [k, f.elements[k].value]));
+    "betrag", "ust_satz", "rechnung_id", "waehrung", "betrag_original", "kurs", "kurs_datum", "garantie_bis"].map(k => [k, f.elements[k].value]));
+  if (!$("#beleg-erwartet-label").classList.contains("hidden")) d.beleg_erwartet = f.elements.beleg_erwartet.checked;
   const a = fin.aktuell;
   if (a?.status === "neu" && a.doppelt_verdacht && !confirm(`${doppeltText(a.doppelt_verdacht)}\n\nTrotzdem übernehmen?`)) return;
   try {
@@ -580,6 +603,7 @@ async function ladeAnlagen() {
     const [liste, jahre] = await Promise.all([api(`anlagen?jahr=${jahr}`), api("finanzen/jahre")]);
     if (jahr !== anl.jahr) return;
     anl.liste = liste;
+    garantienLaden();   // seit 1.19 (steuerberater.js)
     jahresAuswahl($("#anlagen-jahr"), [new Date().getFullYear() + 1, ...jahre], jahr);   // Abschreibung auch fürs nächste Jahr
   } catch (e) { return toast("Laden fehlgeschlagen: " + e.message, true); }
   $("#anlagen-kopf-afa").textContent = `Abschreibung ${anl.jahr}`;
@@ -700,6 +724,33 @@ function gwgHinweis() {
 ["kategorie", "betrag", "ust_satz"].forEach(k => $("#beleg-form").elements[k].addEventListener("input", gwgHinweis));
 $("#beleg-form").elements.kategorie.addEventListener("change", gwgHinweis);
 
+/* Seit 1.19: Garantie – bei Technik und Anschaffungen; auch in abgeschlossenen Jahren änderbar */
+function garantieFeld() {
+  const f = $("#beleg-form"), g = f.elements.garantie_bis;
+  $("#garantie-zeile").classList.toggle("hidden", !["technik", "anschaffung"].includes(f.elements.kategorie.value) && !g.value);
+  g.readOnly = false; g.classList.remove("nur-lesen"); delete g.dataset.jaReadonly;
+}
+$("#beleg-form").elements.kategorie.addEventListener("change", garantieFeld);
+async function garantieSpeichern() {
+  const a = fin.aktuell, g = $("#beleg-form").elements.garantie_bis;
+  if (!a || a.status !== "ok" || (a.garantie_bis || "") === g.value) return;   // neue Belege: mit „Übernehmen“
+  try {
+    await api(`ausgaben/${a.id}/garantie`, { method: "PUT", body: { garantie_bis: g.value } });
+    a.garantie_bis = g.value || null;
+    toast(g.value ? `Garantie bis ${fmtDate(g.value)} gespeichert` : "Garantie entfernt");
+  } catch (err) { toast(err.message, true); }
+}
+$("#beleg-form").elements.garantie_bis.addEventListener("change", garantieSpeichern);
+$("#garantie-zeile").addEventListener("click", e => {
+  const b = e.target.closest("[data-garantie]");
+  if (!b) return;
+  const f = $("#beleg-form"), ab = f.elements.belegdatum.value || today();
+  const d = new Date(ab + "T12:00");
+  d.setFullYear(d.getFullYear() + Number(b.dataset.garantie));
+  f.elements.garantie_bis.value = isoLokal(d);
+  f.elements.garantie_bis.dispatchEvent(new Event("change", { bubbles: true }));
+});
+
 
 // ======================= Übersicht & EÜR =======================
 
@@ -708,6 +759,7 @@ const MON_KURZ = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep"
 
 async function ladeUebersicht() {
   const jahr = ue.jahr;
+  if (typeof stundenLaden === "function") stundenLaden(jahr);   // stundenlohn.js (seit 1.19)
   try {
     const [daten, jahre] = await Promise.all([api(`finanzen/euer?jahr=${jahr}`), api("finanzen/jahre")]);
     if (jahr !== ue.jahr) return;
@@ -795,6 +847,7 @@ document.addEventListener("click", e => {
   if (a) {
     e.preventDefault();
     if (a.dataset.pruef === "bezahlt_am") return oeffneBezahltAm();
+    if (a.dataset.pruef === "ohne_beleg") return ohneBelegZeigen($("#euer-jahr")?.value);
     return showTab(a.dataset.pruef);
   }
   const g = e.target.closest("[data-goto-tab]");
@@ -1490,6 +1543,7 @@ $("#abschluss-dialog").addEventListener("click", async e => {
     $("#abschluss-dialog").close();
     zurueckKnopf(abs.jahr);
     if (ziel === "bezahlt_am") return oeffneBezahltAm();
+    if (ziel === "ohne_beleg") return ohneBelegZeigen(abs.jahr);
     if (ziel === "einstellungen") {
       $("#einstellungen-btn").click();
       setTimeout(() => { $("#jahre-einstellungen").open = true; $("#jahre-einstellungen").scrollIntoView({ block: "center" }); }, 500);
@@ -1716,7 +1770,7 @@ async function zeigeAbos() {
         <td><b>${esc(a.lieferant)}</b><small>${esc(a.beschreibung || "")}${a.beschreibung ? " · " : ""}${esc(katName(a.kategorie))}${a.privatanteil ? ` · ${String(a.privatanteil).replace(".", ",")} % privat` : ""}</small></td>
         <td>${esc(a.rhythmus_name)}<small>${aboWann(a)}</small></td>
         <td class="num">${euro2(a.betrag_aktuell)}${p ? `<small>seit ${fmtDate(p.ab)}</small>` : ""}</td>
-        <td>${a.beendet ? `beendet am ${fmtDate(a.ende)}` : a.naechste ? fmtDate(a.naechste) : "–"}${a.offen ? `<small><b>${a.offen} fällig</b> – unter „Neu“</small>` : ""}${a.ende && !a.beendet ? `<small>endet ${fmtDate(a.ende)}</small>` : ""}</td>
+        <td>${a.beendet ? `beendet am ${fmtDate(a.ende)}` : a.naechste ? fmtDate(a.naechste) : "–"}${a.offen ? `<small><b>${a.offen} fällig</b> – unter „Neu“</small>` : ""}${a.ende && !a.beendet ? `<small>endet ${fmtDate(a.ende)}</small>` : ""}${a.kuendigung ? `<small class="${a.kuendigung.erinnern ? "frist-bald" : ""}">kündbar bis ${fmtDate(a.kuendigung.kuendigen_bis)}</small>` : ""}</td>
         <td class="btns"><button type="button" class="small secondary" data-abos="bearbeiten" title="Bearbeiten, Preis ändern, kündigen">✎</button></td></tr>`;
     }).join("") || `<tr><td colspan="5" class="hint">Noch keine Abos – z. B. Musikpool oder DJ-Software einmal anlegen.</td></tr>`}</tbody></table>
     <p class="hint">Am Tag der Abbuchung erscheint das Abo unter „Neu – bitte prüfen“. Erst nach dem Bestätigen zählt es in der EÜR. Kommt die Rechnung als Mail oder PDF, hängt die App sie an.</p>`;
@@ -1724,6 +1778,14 @@ async function zeigeAbos() {
   $("#abos-titel-knopf").hidden = false;
   $("#abos-titel").textContent = "Abos";
   if (!$("#abos-dialog").open) $("#abos-dialog").showModal();
+}
+
+function laufzeitOptionen(wert) {
+  const liste = [1, 3, 6, 12, 24];
+  if (wert && !liste.includes(wert)) liste.push(wert);
+  const name = m => m % 12 === 0 ? `${m / 12} Jahr${m > 12 ? "e" : ""}` : `${m} Monat${m === 1 ? "" : "e"}`;
+  return `<option value="">keine – jederzeit kündbar</option>` + liste.sort((x, y) => x - y)
+    .map(m => `<option value="${m}"${m === wert ? " selected" : ""}>${name(m)}</option>`).join("");
 }
 
 function zeigeAboForm(a) {
@@ -1747,7 +1809,13 @@ function zeigeAboForm(a) {
       <label>Beginn<input name="beginn" type="date" required value="${w.beginn}"></label>
       <label>Ende <span class="opt">(bei Kündigung)</span><input name="ende" type="date" value="${w.ende || ""}"></label>
       <label>Privatanteil <span class="opt">(%)</span><input name="privatanteil" type="number" min="0" max="100" step="1" value="${w.privatanteil || 0}"></label>
+      <label>Mindestlaufzeit <span class="opt">(verlängert sich jeweils um …)</span><select name="laufzeit_monate">${laufzeitOptionen(w.laufzeit_monate)}</select></label>
+      <div class="frist-feld"><label>Kündigungsfrist<input name="frist_anzahl" type="number" min="0" max="365" value="${w.frist_anzahl ?? 1}"></label>
+        <label>&nbsp;<select name="frist_einheit" aria-label="Einheit der Kündigungsfrist">${(d.frist_einheiten || []).map(e => `<option value="${e.id}"${e.id === (w.frist_einheit || "monate") ? " selected" : ""}>${esc(e.name)}</option>`).join("")}</select></label></div>
     </div>
+    ${a?.kuendigung ? `<div class="abo-kuendigung${a.kuendigung.erinnern ? " bald" : ""}">Verlängert sich am <b>${fmtDate(a.kuendigung.verlaengert_am)}</b> – kündigen bis <b>${fmtDate(a.kuendigung.kuendigen_bis)}</b>${a.kuendigung.tage <= 60 ? ` (noch ${a.kuendigung.tage} Tag${a.kuendigung.tage === 1 ? "" : "e"})` : ""}.
+      <span class="abo-kuendigung-knoepfe"><button type="button" class="small secondary" data-abos="gekuendigt" title="Ende auf den Tag vor der Verlängerung setzen">Ich habe gekündigt</button>
+      <button type="button" class="small secondary" data-abos="behalten" title="Bis zur nächsten Verlängerung nicht mehr erinnern">Behalten</button></span></div>` : ""}
     ${a ? `<p class="hint abo-preis-hinweis">Ein neuer Betrag gilt ab heute – frühere Buchungen bleiben, wie sie waren.</p>`
       : `<label class="inline"><input type="checkbox" name="nachtragen"> Frühere Abbuchungen seit dem Beginn nachtragen <span class="opt">(sonst ab heute – meist sind sie schon erfasst)</span></label>`}
     <div class="abo-hinweis">Abbuchungen ab dem 22.12. für den nächsten Zeitraum ordnet die App nach der 10-Tage-Regel automatisch dem neuen Jahr zu (nicht bei wöchentlichen Abos).</div>
@@ -1760,6 +1828,7 @@ function zeigeAboForm(a) {
     const woche = ["woechentlich", "vierwochen"].includes(r) || (r === "eigen" && f.elements.einheit.value === "wochen");
     f.querySelector(".eigen-rhythmus").hidden = r !== "eigen";
     f.querySelector(".tag-feld").hidden = woche;
+    f.querySelector(".frist-feld").hidden = !f.elements.laufzeit_monate.value;
   };
   f.addEventListener("change", felder);
   felder();
@@ -1793,6 +1862,13 @@ $("#abos-dialog").addEventListener("click", async e => {
     case "liste": return zeigeAbos();
     case "schliessen": return $("#abos-dialog").close();
     case "bearbeiten": return zeigeAboForm(abo.daten.abos.find(a => a.id === Number(b.closest("tr").dataset.id)));
+    case "gekuendigt": case "behalten": {   // seit 1.19
+      const wahl = b.dataset.abos;
+      try { await api(`abos/${abo.aktuell.id}/kuendigung`, { method: "POST", body: { wahl } }); } catch (err) { return toast(err.message, true); }
+      toast(wahl === "behalten" ? `${abo.aktuell.lieferant} bleibt – erinnert wird erst vor der nächsten Verlängerung`
+        : `${abo.aktuell.lieferant}: endet am ${fmtDate(new Date(new Date(abo.aktuell.kuendigung.verlaengert_am + "T12:00") - 864e5).toISOString().slice(0, 10))}`);
+      return zeigeAbos();
+    }
     case "loeschen":
       if (!confirm(`Abo ${abo.aktuell.lieferant} löschen?\n\nSchon gebuchte Ausgaben bleiben erhalten. Zum Kündigen besser ein Ende eintragen.`)) return;
       try { await api(`abos/${abo.aktuell.id}`, { method: "DELETE" }); } catch (err) { return toast(err.message, true); }
@@ -1800,6 +1876,66 @@ $("#abos-dialog").addEventListener("click", async e => {
       zeigeAbos();
       ladeAusgaben();
   }
+});
+
+// ---------- Beleg nachreichen (seit 1.19) ----------
+
+function nachreichenWaehlen(id) {
+  fin.nachreichenFuer = id;
+  $("#nachreichen-datei").click();
+}
+$("#nachreichen-datei").addEventListener("change", async e => {
+  const datei = e.target.files[0], id = fin.nachreichenFuer;
+  e.target.value = "";
+  if (!datei || !id) return;
+  const fd = new FormData();
+  fd.append("datei", datei);
+  try {
+    const res = await fetch(`api/ausgaben/${id}/beleg`, { method: "POST", headers: SCHUTZ, body: fd });
+    let d = null;
+    try { d = await res.json(); } catch { /* keine JSON-Antwort */ }
+    if (!res.ok || !d) throw new Error((d && d.error) || `Fehler ${res.status}`);
+    nachreichenFertig(d);
+  } catch (err) { toast(err.message, true); }
+});
+
+function nachreichenFertig(d) {
+  toast(`Beleg angehängt: ${d.ausgabe.lieferant}${d.hinweis ? ` – ${d.hinweis}` : ""}`, !!d.hinweis);
+  if ($("#tab-beleg").classList.contains("active") && fin.aktuell?.id === d.ausgabe.id) return oeffneBeleg(d.ausgabe.id);
+  if ($("#tab-beleg").classList.contains("active")) return naechsterOderListe();
+  ladeAusgaben();
+}
+
+$("#beleg-vorschau").addEventListener("click", e => {
+  if (e.target.closest("#beleg-nachreichen-knopf") && fin.aktuell) nachreichenWaehlen(fin.aktuell.id);
+});
+
+$("#ohne-beleg-filter").addEventListener("click", () => { fin.ohneBeleg = !fin.ohneBeleg; renderAusgaben(); });
+
+/* Seit 1.19: von Startseite, Prüfliste und Jahresabschluss – Ausgaben ohne Beleg des Jahres zeigen */
+function ohneBelegZeigen(jahr) {
+  fin.ohneBeleg = true;
+  showTab("ausgaben");
+  if (jahr) setTimeout(() => jahrWaehlen("#ausgaben-jahr", jahr), 200);
+}
+
+/* Beim Prüfen eines neuen Belegs: passt er zu einer Ausgabe, die noch keinen Beleg hat? */
+function passtZeigen(a) {
+  const box = $("#beleg-passt"), p = a?.status === "neu" ? a.ohne_beleg : null;
+  box.classList.toggle("hidden", !p);
+  if (!p) { box.innerHTML = ""; return; }
+  box.innerHTML = `<div><b>Gehört dieser Beleg zu einer Ausgabe ohne Beleg?</b><br>${esc(p.lieferant || "Ausgabe")}${p.beschreibung ? ` · ${esc(p.beschreibung)}` : ""}
+    · ${fmtDate(p.bezahlt_am || p.belegdatum)} · ${euro2(p.betrag)}</div>
+    <button type="button" class="small" data-passt="${p.id}">📎 Dort anhängen</button>`;
+}
+$("#beleg-passt").addEventListener("click", async e => {
+  const b = e.target.closest("[data-passt]");
+  if (!b || !fin.aktuell) return;
+  try {
+    const d = await api(`ausgaben/${fin.aktuell.id}/anhaengen`, { method: "POST", body: { an: Number(b.dataset.passt) } });
+    toast(`Beleg an „${d.ausgabe.lieferant}“ angehängt${d.hinweis ? ` – ${d.hinweis}` : ""}`, !!d.hinweis);
+    naechsterOderListe();
+  } catch (err) { toast(err.message, true); }
 });
 
 // ---------- Fremdwährung (seit 1.18): Betrag in Dollar, Pfund, Franken → Euro zum EZB-Kurs ----------
