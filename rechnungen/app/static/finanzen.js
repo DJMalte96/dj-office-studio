@@ -88,8 +88,8 @@ function renderAusgaben() {
   const zeile = (a, kind = false) => `<tr data-id="${a.id}"${kind ? ' class="kind"' : ""}>
       <td>${fmtDate(a.bezahlt_am || a.belegdatum)}${a.gesperrt ? schlossChip(a.jahr) : ""}${a.abo_id ? ` <span class="chip-abo" title="aus einem Abo${a.beleg_datei ? "" : " – Beleg fehlt"}">ABO${a.beleg_datei ? "" : " · ohne Beleg"}</span>` : ""}${a.jahr !== (a.bezahlt_am || a.belegdatum || "").slice(0, 4)
         ? ` <span class="lock" title="Nach der 10-Tage-Regel dem Jahr ${a.jahr} zugeordnet">→ ${a.jahr}</span>` : ""}</td><td>${esc(a.lieferant)}</td>
-      <td>${esc(a.beschreibung)}${a.privatanteil ? ` <small class="muted">(${a.privatanteil} % privat)</small>` : ""}${a.teil_von || geteilt.has(a.id) ? ` <span class="chip-abo" title="Teil eines aufgeteilten Belegs">TEIL</span>` : ""}</td>
-      <td><span class="chip k-${a.kategorie}">${esc(a.kategorie_name)}</span></td>
+      <td>${esc(a.beschreibung)}${a.privatanteil ? ` <small class="muted">(${esc(a.privatanteil)} % privat)</small>` : ""}${a.teil_von || geteilt.has(a.id) ? ` <span class="chip-abo" title="Teil eines aufgeteilten Belegs">TEIL</span>` : ""}</td>
+      <td><span class="chip k-${esc(a.kategorie)}">${esc(a.kategorie_name)}</span></td>
       <td class="num">${euro2(a.betrag)}${fxNeben(a, true)}</td>
       <td>${a.beleg_datei ? `<a href="#" class="beleg-link" data-act="beleg" title="Beleg öffnen">📎</a>`
         : `<a href="#" class="nachreichen${a.beleg_erwartet ? " fehlt" : ""}" data-act="nachreichen" title="${esc(a.beleg_erwartet ? "Beleg kommt noch" : a.notiz ? `ohne Beleg: ${a.notiz}` : "ohne Beleg")} – Beleg nachreichen">📎 ${a.beleg_erwartet ? "fehlt noch" : "nachreichen"}</a>`}</td>
@@ -115,7 +115,7 @@ function renderAusgaben() {
       liste.forEach(a => { shops[a.lieferant] = (shops[a.lieferant] || 0) + 1; });
       const offen = fin.offen.has(r.gruppe);
       const [y, m] = r.gruppe.split("-");
-      return `<tr class="gruppe" data-gruppe="${r.gruppe}"><td>${MONATE[Number(m) - 1].slice(0, 3)}. ${y}</td><td>Musik-Käufe</td>
+      return `<tr class="gruppe" data-gruppe="${esc(r.gruppe)}"><td>${esc((MONATE[Number(m) - 1] || "").slice(0, 3))}. ${esc(y)}</td><td>Musik-Käufe</td>
         <td><small>${Object.entries(shops).map(([s, n]) => `${esc(s)} ${n}×`).join(" · ")} – ${offen ? "zuklappen ▾" : "aufklappen ▸"}</small></td>
         <td><span class="chip k-musik">${esc(katName("musik"))}</span></td><td class="num">${euro2(liste.reduce((s, a) => s + a.betrag, 0))}</td><td></td><td></td></tr>`
         + (offen ? liste.map(a => zeile(a, true)).join("") : "");

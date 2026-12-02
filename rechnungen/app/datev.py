@@ -99,7 +99,8 @@ def konten_pruefen(text):
 
 
 def _text(s, n):
-    s = re.sub(r"[\r\n\t;]+", " ", str(s or "")).strip()[:n]
+    s = re.sub(r"[\r\n\t;]+", " ", str(s or "")).strip()
+    s = ("'" + s if s[:1] in ("=", "+", "-", "@") else s)[:n]   # öffnet jemand die Datei in Excel: keine Formel (seit 1.19.1)
     return '"' + s.replace('"', '""') + '"'
 
 

@@ -2,6 +2,15 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.19.1 – 2026-12-02
+
+### Sicherheit
+- **Sicherung einspielen**: Das gespeicherte E-Mail-Passwort und der Paperless-Token bleiben nur erhalten, wenn die Sicherung auf denselben Mailserver und Benutzer bzw. dieselbe Paperless-Adresse zeigt. Vorher hätte eine untergeschobene Sicherung sie an einen fremden Server schicken können.
+- **Sicherung einspielen**: Fremde Datenbank-Trigger und -Ansichten werden verworfen; Text in Zahlen- oder Datumsfeldern und unbekannte Kategorien bzw. Status werden zurückgesetzt. Die betroffenen Stellen der Oberfläche maskieren zusätzlich.
+- **Dateinamen**: Eine Belegnummer kann nicht mehr aus dem PDF-Ordner bzw. aus einem ZIP-Archiv herausführen („2026/038“ → `Rechnung_2026-038_….pdf`).
+- **Exporte**: Auch die Rechnungstabelle im Export und der DATEV-Buchungsstapel schützen vor Excel-Formeln (z. B. aus Lieferantennamen fremder Mails).
+- **Fremde Webseiten** können keine Daten der App mehr abrufen (z. B. keinen Download einer Sicherung anstoßen).
+
 ## 1.19.0 – 2026-12-02
 
 ### Neu

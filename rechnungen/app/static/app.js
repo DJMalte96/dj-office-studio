@@ -1825,7 +1825,7 @@ function renderAngebote() {
         const anz = anzahlungenZu(a);
         return anz.length ? `<br><small>Anzahlung ${euroGanz(anz.reduce((s, r) => s + r.gesamt, 0))} ${anz.every(r => r.bezahlt) ? "bezahlt" : "offen"}</small>` : "";
       })()}</td>
-      <td><select class="status-select ${a.status}" title="Status des Angebots">${Object.entries(STATUS_TEXT)
+      <td><select class="status-select ${esc(a.status)}" title="Status des Angebots">${Object.entries(STATUS_TEXT)
         .map(([k, t]) => `<option value="${k}"${k === a.status ? " selected" : ""}>${t}</option>`).join("")}</select></td>
       <td class="btns">
         <button class="small secondary" data-act="pdf">PDF</button>

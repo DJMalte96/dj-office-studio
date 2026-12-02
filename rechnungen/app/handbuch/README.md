@@ -662,6 +662,8 @@ Alternativ im Terminal: `xattr -dr com.apple.quarantine "/Applications/DJ Office
 
 Alles ist in den normalen Home-Assistant-Backups enthalten. Die Startseite zeigt in der Karte **Datensicherung**, wann zuletzt eine Sicherung heruntergeladen wurde, und färbt sich rot, sobald die eingestellte Zeit (⚙ Einstellungen → Datensicherung & Export, Standard 30 Tage, 0 = keine Erinnerung) überschritten ist – mit **Jetzt sichern** direkt daneben. Zusätzlich gibt es unter **⚙ Einstellungen → Datensicherung & Export** eine Sicherung zum Herunterladen und Einspielen – mit Datenbank und allen Belegen (vor dem Einspielen sichert die App den bisherigen Stand automatisch unter `sicherungen/`).
 
+Eine eingespielte Sicherung behandelt die App wie Daten von außen: Sie verwirft darin fremde Datenbank-Trigger und -Ansichten und setzt ungültige Werte (Text in Zahlen- oder Datumsfeldern, unbekannte Kategorien oder Status) zurück. Das gespeicherte E-Mail-Passwort und der Paperless-Token bleiben nur erhalten, wenn die Sicherung auf denselben Mailserver und Benutzer bzw. dieselbe Paperless-Adresse zeigt – sonst gibt man sie neu ein. So kann eine untergeschobene Sicherung sie nicht an einen fremden Server schicken.
+
 In der **Desktop-Version** liegt alles im Dokumente-Ordner unter `DJ Office Studio`; die App legt dort in `Daten/Sicherungen` einmal pro Tag automatisch eine Kopie der Datenbank ab (die letzten 14 bleiben erhalten).
 
 ### Sicherungs-Passwort

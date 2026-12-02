@@ -1,5 +1,6 @@
 """E-Mail-Versand: Einstellungen (Passwort bleibt geheim), Entwurf aus Vorlagen, Versand mit Anhang, Fehler."""
 import io
+import json
 import smtplib
 import sqlite3
 import zipfile
@@ -197,3 +198,40 @@ def test_entwurf_fuer_stornorechnung(client):
     e = client.get(f"/api/versand/entwurf?art=rechnung&id={storno['id']}").get_json()
     assert e["betreff"] == f"Stornorechnung {storno['nummer']} zur Rechnung 037"
     assert "Rechnung 037 vom 01.11.2026" in e["text"] and "Vielen Dank für Ihren Auftrag" not in e["text"]
+
+
+def _sicherung_mit(tmp_path, client, **werte):
+    """Heruntergeladene Sicherung, darin Einstellungen geändert – wie eine präparierte Sicherung von jemand anderem."""
+    r = client.get("/api/backup")
+    zf = zipfile.ZipFile(io.BytesIO(r.data))
+    pfad = tmp_path / "fremd.db"
+    pfad.write_bytes(zf.read("rechnungen.db"))
+    con = sqlite3.connect(pfad)
+    with con:
+        for k, v in werte.items():
+            con.execute("INSERT OR REPLACE INTO einstellungen (schluessel, wert) VALUES (?, ?)", (k, json.dumps(v)))
+    con.close()
+    return pfad.read_bytes()
+
+
+def test_sicherung_mit_fremdem_server_bekommt_kein_passwort(client, tmp_path):
+    """Seit 1.19.1: Das gespeicherte Passwort bzw. der Token gehen nicht an einen Server, den eine Sicherung mitbringt."""
+    import db
+    einrichten(client)
+    db.save_settings({"paperless_url": "http://paperless.local:8000", "paperless_token": "token-echt"})
+    # gleicher Server (Groß/klein, Schrägstrich, /api egal) → bleibt
+    gleich = _sicherung_mit(tmp_path, client, smtp_server="SMTP.example.org ", paperless_url="http://paperless.local:8000/api/")
+    assert client.post("/api/backup", data={"datei": (io.BytesIO(gleich), "s.db")}, content_type="multipart/form-data").status_code == 200
+    a = db.get_settings()
+    assert a["smtp_passwort"] == "geheim123" and a["paperless_token"] == "token-echt"
+    # fremder Mailserver, fremder Benutzer, fremde Paperless-Adresse → weg
+    for werte in ({"smtp_server": "smtp.boese.example"}, {"smtp_benutzer": "jemand@boese.example"}, {"absender_email": "jemand@boese.example"}):
+        einrichten(client)
+        fremd = _sicherung_mit(tmp_path, client, **werte)
+        client.post("/api/backup", data={"datei": (io.BytesIO(fremd), "s.db")}, content_type="multipart/form-data")
+        assert not db.get_settings().get("smtp_passwort"), werte
+    for url in ("http://paperless.boese.example", "https://paperless.local:8000"):
+        db.save_settings({"paperless_url": "http://paperless.local:8000", "paperless_token": "token-echt"})
+        fremd = _sicherung_mit(tmp_path, client, paperless_url=url)
+        client.post("/api/backup", data={"datei": (io.BytesIO(fremd), "s.db")}, content_type="multipart/form-data")
+        assert not db.get_settings().get("paperless_token"), url

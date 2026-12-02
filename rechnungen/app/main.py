@@ -103,6 +103,9 @@ def _schutz():
     if os.environ.get("SUPERVISOR_TOKEN") and not DESKTOP and request.remote_addr not in HA_EINGANG:
         app.logger.warning("Anfrage von %s abgewiesen (nur über Home Assistant erlaubt)", request.remote_addr)
         return jsonify({"error": "Zugriff nur über Home Assistant"}), 403
+    if request.headers.get("Sec-Fetch-Site") == "cross-site" and request.path.startswith("/api/"):
+        # seit 1.19.1: auch Abrufe – eine fremde Seite soll z. B. keinen Download einer Sicherung anstoßen können
+        return jsonify({"error": "Anfrage abgewiesen: Sie kam nicht aus DJ Office Studio."}), 403
     if request.method in LESEND:
         return None
     if request.headers.get(SCHUTZ_KOPF) != "1" or request.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site"):
@@ -1327,9 +1330,9 @@ def export_zip(jahr, a=None, ziel=None, mit_belegen=True):
             name = pdf_filename(r)
             netto = round(sum(float(p.get("preis") or 0) for p in r["positionen"]), 2)
             satz = r.get("ust_satz")
-            w.writerow([r["nummer"], r["datum"], leistung, r["kunde"].get("name", ""), r["kunde"].get("ort", ""),
-                        _betrag(netto), f"{satz:g} %" if satz else "", _betrag(r["gesamt"] - netto) if satz else "",
-                        _betrag(r["gesamt"]), status, r.get("bezahlt_am") or "", bezug, name])
+            text = [finanzen._zelle(x) for x in (r["nummer"], r["datum"], leistung, r["kunde"].get("name", ""), r["kunde"].get("ort", ""))]
+            w.writerow(text + [_betrag(netto), f"{satz:g} %" if satz else "", _betrag(r["gesamt"] - netto) if satz else "",
+                               _betrag(r["gesamt"]), status, r.get("bezahlt_am") or "", finanzen._zelle(bezug), name])
             zf.writestr(f"PDFs/{name}", beleg_pdf(r, absender_fuer(r, a)))
         summe = sum(r["gesamt"] for r in rechnungen)
         bezahlt = sum(r["gesamt"] for r in rechnungen if r["bezahlt"] and not r["storno_von"])

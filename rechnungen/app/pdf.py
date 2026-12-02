@@ -538,6 +538,11 @@ def build_mahnung_pdf(inv, mahnung, absender, faellig_iso=None):
     return bytes(pdf.output())
 
 
+def _nr(nummer):
+    """Belegnummer für Dateinamen: „2026/038“ → „2026-038“; nichts, was aus einem Ordner herausführt (seit 1.19.1)."""
+    return re.sub(r"[^A-Za-z0-9._-]", "_", str(nummer or "").replace("/", "-").replace("\\", "-")).strip(".") or "_"
+
+
 def mahnung_filename(inv, mahnung):
     """Zahlungserinnerung_037_171126.pdf / 1-Mahnung_037_… / 2-Mahnung_037_…"""
     art = MAHNSTUFEN[mahnung["stufe"]].replace(". ", "-")
@@ -545,7 +550,7 @@ def mahnung_filename(inv, mahnung):
         suffix = "_" + date.fromisoformat(mahnung["datum"]).strftime("%d%m%y")
     except (TypeError, ValueError):
         suffix = ""
-    return f"{art}_{inv['nummer']}{suffix}.pdf"
+    return f"{art}_{_nr(inv['nummer'])}{suffix}.pdf"
 
 
 def pdf_filename(inv):
@@ -559,7 +564,7 @@ def pdf_filename(inv):
     art = "Angebot" if inv.get("art") == "angebot" else "Stornorechnung" if inv.get("storno_von") else "Rechnung"
     if sprache_von(inv) == "en":
         art = {"Angebot": "Quotation", "Stornorechnung": "Cancellation", "Rechnung": "Invoice"}[art]
-    return f"{art}_{inv['nummer']}" + (f"_{suffix}" if suffix else "") + ".pdf"
+    return f"{art}_{_nr(inv['nummer'])}" + (f"_{suffix}" if suffix else "") + ".pdf"
 
 
 def build_vertrag_pdf(inhalt, absender, unterschriften=None):

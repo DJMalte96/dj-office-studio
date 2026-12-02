@@ -1,4 +1,5 @@
 """SQLite-Datenhaltung für Kunden, Textbausteine, Zahlungsbedingungen und Rechnungen."""
+import re
 import json
 import os
 import sqlite3
@@ -909,17 +910,85 @@ def pruefe_sicherung(pfad):
 def wiederherstellen(pfad):
     """Inhalt der aktuellen Datenbank durch die Sicherung ersetzen und Schema auf Stand bringen.
     Gespeicherte Passwörter bleiben erhalten, wenn die Sicherung keine enthält."""
-    geheim = {k: v for k, v in get_settings().items() if k in GEHEIM and v}
+    vorher = get_settings()
+    geheim = {k: v for k, v in vorher.items() if k in GEHEIM and v}
     quelle = sqlite3.connect(pfad)
     ziel = connect()
     try:
         quelle.backup(ziel)
+        with ziel:
+            _bereinigen(ziel)
     finally:
         quelle.close()
         ziel.close()
     init()
     vorhanden = get_settings()
-    save_settings({k: v for k, v in geheim.items() if not vorhanden.get(k)})
+    # Seit 1.19.1: Ein Passwort bleibt nur, wenn die Sicherung auf denselben Server (und Benutzer) zeigt. Sonst brächte
+    # eine präparierte Sicherung mit fremdem Mailserver bzw. fremder Paperless-Adresse das eigene Passwort dorthin.
+    save_settings({k: v for k, v in geheim.items() if not vorhanden.get(k) and _gleicher_server(k, vorher, vorhanden)})
+
+
+_DATUM = "[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*"
+
+
+def _feste_werte():
+    """(Tabelle, Spalte) → (erlaubte Werte, Ersatz). Zur Laufzeit – finanzen und abos binden db ein."""
+    import abos
+    import finanzen
+    return {("ausgaben", "status"): (("neu", "ok", "papierkorb"), "neu"),
+            ("ausgaben", "status_vorher"): (("neu", "ok", None), None),
+            ("ausgaben", "kategorie"): (tuple(finanzen.KATEGORIEN), "sonstiges"),
+            ("ausgaben", "beleg_typ"): (("pdf", "xml", "mail", "msg", "bild", "unbekannt", None), "unbekannt"),
+            ("angebote", "status"): (STATUS, "offen"),
+            ("vertraege", "status"): (("entwurf", "verschickt", "unterschrieben"), "entwurf"),
+            ("abos", "rhythmus"): (tuple(abos.RHYTHMEN), "monatlich"),
+            ("abos", "einheit"): (tuple(abos.EINHEITEN), "monate"),
+            ("abos", "frist_einheit"): ((*abos.FRIST_EINHEITEN, None), None),
+            ("abo_termine", "status"): (("ok", "aus"), "aus"),
+            ("fahrten", "quelle"): (("auto", "korrigiert", "hand"), "hand"),
+            ("rechnungen", "rechnungsart"): (("normal", "anzahlung", "schluss", None), "normal"),
+            ("rechnungen", "sprache"): (("de", "en", None), "de"),
+            ("angebote", "sprache"): (("de", "en", None), "de")}
+
+
+def _bereinigen(con):
+    """Seit 1.19.1: Eine eingespielte Sicherung ist nicht geprüft – sie kann von jemand anderem stammen. Danach gilt:
+    keine fremden Trigger und Views (die App legt ihre Sperr-Trigger in init() neu an), in Zahlenspalten nur Zahlen,
+    in Datumsspalten nur Daten, in Spalten mit festen Werten nur diese. So kommt nichts davon ungeprüft in die Oberfläche."""
+    for art, name in con.execute("SELECT type, name FROM sqlite_master WHERE type IN ('trigger', 'view')").fetchall():
+        con.execute(f'DROP {"TRIGGER" if art == "trigger" else "VIEW"} IF EXISTS "{name.replace(chr(34), chr(34) * 2)}"')
+    vorhanden = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    for t in re.findall(r"CREATE TABLE IF NOT EXISTS (\w+)", SCHEMA):
+        if t not in vorhanden:
+            continue
+        for _cid, sp, typ, notnull, _std, pk in con.execute(f"PRAGMA table_info({t})").fetchall():
+            typ = (typ or "").upper()
+            if pk or not re.fullmatch(r"\w+", sp):
+                continue
+            if "INT" in typ or "REAL" in typ:
+                con.execute(f"UPDATE {t} SET {sp} = {'0' if notnull else 'NULL'} WHERE typeof({sp}) NOT IN ('integer', 'real', 'null')")
+            elif sp.endswith(("datum", "_am", "_bis")) or sp in ("beginn", "ende"):
+                con.execute(f"UPDATE {t} SET {sp} = {'date()' if notnull else 'NULL'}"
+                            f" WHERE {sp} IS NOT NULL AND {sp} != '' AND (typeof({sp}) != 'text' OR {sp} NOT GLOB ?)", (_DATUM,))
+    for (t, sp), (erlaubt, ersatz) in _feste_werte().items():
+        if t in vorhanden and sp in {r[1] for r in con.execute(f"PRAGMA table_info({t})")}:
+            werte = [w for w in erlaubt if w is not None]
+            con.execute(f"UPDATE {t} SET {sp} = ? WHERE {sp} NOT IN ({', '.join('?' * len(werte))})"
+                        + ("" if None in erlaubt else f" OR {sp} IS NULL"), (ersatz, *werte))
+
+
+def _gleicher_server(geheimnis, alt, neu):
+    def smtp(a):
+        return [str(x or "").strip().lower() for x in (a.get("smtp_server"), a.get("smtp_benutzer") or a.get("absender_email"))]
+
+    def paperless(a):
+        url = re.sub(r"/api$", "", str(a.get("paperless_url") or "").strip().rstrip("/")).lower()
+        return url if not url or re.match(r"https?://", url) else "http://" + url   # wie paperless.adresse
+    if geheimnis == "smtp_passwort":
+        return smtp(alt) == smtp(neu)
+    if geheimnis == "paperless_token":
+        return paperless(alt) == paperless(neu)
+    return False
 
 
 def set_paperless(inv_id, zeitpunkt, table="rechnungen"):
