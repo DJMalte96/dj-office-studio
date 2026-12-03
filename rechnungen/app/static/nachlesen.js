@@ -72,3 +72,18 @@ $("#nachlesen-starten").addEventListener("click", async () => {
   $("#nachlesen-status").textContent = "Läuft im Hintergrund – das Ergebnis steht unter Finanzen → Ausgaben.";
   nachgelesenLaden();
 });
+
+// Seit 1.19.5: was die Erkennung aus Korrekturen gelernt hat – anzeigen und vergessen
+async function gelerntZeigen() {
+  try {
+    const g = await api("gelernt");
+    if (g.lieferanten || g.woerter) $("#gelernt-status").textContent = `Gelernt: ${g.lieferanten} ${g.lieferanten === 1 ? "Schreibweise" : "Schreibweisen"} von Lieferanten, ${g.woerter} ${g.woerter === 1 ? "Wort" : "Wörter"} für Kategorien. Vergessen setzt nur das zurück – deine Ausgaben bleiben, wie sie sind.`;
+  } catch (_) { /* älterer Server */ }
+}
+$("#gelernt-vergessen").addEventListener("click", async () => {
+  if (!confirm("Alles Gelernte vergessen?\n\nDie Erkennung schlägt dann wieder nur nach dem Beleg vor. Deine Ausgaben bleiben unverändert.")) return;
+  try { await api("gelernt", { method: "DELETE" }); } catch (e) { return toast(e.message, true); }
+  toast("Gelerntes vergessen");
+  $("#gelernt-status").textContent = "Noch nichts gelernt – die Erkennung lernt aus deinen nächsten Korrekturen.";
+});
+$("#einstellungen-btn").addEventListener("click", gelerntZeigen);

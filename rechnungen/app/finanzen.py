@@ -19,6 +19,7 @@ import belege
 import dateilesen
 import db
 import formate
+import lernen
 import erechnung
 import pdflesen
 import texterkennung
@@ -112,10 +113,25 @@ def _kategorie_fuer(lieferant, ohne_id=None, sonstiges=True):
         return r["kategorie"] if r else None
 
 
-def _kategorie_waehlen(lieferant, vorschlag, ohne_id=None, sonstiges=True):
+def _gemischter_laden(lieferant, ohne_id=None):
+    """Kauft man dort Verschiedenes? Marktplatz oder schon mit mehreren Kategorien übernommen."""
+    if any(m in (lieferant or "").casefold() for m in beleginhalt.MARKTPLATZ):
+        return True
+    if not lieferant:
+        return False
+    with db.connect() as con:
+        return con.execute("SELECT COUNT(DISTINCT kategorie) FROM ausgaben WHERE status = 'ok' AND lieferant = ? COLLATE NOCASE"
+                           " AND kategorie NOT IN ('sonstiges', 'anschaffung') AND id IS NOT ?", (lieferant, ohne_id)).fetchone()[0] > 1
+
+
+def _kategorie_waehlen(lieferant, vorschlag, ohne_id=None, sonstiges=True, texte=()):
     """Seit 1.19.3: gelernte Kategorie (zuletzt beim selben Lieferanten) gegen den Vorschlag aus dem Beleg.
-    Gelernt gewinnt – außer bei Marktplätzen (dort zählt, was gekauft wurde) und bei Technik ↔ Anschaffung (Preis)."""
+    Gelernt gewinnt – außer bei Marktplätzen (dort zählt, was gekauft wurde) und bei Technik ↔ Anschaffung (Preis).
+    Seit 1.19.5 zählen auch gelernte Wörter aus Artikeln und Beschreibung – vor allem in Läden mit gemischtem Sortiment."""
     gelernt = _kategorie_fuer(lieferant, ohne_id, sonstiges)
+    wort_k = lernen.kategorie_aus_woertern(texte)[0] if texte else None
+    if wort_k and vorschlag != "anschaffung" and (not gelernt or _gemischter_laden(lieferant, ohne_id)):
+        return wort_k
     if not vorschlag:
         return gelernt
     if not gelernt or any(m in (lieferant or "").casefold() for m in beleginhalt.MARKTPLATZ):
@@ -129,6 +145,9 @@ def _bekannter_lieferant(name, ohne_id=None):
     """Seit 1.19.3: Schreibweise, die schon in den Ausgaben steht („KLANGWERK GMBH“ → „Klangwerk“) – die häufigste."""
     if not name:
         return name
+    gelernt = lernen.lieferant(name)      # seit 1.19.5: so hast du ihn beim letzten Mal geschrieben
+    if gelernt:
+        return gelernt
     with db.connect() as con:
         for (n,) in con.execute("SELECT lieferant FROM ausgaben WHERE lieferant != '' AND status != 'papierkorb' AND id IS NOT ?"
                                 " GROUP BY lieferant ORDER BY COUNT(*) DESC, MAX(id) DESC LIMIT 2000", (ohne_id,)):
@@ -234,7 +253,8 @@ def beleg_aufnehmen(name, daten, paperless=None, automatisch=False, in_papierkor
         v["hinweise"].append(f"Aus Paperless (Dokument {pl_id})")
     _lieferant_vorschlagen(v, paperless)
     fx = _fremdwaehrung(v)
-    kategorie = _kategorie_waehlen(v["lieferant"], v["kategorie"]) or "sonstiges"
+    kategorie = _kategorie_waehlen(v["lieferant"], v["kategorie"],
+                                   texte=lernen.namen(v.get("artikel")) + [v.get("beschreibung") or ""]) or "sonstiges"
     if kategorie == "anschaffung" and (v["betrag"] or 0) < 0:
         kategorie = "sonstiges"     # gelernt vom Kauf, aber eine Gutschrift ist keine Anschaffung
     belegdatum = v["belegdatum"] or date.today().isoformat()
@@ -853,7 +873,83 @@ def ausgabe_aendern(aid):
                                [*w.values(), aid]).rowcount:
                 return _fehler(LIEGT_IM_PAPIERKORB, 409)
     anlage_zur_ausgabe(aid)
-    return jsonify(holen(aid))
+    neu = holen(aid)
+    antwort = dict(neu)
+    if neu["status"] == "ok":       # seit 1.19.5: aus der Korrektur lernen und offene Belege nachziehen
+        antwort["gelernt"] = lernen.merken(alt, neu)
+        antwort["nachgezogen"] = _offene_nachziehen(neu["lieferant"]) if antwort["gelernt"] else 0
+        von = alt["kategorie"]
+        if von and neu["kategorie"] != von and neu["lieferant"]:
+            antwort["gleiche"] = {"von": von, "von_name": KATEGORIEN.get(von, (von,))[0], "anzahl": len(_gleiche(neu, von))}
+    return jsonify(antwort)
+
+
+def _gleiche(a, von):
+    """Andere übernommene Ausgaben desselben Lieferanten, die noch in der alten Kategorie stehen."""
+    with db.connect() as con:
+        return [r["id"] for r in con.execute("SELECT id FROM ausgaben WHERE status = 'ok' AND id != ? AND kategorie = ?"
+                                             " AND lieferant = ? COLLATE NOCASE", (a["id"], von, a["lieferant"]))]
+
+
+def _offene_nachziehen(lieferant):
+    """Belege unter „Neu – bitte prüfen“ mit dem Gelernten neu einordnen (Schreibweise, Kategorie). → Anzahl geänderter.
+    Nur Belege, die das Gelernte betrifft: derselbe Lieferant, eine gelernte Schreibweise oder gelernte Wörter."""
+    n = 0
+    with db.connect() as con:
+        offen = [dict(r) for r in con.execute("SELECT * FROM ausgaben WHERE status = 'neu'")]
+    for a in offen:
+        e = lernen._erkannt(a)
+        w = {}
+        l = (lernen.lieferant(a["lieferant"]) or lernen.lieferant(e.get("lieferant"))) if a["lieferant"] else None
+        if l and l != a["lieferant"] and not a["paperless_id"]:
+            w["lieferant"] = l
+        betrifft = l or lernen.kategorie_aus_woertern(lernen.texte_von(a, e))[0] or (
+            lieferant and a["lieferant"] and beleginhalt.gleicher_name(a["lieferant"], lieferant))
+        if not betrifft:
+            continue
+        k = _kategorie_waehlen(w.get("lieferant") or a["lieferant"], e.get("kategorie") or a["kategorie"], a["id"],
+                               texte=lernen.texte_von(a, e))
+        if k and k != a["kategorie"] and not (k == "anschaffung" and (a["betrag"] or 0) < 0):
+            w["kategorie"] = k
+        if w:
+            with db.connect() as con:
+                con.execute(f"UPDATE ausgaben SET {', '.join(f + ' = ?' for f in w)} WHERE id = ? AND status = 'neu'",
+                            [*w.values(), a["id"]])
+            n += 1
+    return n
+
+
+@bp.post("/api/ausgaben/<int:aid>/kategorie-uebertragen")
+def kategorie_uebertragen(aid):
+    """Seit 1.19.5: die neue Kategorie auch für die anderen Ausgaben desselben Lieferanten (mit der alten Kategorie).
+    Abgeschlossene Jahre bleiben, wie sie sind."""
+    a = holen(aid) or abort(404)
+    von = (_daten().get("von") or "").strip()
+    if von not in KATEGORIEN or von == a["kategorie"]:
+        return _fehler("Unbekannte Kategorie")
+    n = gesperrt = 0
+    for i in _gleiche(a, von):
+        try:
+            with db.connect() as con:
+                con.execute("UPDATE ausgaben SET kategorie = ? WHERE id = ? AND status = 'ok'", (a["kategorie"], i))
+            anlage_zur_ausgabe(i)
+            n += 1
+        except sqlite3.IntegrityError as e:
+            if not db.ist_gesperrt_fehler(e):
+                raise
+            gesperrt += 1
+    return jsonify({"geaendert": n, "gesperrt": gesperrt})
+
+
+@bp.get("/api/gelernt")
+def gelernt_anzahl():
+    return jsonify(lernen.anzahl())
+
+
+@bp.delete("/api/gelernt")
+def gelernt_vergessen():
+    lernen.vergessen()
+    return "", 204
 
 
 @bp.delete("/api/ausgaben/<int:aid>")
@@ -2553,7 +2649,8 @@ def _ocr_uebernehmen(aid, pruef, stand, text=None, problem=None):
                     v["lieferant"] = t["lieferant"]
                 if not a["beschreibung"] and t.get("beschreibung"):       # seit 1.19.3: was gekauft wurde
                     w["beschreibung"] = v["beschreibung"] = t["beschreibung"]
-                kategorie = _kategorie_waehlen(w.get("lieferant") or a["lieferant"], t.get("kategorie"))
+                kategorie = _kategorie_waehlen(w.get("lieferant") or a["lieferant"], t.get("kategorie"),
+                                               texte=[w.get("beschreibung") or a["beschreibung"] or ""])
                 if kategorie and a["kategorie"] == "sonstiges":
                     w["kategorie"] = kategorie
                 if t.get("hinweis") and t["hinweis"] not in hinweise:
@@ -2708,7 +2805,8 @@ def _nachlesen_eine(aid, ich):
     if besch and (a["beschreibung"] or "") in ("", alt_erkannt.get("beschreibung") or "") and besch != a["beschreibung"]:
         w["beschreibung"] = besch
     if a["kategorie"] == "sonstiges":
-        k = _kategorie_waehlen(w.get("lieferant") or a["lieferant"], neu.get("kategorie"), aid, sonstiges=False)
+        k = _kategorie_waehlen(w.get("lieferant") or a["lieferant"], neu.get("kategorie"), aid, sonstiges=False,
+                               texte=lernen.namen(neu.get("artikel")) + [w.get("beschreibung") or a["beschreibung"] or ""])
         if k and k != "sonstiges" and not (k == "anschaffung" and (a["status"] == "ok" or (a["betrag"] or 0) < 0)):
             w["kategorie"] = k          # Anschaffung bei schon geprüften nicht von selbst – das zieht das Anlagenverzeichnis nach
     if not w:

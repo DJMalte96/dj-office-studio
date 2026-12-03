@@ -156,7 +156,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - **Benachrichtigungen**: einmal am Tag eine kurze Meldung mit dem, was neu ansteht – überfällige Rechnungen, Verträge, die nicht unterschrieben zurück sind, Angebote zum Nachfragen, fehlende Belege, Kündigungsfristen von Abos, ablaufende Garantien, fällige Sicherung; neue Belege aus dem Postfach sofort. In Home Assistant an der Glocke in der Seitenleiste, in der Desktop-Version als Mitteilung von Windows bzw. macOS – bewusst nicht aufs Handy.
 - **Schnellsuche** (Lupe oder Strg/⌘ + K) über Rechnungen, Angebote, Kunden, Belege und Seiten – auch über den Text auf den Belegen (z. B. eine Seriennummer) – und ein **Rundgang** durch die App für den Einstieg (beim ersten Start, jederzeit wiederholbar).
 - **Verschlüsselte Sicherungen**: Mit einem Sicherungs-Passwort sind alle Sicherungen verschlüsselt – auch die automatische Tagessicherung der Desktop-Version, ohne dass man dafür etwas eingibt. Auf Wunsch landet jeden Tag eine verschlüsselte Komplettsicherung in einem Cloud-Ordner (Nextcloud, iCloud Drive, OneDrive, NAS).
-- Helles und dunkles Design (folgt der Geräteeinstellung, umschaltbar unten in der Seitenleiste bzw. oben rechts) mit wählbarer Akzentfarbe (Neon-Grün, Gold, Violett, Blau unter ⚙ Einstellungen → Über die App), nutzbar am Computer, Tablet und Handy – auf dem Handy mit Menüleiste unten in Daumenreichweite.
+- Helles und dunkles Design (folgt der Geräteeinstellung, umschaltbar unten in der Seitenleiste bzw. oben rechts) mit wählbarer Akzentfarbe (Neon-Grün, Gold, Violett, Blau unter ⚙ Einstellungen → Über die App); die Menüleiste links lässt sich mit dem Knopf neben dem Logo ein- und ausklappen (sonst je nach Fensterbreite), nutzbar am Computer, Tablet und Handy – auf dem Handy mit Menüleiste unten in Daumenreichweite.
 
 ## Bedienung
 
@@ -392,6 +392,9 @@ Belege in das Feld ziehen – PDFs, Fotos oder Kauf-Mails als .eml/.msg. **Apple
 - **Lieferant** – der Firmenname mit Rechtsform (GmbH, KG, e.K. …) aus Briefkopf, Absenderzeile über dem Adressfeld oder Fußzeile; bei kleinen Firmen ohne Rechtsform die Absenderzeile, sonst die Webseite im Beleg. Dein eigener Name, deine Anschrift, die Rechnungsadresse und Banken bzw. Zahlungsdienste (PayPal, Klarna …) zählen nie. Bei Mails ersetzt die App nichtssagende Absender wie „Kundenservice“ oder „noreply“ durch den Namen aus der Rechnung bzw. der Absender-Domain; bei selbst weitergeleiteten Mails nimmt sie den Händler aus der Rechnung. Steht der Lieferant schon in deinen Ausgaben, übernimmt sie deine Schreibweise („KLANGWERK GMBH“ → „Klangwerk“).
 - **Beschreibung** – die gekauften Artikel aus der Positionstabelle, z. B. „2 × XLR-Kabel 10 m, Mikrofonstativ u. a.“, statt eines Betreffs wie „Ihre Bestellung 302-…“.
 - **Kategorie** – zuerst die, die du beim selben Lieferanten zuletzt gewählt hast; sonst nach Lieferant (z. B. Mobilfunkanbieter → Telefon & Internet, Druckerei → Werbung, Parkhaus → Reisekosten) und nach den Artikeln (Kabel, Lautsprecher, Controller → Technik; Flyer → Werbung; Porto → Bürobedarf). Kostet ein einzelnes Teil mehr als 800 € netto, schlägt sie **Anschaffung** vor. Bei Marktplätzen wie Amazon oder eBay zählt immer, was gekauft wurde. Tankbelege bekommen mit dem Privatauto keine Kategorie, sondern einen Hinweis: Für Fahrten zu Auftritten zählt dann die Kilometerpauschale.
+- **Technische Angaben** unter einem Artikel („Material: …, Abmessungen: …, Gewicht: …“) zählen nicht als eigener Artikel.
+
+**Die Erkennung lernt mit:** Korrigierst du beim Prüfen den Lieferanten („MUSIC STORE professional GmbH“ → „Music Store“), steht er beim nächsten Beleg gleich so da. Bei der Kategorie merkt sich die App außerdem die Wörter aus Artikeln und Beschreibung – stehen sie mindestens zweimal für dieselbe Kategorie, gilt das auch für andere Läden und für Läden mit gemischtem Sortiment (Amazon, Thomann, Baumarkt). Belege unter „Neu – bitte prüfen“ werden nach einer Korrektur gleich angepasst. Änderst du die Kategorie einer Ausgabe, fragt die App, ob die übrigen Ausgaben desselben Lieferanten mit der alten Kategorie mit umgestellt werden sollen (abgeschlossene Jahre bleiben). Was gelernt wurde, steht unter ⚙ Einstellungen → Ablage & Paperless; **Gelerntes vergessen** setzt es zurück, deine Ausgaben bleiben dabei unverändert.
 
 Alles läuft auf dem eigenen Gerät, es geht nichts an fremde Dienste. Ist sich die App nicht sicher, lässt sie ein Feld lieber leer.
 
@@ -785,6 +788,7 @@ rechnungen/
     handbuch.py          Handbuch in der App (README aus handbuch/, erzeugt von docs/handbuch.py)
     belege.py            Auslesen von Belegen (PDF, Fotos, Kauf-Mails .eml/.msg/.mbox)
     beleginhalt.py       Lieferant, gekaufte Artikel und Kategorie aus dem Belegtext
+    lernen.py            Die Belegerkennung lernt aus Korrekturen (Schreibweise des Lieferanten, Kategorie nach Wörtern)
     texterkennung.py     Texterkennung für Fotos und Scans (lokal, im eigenen Prozess)
     pdflesen.py          Lesen fremder PDFs im eigenen Prozess
     dateilesen.py        Outlook-Mails und HEIC-Vorschau im eigenen Prozess

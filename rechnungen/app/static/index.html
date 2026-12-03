@@ -26,6 +26,9 @@
       </svg>
       <span class="brand">DJ Office <em>Studio</em></span>
     </h1>
+    <button type="button" id="leiste-knopf" class="leiste-knopf" title="Menüleiste einklappen" aria-label="Menüleiste ein- oder ausklappen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/><path class="zu" d="m16 10-2 2 2 2"/><path class="auf" d="m13 10 2 2-2 2"/></svg>
+    </button>
     <nav>
       <button type="button" data-tab="start" class="active"><svg class="nav-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>Start</button>
       <div class="menu">
@@ -422,6 +425,10 @@
             <div class="row nachlesen-zeile">
               <button type="button" class="small secondary" id="nachlesen-starten">Alle Belege neu auslesen</button>
               <span class="hint" id="nachlesen-status">Lieferant, Beschreibung und Kategorie mit der aktuellen Erkennung – selbst Eingetragenes bleibt, jede Änderung lässt sich zurücknehmen.</span>
+            </div>
+            <div class="row nachlesen-zeile">
+              <button type="button" class="small secondary" id="gelernt-vergessen">Gelerntes vergessen</button>
+              <span class="hint" id="gelernt-status">Die Erkennung lernt aus deinen Korrekturen: wie du Lieferanten schreibst und welche Kategorie zu welchen Artikeln gehört.</span>
             </div>
             <label class="inline"><input type="checkbox" name="paperless_installiert">
               Paperless-ngx ist installiert – „An Paperless senden“ anzeigen</label>

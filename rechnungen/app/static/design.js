@@ -55,6 +55,26 @@ showTab = function (name) {   // eslint-disable-line no-global-assign
 };
 seitenkopf(($(".tab.active")?.id || "tab-start").slice(4));
 
+// ---------- Menüleiste schmal/breit (seit 1.19.5) ----------
+// Ohne eigene Wahl: schmal bis 1439 px Breite. Der Knopf oben in der Leiste merkt sich die Wahl auf diesem Gerät.
+const MITTEL = matchMedia("(max-width: 1439px)");
+function leisteWahl() { try { return localStorage.getItem("leiste"); } catch (_) { return null; } }
+function leisteSetzen() {
+  const w = leisteWahl(), schmal = w ? w === "schmal" : MITTEL.matches;
+  document.documentElement.classList.toggle("leiste-schmal", schmal);
+  const k = $("#leiste-knopf");
+  k.title = schmal ? "Menüleiste ausklappen" : "Menüleiste einklappen";
+  k.setAttribute("aria-expanded", String(!schmal));
+  $$("header nav [data-tab]").forEach(b => schmal ? (b.title = b.textContent.trim()) : b.removeAttribute("title"));
+}
+$("#leiste-knopf").addEventListener("click", () => {
+  const schmal = document.documentElement.classList.contains("leiste-schmal");
+  try { localStorage.setItem("leiste", schmal ? "breit" : "schmal"); } catch (_) { /* privates Fenster */ }
+  leisteSetzen();
+});
+MITTEL.addEventListener("change", leisteSetzen);
+leisteSetzen();
+
 // ---------- Zahlen zählen beim Erscheinen kurz hoch ----------
 
 const ZAEHL_ZIELE = ".start-jahr-zahlen b, .stat-gross";

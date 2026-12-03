@@ -2,6 +2,18 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.19.5 – 2026-12-03
+
+### Neu
+- **Die Belegerkennung lernt mit**: Korrigierte Schreibweisen von Lieferanten gelten beim nächsten Beleg; die Kategorie lernt die App auch aus den gekauften Artikeln – hilfreich bei Läden mit gemischtem Sortiment. Offene Belege unter „Neu – bitte prüfen“ werden nach einer Korrektur gleich angepasst.
+- **Gleiche Ausgaben auf einmal umstellen**: Nach dem Ändern einer Kategorie fragt die App, ob die übrigen Ausgaben desselben Lieferanten mit der alten Kategorie mitgehen sollen (abgeschlossene Jahre bleiben).
+- **Gelerntes ansehen und vergessen** unter ⚙ Einstellungen → Ablage & Paperless.
+- **Menüleiste ein- und ausklappen** per Knopf neben dem Logo – die Wahl bleibt auf diesem Gerät gespeichert.
+
+### Verbessert
+- Bei mittleren Fensterbreiten (z. B. in Home Assistant) zeigt die Menüleiste nur Symbole – Tabellen wie die Ausgaben passen wieder ganz in die Karte; der Name erscheint beim Darüberfahren.
+- Technische Angaben unter einem Artikel („Material: …, Abmessungen: …“) werden nicht mehr als eigener Artikel gelesen; unplausible Mengen werden verworfen, bei Tabellen mit Positionsnummer stimmt die Menge.
+
 ## 1.19.4 – 2026-12-03
 
 ### Neues Aussehen

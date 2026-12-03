@@ -455,8 +455,13 @@ $("#beleg-form").addEventListener("submit", async e => {
       await api("ausgaben", { method: "POST", body: d });
       toast(`Ausgabe ${d.lieferant} gespeichert`);
     } else {
-      await api(`ausgaben/${a.id}`, { method: "PUT", body: { ...d, uebernehmen: a.status === "neu" } });
-      toast(a.status === "neu" ? `${d.lieferant} übernommen` : `${d.lieferant} gespeichert`);
+      const r = await api(`ausgaben/${a.id}`, { method: "PUT", body: { ...d, uebernehmen: a.status === "neu" } });
+      const extra = r.nachgezogen ? ` · gelernt: ${r.nachgezogen} ${r.nachgezogen === 1 ? "offener Beleg" : "offene Belege"} angepasst` : r.gelernt?.kategorie || r.gelernt?.lieferant ? " · gelernt" : "";
+      toast((a.status === "neu" ? `${d.lieferant} übernommen` : `${d.lieferant} gespeichert`) + extra);
+      if (r.gleiche?.anzahl && confirm(`${r.gleiche.anzahl} ${r.gleiche.anzahl === 1 ? "weitere Ausgabe" : "weitere Ausgaben"} von ${r.lieferant} ${r.gleiche.anzahl === 1 ? "steht" : "stehen"} noch unter „${r.gleiche.von_name}“.\n\nAuch auf „${r.kategorie_name}“ umstellen?`)) {
+        const u = await api(`ausgaben/${a.id}/kategorie-uebertragen`, { method: "POST", body: { von: r.gleiche.von } });
+        toast(`${u.geaendert} ${u.geaendert === 1 ? "Ausgabe" : "Ausgaben"} umgestellt${u.gesperrt ? ` – ${u.gesperrt} in abgeschlossenen Jahren bleiben` : ""}`);
+      }
     }
     naechsterOderListe();
   } catch (err) { toast(err.message, true); }

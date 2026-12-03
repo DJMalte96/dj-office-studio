@@ -7,4 +7,7 @@
   var a = null;   /* seit 1.19.4: Akzentfarbe (Einstellungen → Über die App → Aussehen) */
   try { a = localStorage.getItem("akzent"); } catch (e) {}
   if (a === "gold" || a === "violett" || a === "blau") document.documentElement.setAttribute("data-akzent", a);
+  var l = null;   /* seit 1.19.5: Menüleiste schmal/breit – gewählt per Knopf, sonst nach Fensterbreite */
+  try { l = localStorage.getItem("leiste"); } catch (e) {}
+  if (l === "schmal" || (l !== "breit" && matchMedia("(max-width: 1439px)").matches)) document.documentElement.classList.add("leiste-schmal");
 })();

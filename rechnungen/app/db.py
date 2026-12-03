@@ -151,6 +151,15 @@ CREATE TABLE IF NOT EXISTS belege_nachgelesen (
     am TEXT,
     erledigt INTEGER DEFAULT 0                   -- 1 = angesehen bzw. rückgängig gemacht
 );
+-- Seit 1.19.5: was die Belegerkennung aus Korrekturen gelernt hat (art: name = Schreibweise des Lieferanten, wort = Kategorie)
+CREATE TABLE IF NOT EXISTS gelernt (
+    art TEXT,
+    schluessel TEXT,
+    wert TEXT,
+    anzahl INTEGER DEFAULT 1,
+    am TEXT,
+    PRIMARY KEY (art, schluessel, wert)
+);
 CREATE TABLE IF NOT EXISTS ausgaben_geloescht (
     pruefsumme TEXT,
     paperless_id INTEGER,

@@ -227,6 +227,13 @@ NEBEN = re.compile(r"(?i)^(?:art(?:ikel)?\.?-?\s?nr|sku|ean|gtin|serien|s/?n\b|l
 MENGE = re.compile(r"(?i)^\s*(\d{1,4})\s*(?:x|×|stk\.?|st\.?|stück|pcs?\.?)\s+|(?:menge|anzahl|qty|anz\.?)\s*:?\s*(\d{1,4})\b|"
                    r"\s(\d{1,4})\s*(?:x|×)\s")
 DATUM = re.compile(r"\b\d{1,2}[./]\d{1,2}[./]\d{2,4}\b|\b\d{4}-\d{2}-\d{2}\b")
+# Seit 1.19.5: technische Angaben unter einem Artikel („Material: Stahl, Abmessungen: 44 x 11 mm, Gewicht: 0,272 kg“) – kein eigener Artikel
+SPEZ_WORT = re.compile(r"(?i)\b(?:material|abmessungen|maße|masse|gewicht|farbe|größe|länge|breite|höhe|tiefe|inhalt|leistung|durchmesser|ausführung|modell|typ|version|anschluss|anschlüsse|kapazität|spannung|frequenz)\s*:")
+
+
+def ist_spezifikation(z):
+    t = z.strip(" |")
+    return bool(SPEZ_WORT.match(t)) or len(SPEZ_WORT.findall(t)) >= 2
 
 
 def _betraege(z):
@@ -267,7 +274,7 @@ def _menge(z):
     m = MENGE.search(z)
     if m:
         n = int(next(g for g in m.groups() if g))
-        return n if 0 < n < 1000 else 1
+        return n if 0 < n < 100 else 1     # 272 Stück DJ-Zubehör? Eher eine Artikelnummer oder ein Gewicht
     return 1
 
 
@@ -281,7 +288,9 @@ def _posten(z):
         zellen = [c.strip() for c in z.split("|") if c.strip()]
         ganz = [int(c) for c in zellen if re.fullmatch(r"\d{1,4}", c)]
         text = next((t for t in map(_artikeltext, zellen) if t), "")
-        return {"name": text[:70], "menge": ganz[0] if len(ganz) == 1 and 0 < ganz[0] < 1000 else _menge(z), "betraege": b}
+        passt = [n for n in ganz if 1 < n < 100 and len(b) >= 2 and abs(n * min(b) - max(b)) < 0.05]   # Pos. und Menge: Menge × Preis geht auf
+        menge = passt[0] if passt else ganz[0] if len(ganz) == 1 and 0 < ganz[0] < 100 else _menge(z)
+        return {"name": text[:70], "menge": menge, "betraege": b}
     menge, name = _menge(z), _artikeltext(z)
     # Menge als eigene Spalte vor den Preisen: „XLR-Kabel 10 m  2  23,02  46,04“ – nur, wenn Menge × Preis aufgeht
     m = re.search(r"\s(\d{1,3})$", name)
@@ -320,7 +329,7 @@ def _tabelle(zeilen):
     for z in zeilen:
         if STOPP.match(z.strip(" |")):
             break
-        if NEBEN.match(z.strip(" |")):
+        if NEBEN.match(z.strip(" |")) or ist_spezifikation(z):
             continue
         p = _posten(z)
         if not p["name"]:
@@ -347,7 +356,7 @@ def _ohne_kopf(zeilen):
             if aus:
                 break
             continue
-        if NEBEN.match(z) or DATUM.search(z) or KUNDE.match(z) or BANK.search(z) or FUSS.search(z) or PLZ.search(z):
+        if NEBEN.match(z) or ist_spezifikation(z) or DATUM.search(z) or KUNDE.match(z) or BANK.search(z) or FUSS.search(z) or PLZ.search(z):
             continue
         b = _betraege(z)
         if not b or len(b) > 3:

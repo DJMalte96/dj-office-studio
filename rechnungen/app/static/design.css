@@ -303,6 +303,51 @@ nav > button .nav-sym { display: none; }
   .eins-nav { top: 24px; }
 }
 
+/* Seit 1.19.5: schmale Leiste – nur Symbole, damit Tabellen Platz haben. Von selbst bei mittleren Breiten
+   (z. B. in Home Assistant neben dessen eigener Leiste), sonst per Knopf oben in der Leiste (Klasse leiste-schmal am <html>,
+   gesetzt von theme.js/design.js). Der Name erscheint beim Darüberfahren (title, von design.js gesetzt). */
+.leiste-knopf { display: none; }
+@media (min-width: 1000px) {
+  header h1 { grid-row: 1; }
+  header nav { grid-row: 2; }
+  header #suche-knopf, header #einstellungen-btn, header #theme-toggle { grid-row: 3; }
+  button.leiste-knopf { display: grid; place-items: center; grid-row: 1; grid-column: 3; justify-self: end; align-self: center;
+    width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: none; box-shadow: none; color: rgba(244, 244, 245, .45); }
+  button.leiste-knopf:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+  .leiste-knopf svg { width: 18px; height: 18px; }
+  .leiste-knopf .auf { display: none; }
+  .leiste-schmal .leiste-knopf .zu { display: none; }
+  .leiste-schmal .leiste-knopf .auf { display: block; }
+
+  .leiste-schmal { --leiste: 72px; }
+  .leiste-schmal header { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr auto auto auto; justify-items: center;
+    gap: 10px 0; padding: 16px 10px 14px; }
+  .leiste-schmal header h1 { padding: 0; justify-content: center; }
+  .leiste-schmal header h1 .brand { display: none; }
+  .leiste-schmal button.leiste-knopf { grid-row: 2; grid-column: 1; justify-self: center; }
+  .leiste-schmal header nav { grid-row: 3; width: 100%; align-items: center; }
+  .leiste-schmal header #suche-knopf { grid-row: 4; } .leiste-schmal header #einstellungen-btn { grid-row: 5; } .leiste-schmal header #theme-toggle { grid-row: 6; }
+  .leiste-schmal header nav button, .leiste-schmal header .menu-liste button { justify-content: center; width: 46px; height: 38px; padding: 0; gap: 0; font-size: 0; }
+  .leiste-schmal header .nav-sym { width: 19px; height: 19px; }
+  .leiste-schmal header .menu { width: 100%; display: grid; justify-items: center; }
+  .leiste-schmal header .menu-kopf, .leiste-schmal header .menu-kopf.active, .leiste-schmal[data-theme="dark"] header .menu-kopf.active {
+    font-size: 0; height: 13px; min-height: 0; width: 28px; padding: 0; margin: 3px 0;   /* Strich in der Mitte, Fläche bleibt klickbar */
+    background: linear-gradient(rgba(255, 255, 255, .1), rgba(255, 255, 255, .1)) center / 100% 1px no-repeat; }
+  .leiste-schmal header .menu-kopf:hover { background: linear-gradient(rgba(255, 255, 255, .1), rgba(255, 255, 255, .1)) center / 100% 1px no-repeat; }
+  .leiste-schmal header nav button.active::after { left: -10px; }
+  .leiste-schmal header .theme-toggle { width: 46px; height: 38px; }
+  .leiste-schmal main { padding-left: 32px; padding-right: 32px; }
+}
+@media (min-width: 1000px) and (max-height: 900px) {   /* niedrige Fenster: Leiste dichter, notfalls ohne sichtbaren Rollbalken scrollbar */
+  header { scrollbar-width: none; gap: 8px 6px; padding-top: 14px; padding-bottom: 12px; }
+  header::-webkit-scrollbar { display: none; }
+  header nav button, header .menu-liste button { padding-top: 5px; padding-bottom: 5px; }
+  header .menu-kopf { margin-top: 8px; }
+  .leiste-schmal header nav button, .leiste-schmal header .menu-liste button { height: 33px; }
+  .leiste-schmal header .menu-kopf, .leiste-schmal header .menu-kopf.active, .leiste-schmal[data-theme="dark"] header .menu-kopf.active { margin: 0; }
+  .leiste-schmal header .theme-toggle { height: 34px; }
+}
+
 /* ---------- Avatare & Status ---------- */
 .avatar { --av: 152; display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%;
   font-size: 12.5px; font-weight: 700; letter-spacing: .02em; line-height: 1;
