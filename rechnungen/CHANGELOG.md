@@ -2,6 +2,17 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.20.0 – 2026-12-03
+
+### Neu
+- **Belege besser auslesen**: Der Lieferant kommt aus Firmenname mit Rechtsform, Absenderzeile, Fußzeile oder Webseite des Belegs – nie mehr Straße, Bank, Zahlungsdienst oder der eigene Name. Bei Mails werden „Kundenservice“, „noreply“ & Co. durch den Namen aus Rechnung bzw. Domain ersetzt, bei weitergeleiteten Mails zählt der Händler. Bekannte Lieferanten behalten deine Schreibweise.
+- **Was gekauft wurde**: Die Beschreibung enthält die Artikel aus der Rechnung, der Bestellmail oder dem Kassenbon („2 × XLR-Kabel 10 m, Mikrofonstativ u. a.“) statt des Mail-Betreffs.
+- **Kategorie nach Inhalt**: Vorschlag nach Lieferant (Mobilfunk, Hosting, Druckerei, Parkhaus, Versicherung, Musikpool …) und nach den Artikeln; über 800 € netto je Teil „Anschaffung“, bei Amazon & Co. zählen die Artikel. Tankbelege mit Privatauto bekommen einen Hinweis zur Kilometerpauschale.
+- **Vorhandene Belege neu auslesen**: einmal automatisch nach dem Update und jederzeit unter ⚙ Einstellungen → Ablage & Paperless. Geändert wird nur, was noch so dasteht, wie es erkannt wurde (bzw. „Sonstiges“) – nie Beträge oder Daten. Unter Ausgaben stehen alle Änderungen vorher → nachher, jede lässt sich rückgängig machen.
+
+### Behoben
+- Steht „Summe“ als Spaltenüberschrift über den Positionen, wurde der erste Preis darunter als Gesamtbetrag erkannt.
+
 ## 1.19.2 – 2026-12-02
 
 ### Intern

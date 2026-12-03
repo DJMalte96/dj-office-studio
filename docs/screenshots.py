@@ -623,6 +623,25 @@ with sync_playwright() as p:
     page.wait_for_timeout(500)
     page.evaluate("document.activeElement && document.activeElement.blur(); window.scrollTo(0, 0)")
     page.locator("#tab-neu .grid2").first.screenshot(path=str(ZIEL / "erechnung.png"))
+
+    # seit 1.20: ältere Belege neu ausgelesen (zum Schluss – die zusätzlichen Ausgaben sollen auf keinem anderen Bild stehen)
+    import belege_muster as bm
+    for name, daten, alt_lieferant, alt_text in (
+            ("Funknetz.pdf", bm.telefon(), "Funknetz Beispiel GmbH, Postfach 1000, 33333 Sendestadt", "Ihre Rechnung für Oktober 2026"),
+            ("Licht.pdf", bm.ohne_rechtsform(), "Lichttechnik Probe · Inh. Jana Probe · Lampenweg 2 · 11111 Leuchtdorf", "")):
+        import io
+        a = c.post("/api/ausgaben/belege", data={"dateien": [(io.BytesIO(daten), name)]}, content_type="multipart/form-data").get_json()["neu"][0]
+        with db.connect() as con:      # so, wie eine ältere Version den Beleg gelesen hätte
+            e = json.loads(con.execute("SELECT erkannt_json FROM ausgaben WHERE id = ?", (a["id"],)).fetchone()[0])
+            e.update(lieferant=alt_lieferant, beschreibung=alt_text)
+            con.execute("UPDATE ausgaben SET lieferant = ?, beschreibung = ?, kategorie = 'sonstiges', erkannt_json = ? WHERE id = ?",
+                        (alt_lieferant, alt_text, json.dumps(e), a["id"]))
+        assert c.put(f"/api/ausgaben/{a['id']}", json={"uebernehmen": True}).status_code == 200
+    finanzen.nachlesen()
+    oeffne(page, "Finanzen", "ausgaben")
+    page.click("#nachgelesen-ansehen")
+    page.wait_for_timeout(800)
+    page.locator("#nachgelesen-dialog").screenshot(path=str(ZIEL / "belege-nachgelesen.png"))
     browser.close()
 
 print("Bilder in", ZIEL, "– JavaScript-Fehler:", fehler or "keine")

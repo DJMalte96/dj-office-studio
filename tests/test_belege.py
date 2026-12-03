@@ -76,7 +76,7 @@ def test_mail_mit_pdf_anhang_hat_vorrang():
     m.add_attachment(_pdf(["Shop GmbH", "Rechnung", "Gesamtbetrag 119,00 EUR", "darin 19 % MwSt. 19,00 EUR"]),
                      maintype="application", subtype="pdf", filename="Rechnung.pdf")
     v = belege.auswerten("x.eml", m.as_bytes())
-    assert v["betrag"] == 119.0 and v["lieferant"] == "Shop" and v["belegdatum"] == "2026-11-13"
+    assert v["betrag"] == 119.0 and v["lieferant"] == "Shop GmbH" and v["belegdatum"] == "2026-11-13"
     assert any("angehängten PDF" in h for h in v["hinweise"])
 
 

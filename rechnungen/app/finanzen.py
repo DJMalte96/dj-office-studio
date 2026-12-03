@@ -14,6 +14,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from flask import Blueprint, Response, abort, jsonify, request
 
+import beleginhalt
 import belege
 import dateilesen
 import db
@@ -99,14 +100,41 @@ def holen(aid):
         return _zeile(r) if r else None
 
 
-def _kategorie_fuer(lieferant):
-    """Zuletzt verwendete Kategorie beim selben Lieferanten (lernt mit)."""
+def _kategorie_fuer(lieferant, ohne_id=None, sonstiges=True):
+    """Zuletzt verwendete Kategorie beim selben Lieferanten (lernt mit).
+    sonstiges=False: „Sonstiges“ nicht als gelernt zählen (beim Neu-Auslesen war das meist nur der alte Ersatzwert)."""
     if not lieferant:
         return None
     with db.connect() as con:
-        r = con.execute("SELECT kategorie FROM ausgaben WHERE status = 'ok' AND lieferant = ? COLLATE NOCASE"
-                        " ORDER BY id DESC LIMIT 1", (lieferant,)).fetchone()
+        r = con.execute("SELECT kategorie FROM ausgaben WHERE status = 'ok' AND lieferant = ? COLLATE NOCASE AND id IS NOT ?"
+                        + ("" if sonstiges else " AND kategorie != 'sonstiges'") + " ORDER BY id DESC LIMIT 1",
+                        (lieferant, ohne_id)).fetchone()
         return r["kategorie"] if r else None
+
+
+def _kategorie_waehlen(lieferant, vorschlag, ohne_id=None, sonstiges=True):
+    """Seit 1.20: gelernte Kategorie (zuletzt beim selben Lieferanten) gegen den Vorschlag aus dem Beleg.
+    Gelernt gewinnt – außer bei Marktplätzen (dort zählt, was gekauft wurde) und bei Technik ↔ Anschaffung (Preis)."""
+    gelernt = _kategorie_fuer(lieferant, ohne_id, sonstiges)
+    if not vorschlag:
+        return gelernt
+    if not gelernt or any(m in (lieferant or "").casefold() for m in beleginhalt.MARKTPLATZ):
+        return vorschlag
+    if {gelernt, vorschlag} == {"technik", "anschaffung"}:
+        return vorschlag
+    return gelernt
+
+
+def _bekannter_lieferant(name, ohne_id=None):
+    """Seit 1.20: Schreibweise, die schon in den Ausgaben steht („KLANGWERK GMBH“ → „Klangwerk“) – die häufigste."""
+    if not name:
+        return name
+    with db.connect() as con:
+        for (n,) in con.execute("SELECT lieferant FROM ausgaben WHERE lieferant != '' AND status != 'papierkorb' AND id IS NOT ?"
+                                " GROUP BY lieferant ORDER BY COUNT(*) DESC, MAX(id) DESC LIMIT 2000", (ohne_id,)):
+            if n == name or beleginhalt.gleicher_name(n, name):
+                return n
+    return name
 
 
 def _doppelt(pruefsumme, message_id):
@@ -154,12 +182,16 @@ def _lieferant_vorschlagen(v, paperless):
                              "bitte je Steuersatz eine Ausgabe erfassen")
     erkannt = v["lieferant"]
     selbst = belege.ist_eigen(erkannt, ich) or belege.ist_eigene_adresse(adresse, ich)
-    auswahl = [None if selbst else erkannt]
+    # seit 1.20: weitere Namen aus dem Beleg (z. B. bei einer selbst weitergeleiteten Mail)
+    weitere = [k for k in v.pop("lieferant_kandidaten", None) or [] if k != erkannt]
+    auswahl = [None if selbst else erkannt, *weitere]
     if paperless:
         korrespondent, titel = paperless.get("korrespondent"), paperless.get("titel")
         selbst = selbst or belege.ist_eigen(korrespondent, ich)
         auswahl = [korrespondent, *auswahl, None if selbst else titel]
     v["lieferant"] = next((x for x in auswahl if x and not belege.ist_eigen(x, ich)), None)
+    if not (paperless and v["lieferant"] == paperless.get("korrespondent")):
+        v["lieferant"] = _bekannter_lieferant(v["lieferant"])
     if selbst and not v["lieferant"]:
         v["hinweise"].append(EIGENER_NAME)
 
@@ -175,7 +207,7 @@ def beleg_aufnehmen(name, daten, paperless=None, automatisch=False, in_papierkor
         return None, schon
     if (automatisch or paperless) and _endgueltig_geloescht(pruef):
         return None, None
-    v = belege.auswerten(name, daten)
+    v = belege.auswerten(name, daten, _einstellungen())
     volltext = v.pop("_volltext", None)
     vorhanden = _doppelt(pruef, v["message_id"])
     if vorhanden:
@@ -184,8 +216,12 @@ def beleg_aufnehmen(name, daten, paperless=None, automatisch=False, in_papierkor
     if paperless:
         pl_id = paperless["id"]
         if v["betrag"] is None and not v.get("erechnung") and (paperless.get("text") or "").strip():   # z. B. Foto/Scan: Texterkennung von Paperless nutzen
-            t = belege.text_vorschlaege(paperless["text"])
+            t = belege.ocr_vorschlaege(paperless["text"], _einstellungen())
             v["betrag"], v["ust_satz"], v["ust_betrag"] = t["betrag"], t["ust_satz"], t["ust_betrag"]
+            v["beschreibung"] = v["beschreibung"] or t["beschreibung"]
+            v["kategorie"] = v["kategorie"] or t["kategorie"]
+            if t["hinweis"]:
+                v["hinweise"].append(t["hinweis"])
             v["fundstellen"]["betrag"] = t["fundstelle"]
             v["belegdatum"] = v["belegdatum"] or t["belegdatum"]
             v["hinweise"] = [h for h in v["hinweise"] if "bitte Betrag eintragen" not in h and "Gesamtbetrag nicht" not in h]
@@ -198,7 +234,7 @@ def beleg_aufnehmen(name, daten, paperless=None, automatisch=False, in_papierkor
         v["hinweise"].append(f"Aus Paperless (Dokument {pl_id})")
     _lieferant_vorschlagen(v, paperless)
     fx = _fremdwaehrung(v)
-    kategorie = _kategorie_fuer(v["lieferant"]) or v["kategorie"] or "sonstiges"
+    kategorie = _kategorie_waehlen(v["lieferant"], v["kategorie"]) or "sonstiges"
     if kategorie == "anschaffung" and (v["betrag"] or 0) < 0:
         kategorie = "sonstiges"     # gelernt vom Kauf, aber eine Gutschrift ist keine Anschaffung
     belegdatum = v["belegdatum"] or date.today().isoformat()
@@ -2253,7 +2289,7 @@ def _neu_auswerten(aid):
         return 0
     with open(pfad, "rb") as f:
         daten = f.read()
-    neu = belege.auswerten(a["beleg_name"] or os.path.basename(pfad), daten)
+    neu = belege.auswerten(a["beleg_name"] or os.path.basename(pfad), daten, _einstellungen())
     neu.pop("_volltext", None)
     if not neu.get("erechnung"):
         return 0
@@ -2493,7 +2529,8 @@ def _platzhalter_tage(a, v):
 def _ocr_uebernehmen(aid, pruef, stand, text=None, problem=None):
     """Ergebnis eintragen: nur in unangetastete Felder und nur, solange derselbe Beleg noch ungeprüft ist."""
     t = belege.ocr_vorschlaege(text, _einstellungen()) if text else {}
-    kategorie = _kategorie_fuer(t.get("lieferant"))
+    if t.get("lieferant"):
+        t["lieferant"] = _bekannter_lieferant(t["lieferant"], aid)
     with db.connect() as con:
         con.execute("BEGIN IMMEDIATE")
         a = con.execute("SELECT * FROM ausgaben WHERE id = ? AND beleg_pruefsumme IS ?", (aid, pruef)).fetchone()
@@ -2514,8 +2551,13 @@ def _ocr_uebernehmen(aid, pruef, stand, text=None, problem=None):
                 if not a["lieferant"] and t["lieferant"]:
                     w["lieferant"] = t["lieferant"]
                     v["lieferant"] = t["lieferant"]
-                    if kategorie and a["kategorie"] == "sonstiges":
-                        w["kategorie"] = kategorie
+                if not a["beschreibung"] and t.get("beschreibung"):       # seit 1.20: was gekauft wurde
+                    w["beschreibung"] = v["beschreibung"] = t["beschreibung"]
+                kategorie = _kategorie_waehlen(w.get("lieferant") or a["lieferant"], t.get("kategorie"))
+                if kategorie and a["kategorie"] == "sonstiges":
+                    w["kategorie"] = kategorie
+                if t.get("hinweis") and t["hinweis"] not in hinweise:
+                    hinweise.append(t["hinweis"])
                 if t["belegdatum"]:
                     platzhalter = _platzhalter_tage(a, v)
                     for feld in ("belegdatum", "bezahlt_am"):
@@ -2590,6 +2632,179 @@ def texterkennung_starten():
         t = threading.Thread(target=_ocr_schleife, daemon=True, name="texterkennung")
         _ocr_waechter.append(t)
         t.start()
+        if not db.get_settings().get(NACHGELESEN_120):   # seit 1.20: einmal alle vorhandenen Belege neu auslesen
+            threading.Thread(target=nachlesen, daemon=True, name="belege-nachlesen").start()
+
+
+# ---------- Vorhandene Belege neu auslesen (seit 1.20) ----------
+
+NACHGELESEN_120 = "_belege_nachgelesen_120"
+_nachlesen_sperre = threading.Lock()
+_nachlesen_stand = {"laeuft": False, "fertig": 0, "gesamt": 0}
+
+
+def nachlesen():
+    """Alle Belege mit der neuen Erkennung lesen. Ändert nur Lieferant, Beschreibung und Kategorie – und nur, was noch so
+    steht, wie es erkannt wurde (Lieferant, Beschreibung) bzw. noch „Sonstiges“ ist. Beträge und Daten bleiben.
+    Jede Änderung kommt in belege_nachgelesen und lässt sich rückgängig machen. Rückgabe: Anzahl geänderter Ausgaben."""
+    if not _nachlesen_sperre.acquire(blocking=False):
+        return 0
+    n = 0
+    try:
+        with db.connect() as con:
+            ids = [r[0] for r in con.execute(
+                "SELECT id FROM ausgaben a WHERE status != 'papierkorb' AND teil_von IS NULL"
+                " AND (beleg_datei IS NOT NULL OR COALESCE(beleg_text, '') != '')"
+                " AND NOT EXISTS (SELECT 1 FROM ausgaben t WHERE t.teil_von = a.id) ORDER BY id")]
+        _nachlesen_stand.update(laeuft=True, fertig=0, gesamt=len(ids))
+        ich = _einstellungen()
+        for aid in ids:
+            try:
+                n += _nachlesen_eine(aid, ich)
+            except Exception as x:          # ein kaputter Beleg darf den Rest nicht aufhalten
+                print(f"Beleg {aid} neu auslesen: {type(x).__name__}", flush=True)
+            _nachlesen_stand["fertig"] += 1
+        db.save_settings({NACHGELESEN_120: datetime.now().isoformat(timespec="seconds")})
+        if n:
+            print(f"Belege neu ausgelesen: {n} Ausgaben verbessert", flush=True)
+    finally:
+        _nachlesen_stand["laeuft"] = False
+        _nachlesen_sperre.release()
+    return n
+
+
+def _nachlesen_eine(aid, ich):
+    with db.connect() as con:
+        a = con.execute("SELECT * FROM ausgaben WHERE id = ?", (aid,)).fetchone()
+    if not a or a["status"] == PAPIERKORB:
+        return 0
+    a = dict(a)
+    neu = {}
+    pfad = _beleg_pfad(a)
+    if pfad and a["beleg_typ"] != "bild":
+        with open(pfad, "rb") as f:
+            neu = belege.auswerten(a["beleg_name"] or os.path.basename(pfad), f.read(), ich)
+        neu.pop("_volltext", None)
+        _lieferant_vorschlagen(neu, None)
+        if EIGENE_ERECHNUNG in neu["hinweise"]:
+            return 0
+    if not neu.get("lieferant") and not neu.get("artikel") and (a["beleg_text"] or "").strip():
+        t = belege.ocr_vorschlaege(a["beleg_text"], ich)        # Foto oder Scan: der erkannte Text
+        neu = {"lieferant": t["lieferant"] and _bekannter_lieferant(t["lieferant"], aid), "beschreibung": t["beschreibung"],
+               "artikel": [1] if t["beschreibung"] else [], "kategorie": t["kategorie"]}
+    if not neu:
+        return 0
+    alt_erkannt = json.loads(a["erkannt_json"] or "{}")
+    if alt_erkannt.get("nicht_nachlesen"):
+        return 0                        # Änderung wurde schon einmal rückgängig gemacht
+    alt, w = {}, {}
+    lieferant = neu.get("lieferant")
+    if lieferant and not a["paperless_id"] and (a["lieferant"] or "") in ("", alt_erkannt.get("lieferant") or "") \
+            and lieferant != a["lieferant"] and not belege.ist_eigen(lieferant, ich):
+        lieferant = _bekannter_lieferant(lieferant, aid)
+        if lieferant != a["lieferant"]:
+            w["lieferant"] = lieferant
+    besch = neu.get("beschreibung") if neu.get("artikel") else None     # nur, was aus den Artikeln kommt
+    if besch and (a["beschreibung"] or "") in ("", alt_erkannt.get("beschreibung") or "") and besch != a["beschreibung"]:
+        w["beschreibung"] = besch
+    if a["kategorie"] == "sonstiges":
+        k = _kategorie_waehlen(w.get("lieferant") or a["lieferant"], neu.get("kategorie"), aid, sonstiges=False)
+        if k and k != "sonstiges" and not (k == "anschaffung" and (a["status"] == "ok" or (a["betrag"] or 0) < 0)):
+            w["kategorie"] = k          # Anschaffung bei schon geprüften nicht von selbst – das zieht das Anlagenverzeichnis nach
+    if not w:
+        return 0
+    alt = {k: a[k] for k in w}
+    erkannt = alt_erkannt | {k: v for k, v in w.items() if k != "kategorie"}
+    if neu.get("artikel") and neu["artikel"] != [1]:
+        erkannt["artikel"] = neu["artikel"]
+    with db.connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        jetzt = con.execute("SELECT lieferant, beschreibung, kategorie, beleg_pruefsumme FROM ausgaben WHERE id = ?", (aid,)).fetchone()
+        if not jetzt or jetzt["beleg_pruefsumme"] != a["beleg_pruefsumme"] or any(jetzt[k] != a[k] for k in alt):
+            return 0                    # inzwischen geändert
+        try:
+            con.execute("SAVEPOINT nachlesen")
+            _setzen(con, aid, w, erkannt)
+        except sqlite3.IntegrityError as e:
+            if not db.ist_gesperrt_fehler(e) or "kategorie" not in w:
+                raise
+            con.execute("ROLLBACK TO nachlesen")        # Jahr abgeschlossen: Kategorie bleibt
+            w.pop("kategorie")
+            alt.pop("kategorie")
+            if not w:
+                return 0
+            _setzen(con, aid, w, erkannt)
+        con.execute("INSERT INTO belege_nachgelesen (ausgabe_id, alt_json, neu_json, erkannt_vorher, am) VALUES (?, ?, ?, ?, ?)",
+                    (aid, json.dumps(alt), json.dumps(w), a["erkannt_json"], datetime.now().isoformat(timespec="seconds")))
+    return 1
+
+
+def _setzen(con, aid, w, erkannt):
+    con.execute(f"UPDATE ausgaben SET {', '.join(k + ' = ?' for k in w)}, erkannt_json = ? WHERE id = ?",
+                [*w.values(), json.dumps(erkannt), aid])
+
+
+@bp.get("/api/belege/nachgelesen")
+def nachgelesen_liste():
+    with db.connect() as con:
+        rows = [dict(r) for r in con.execute(
+            "SELECT n.id, n.ausgabe_id, n.alt_json, n.neu_json, a.belegdatum, a.betrag, a.lieferant, a.status FROM belege_nachgelesen n"
+            " JOIN ausgaben a ON a.id = n.ausgabe_id WHERE n.erledigt = 0 AND a.status != 'papierkorb' ORDER BY a.belegdatum DESC, n.id")]
+    aus = []
+    for r in rows:
+        alt, neu = json.loads(r.pop("alt_json") or "{}"), json.loads(r.pop("neu_json") or "{}")
+        for x in (alt, neu):
+            if "kategorie" in x:
+                x["kategorie_name"] = KATEGORIEN.get(x["kategorie"], (x["kategorie"],))[0]
+        aus.append(r | {"alt": alt, "neu": neu})
+    return jsonify({"aenderungen": aus, "laeuft": _nachlesen_stand["laeuft"], "fertig": _nachlesen_stand["fertig"],
+                    "gesamt": _nachlesen_stand["gesamt"]})
+
+
+@bp.post("/api/belege/nachgelesen/<int:nid>/zurueck")
+def nachgelesen_zurueck(nid):
+    """Eine Änderung rückgängig machen – nur Felder, die seitdem niemand mehr angefasst hat."""
+    with db.connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        n = con.execute("SELECT * FROM belege_nachgelesen WHERE id = ? AND erledigt = 0", (nid,)).fetchone()
+        if not n:
+            return _fehler("Diese Änderung gibt es nicht mehr.", 404)
+        a = con.execute("SELECT * FROM ausgaben WHERE id = ?", (n["ausgabe_id"],)).fetchone()
+        alt, neu = json.loads(n["alt_json"] or "{}"), json.loads(n["neu_json"] or "{}")
+        w = {k: alt[k] for k in alt if k in ("lieferant", "beschreibung", "kategorie") and a and a[k] == neu.get(k)}
+        if a and w:
+            erkannt = json.loads(a["erkannt_json"] or "{}")
+            vorher = json.loads(n["erkannt_vorher"] or "{}")
+            for k in ("lieferant", "beschreibung", "artikel"):
+                if k in vorher:
+                    erkannt[k] = vorher[k]
+                else:
+                    erkannt.pop(k, None)
+            erkannt["nicht_nachlesen"] = True       # beim nächsten „Neu auslesen“ nicht wieder ändern
+            try:
+                _setzen(con, a["id"], w, erkannt)
+            except sqlite3.IntegrityError as e:
+                if db.ist_gesperrt_fehler(e):
+                    return _fehler("Das Jahr ist abgeschlossen – die Kategorie lässt sich dort nicht mehr ändern.", 409)
+                raise
+        con.execute("UPDATE belege_nachgelesen SET erledigt = 1 WHERE id = ?", (nid,))
+    return jsonify({"ok": True, "zurueck": sorted(w) if a else []})
+
+
+@bp.post("/api/belege/nachgelesen/ok")
+def nachgelesen_ok():
+    with db.connect() as con:
+        con.execute("UPDATE belege_nachgelesen SET erledigt = 1 WHERE erledigt = 0")
+    return jsonify({"ok": True})
+
+
+@bp.post("/api/belege/nachlesen")
+def nachlesen_anstossen():
+    """„Alle Belege neu auslesen“ (Einstellungen) – läuft im Hintergrund."""
+    if not _nachlesen_stand["laeuft"]:
+        _nachlesen_stand.update(laeuft=True, fertig=0, gesamt=0)
+        _im_hintergrund(nachlesen)
+    return jsonify({"laeuft": _nachlesen_stand["laeuft"]})
 
 
 @bp.post("/api/ausgaben/<int:aid>/texterkennung")

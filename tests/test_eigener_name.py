@@ -39,7 +39,7 @@ def test_ohne_einstellungen_trifft_nichts():
 
 
 def erkannt(monkeypatch, lieferant, **mehr):
-    monkeypatch.setattr(belege, "auswerten", lambda name, daten: {
+    monkeypatch.setattr(belege, "auswerten", lambda name, daten, ich=None: {
         "typ": "pdf", "lieferant": lieferant, "belegdatum": "2025-12-11", "betrag": 32.5, "ust_satz": None, "ust_betrag": None,
         "beschreibung": None, "kategorie": None, "message_id": None, "fundstellen": {}, "hinweise": [], **mehr})
 

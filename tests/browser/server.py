@@ -1,6 +1,6 @@
 """Testserver mit erfundenen Daten für die Browser-Tests (tests/browser). Nur Beispieldaten – keine echten Personen.
 
-Aufruf: python tests/browser/server.py <szenario>   (leer | basis | 111 | 114 | 116 | 117 | 118 | xss)
+Aufruf: python tests/browser/server.py <szenario>   (leer | basis | 111 | 114 | 116 | 117 | 118 | 119 | 120 | xss)
 Druckt „BEREIT <url>“, sobald der Server läuft; beendet sich, wenn der Test-Prozess ihn beendet.
 """
 import io
@@ -329,6 +329,27 @@ def szenario_119():
                               "laufzeit_monate": 12, "frist_anzahl": 2, "frist_einheit": "wochen"})
 
 
+def szenario_120():
+    """Seit 1.20: neue Belege (Artikel, Kategorie) und ältere, wie 1.19 sie gelesen hätte – dann neu ausgelesen."""
+    sys.path.insert(0, str(ROOT / "tests"))
+    import belege_muster as bm
+    c = main.app.test_client(); c.environ_base["HTTP_X_DJOS"] = "1"
+
+    def hoch(name, daten):
+        return c.post("/api/ausgaben/belege", data={"dateien": [(io.BytesIO(daten), name)]}, content_type="multipart/form-data").get_json()["neu"][0]
+    hoch("bestellung.eml", bm.shop_mail())
+    for name, daten, lieferant, besch in (("funk.pdf", bm.telefon(), "Funknetz Beispiel GmbH, Postfach 1000, 33333 Sendestadt", "Ihre Rechnung"),
+                                          ("licht.pdf", bm.ohne_rechtsform(), "Lichttechnik Probe · Inh. Jana Probe · Lampenweg 2", "")):
+        a = hoch(name, daten)
+        with db.connect() as con:
+            e = json.loads(con.execute("SELECT erkannt_json FROM ausgaben WHERE id = ?", (a["id"],)).fetchone()[0])
+            e.update(lieferant=lieferant, beschreibung=besch)
+            con.execute("UPDATE ausgaben SET lieferant = ?, beschreibung = ?, kategorie = 'sonstiges', erkannt_json = ? WHERE id = ?",
+                        (lieferant, besch, json.dumps(e), a["id"]))
+        c.put(f"/api/ausgaben/{a['id']}", json={"uebernehmen": True})
+    finanzen.nachlesen()
+
+
 def szenario_xss():
     """Jedes Textfeld enthält Schadcode; löst er im Browser aus, ruft er __x('<feld>') auf."""
     def X(feld):
@@ -394,6 +415,12 @@ def szenario_xss():
               content_type="multipart/form-data"), "beleg")
     ok(c.post("/api/ausgaben/belege", data={"dateien": [(io.BytesIO(b"From: " + X("mail_von").encode() + b"\nSubject: " + X("mail_betreff").encode()
                                                         + b"\n\nGesamt 9,99 EUR"), "kauf.eml")]}, content_type="multipart/form-data"), "eml")
+    # seit 1.20: neu ausgelesener Beleg – vorher/nachher mit Schadcode (wie aus einer manipulierten Sicherung)
+    nl = c.post("/api/ausgaben", json={"belegdatum": d(-9), "lieferant": "NL-Probe", "betrag": 3, "kategorie": "technik", "notiz": "n"}).get_json()["id"]
+    with db.connect() as con:
+        con.execute("INSERT INTO belege_nachgelesen (ausgabe_id, alt_json, neu_json, am) VALUES (?, ?, ?, ?)",
+                    (nl, json.dumps({"lieferant": X("nl_alt_lieferant"), "beschreibung": X("nl_alt_beschr"), "kategorie": X("nl_alt_kat")}),
+                     json.dumps({"lieferant": X("nl_neu_lieferant"), "beschreibung": X("nl_neu_beschr"), "kategorie": "technik"}), d(0)))
     ok(c.post("/api/fahrten", json={"datum": d(-3), "ziel": X("fahrt_ziel"), "km_einfach": 10}), "fahrt")
     ok(c.post("/api/anlagen", json={"bezeichnung": X("anlage_bez"), "anschaffung_am": d(-60), "kosten": 1500, "nutzungsdauer": 3}), "anlage")
     ok(c.post("/api/einnahmen", json={"datum": d(-2), "beschreibung": X("einnahme_beschr"), "betrag": "50"}), "einnahme")
@@ -433,6 +460,8 @@ if __name__ == "__main__":
         basis(); szenario_118()
     elif szenario == "119":
         basis(); szenario_119()
+    elif szenario == "120":
+        basis(); szenario_120()
     elif szenario == "xss":
         szenario_xss()
     from waitress import create_server

@@ -92,7 +92,7 @@ def test_foto_wird_im_hintergrund_gelesen(client, ocr):
     assert ocr[0]() == 1
     b = holen(client, a)
     assert (b["ocr"], b["status"], b["betrag"], b["ust_satz"]) == ("fertig", "neu", 42.46, 19.0)
-    assert b["belegdatum"] == b["bezahlt_am"] == "2026-03-14" and b["lieferant"] == "BAUMARKT BEISPIEL"
+    assert b["belegdatum"] == b["bezahlt_am"] == "2026-03-14" and b["lieferant"] == "Baumarkt Beispiel"
     assert b["erkannt"]["fundstellen"]["betrag"] == "SUMME EUR 42,46"
     assert any("Texterkennung" in h for h in b["erkannt"]["hinweise"])
 

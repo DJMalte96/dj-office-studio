@@ -135,7 +135,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - **Import alter Rechnungen und Angebote**: Bisherige PDFs hochladen (gemischt möglich – die App erkennt Rechnung oder Angebot selbst). Empfänger, Positionen und Vorschläge für Rechnungsposten werden erkannt und können übernommen werden, optional auch die Rechnungen selbst als Archiv und die Angebote (mit „gültig bis“ und Hinweisen) in die Angebotsliste.
 - **Finanzen**
   - **Belege aus dem Postfach**: Rechnungsmails nach eigenen Regeln (Ordner wie im Mailprogramm, optional Absender und Betreff) automatisch abholen und als Ausgabe übernehmen; danach als gelesen markiert, nichts kommt doppelt.
-  - **Ausgaben mit Belegen**: PDF-Rechnungen, Fotos (JPG, PNG, HEIC) und Kauf-Mails (.eml, .msg – z. B. von Beatport, iTunes/Apple, Amazon, Qobuz, Bandcamp) per Drag & Drop hochladen – auch ganze Mail-Ordner (Postfach-Export .mbox) oder Finder-Ordner mit Hunderten Mails auf einmal. Die App liest Lieferant, Datum, Betrag und Umsatzsteuer aus – bei **Fotos und Scans mit Texterkennung, vollständig lokal** – und schlägt eine Kategorie vor; man prüft nur noch und übernimmt. Ein **Belege-Ordner** wird automatisch eingelesen (Home Assistant: `/share/belege`) – praktisch mit Scanner-Apps, Cloud-Ordnern oder Mail-Regeln. Wer **Paperless-ngx** nutzt, lässt die App einfach den Ordner lesen, in dem Paperless die Ausgaben ablegt. Die Originale bleiben unverändert gespeichert, doppelte Belege werden erkannt, Gelöschtes landet im **Papierkorb** und lässt sich wiederherstellen. Ausgaben ohne Beleg (z. B. Parkautomat) gehen mit Notiz. Privatanteil in Prozent (z. B. Handyvertrag).
+  - **Ausgaben mit Belegen**: PDF-Rechnungen, Fotos (JPG, PNG, HEIC) und Kauf-Mails (.eml, .msg – z. B. von Beatport, iTunes/Apple, Amazon, Qobuz, Bandcamp) per Drag & Drop hochladen – auch ganze Mail-Ordner (Postfach-Export .mbox) oder Finder-Ordner mit Hunderten Mails auf einmal. Die App liest Lieferant, Datum, Betrag, Umsatzsteuer und die **gekauften Artikel** aus – bei **Fotos und Scans mit Texterkennung, vollständig lokal** – und schlägt anhand von Lieferant und Artikeln eine Kategorie vor; man prüft nur noch und übernimmt. Ein **Belege-Ordner** wird automatisch eingelesen (Home Assistant: `/share/belege`) – praktisch mit Scanner-Apps, Cloud-Ordnern oder Mail-Regeln. Wer **Paperless-ngx** nutzt, lässt die App einfach den Ordner lesen, in dem Paperless die Ausgaben ablegt. Die Originale bleiben unverändert gespeichert, doppelte Belege werden erkannt, Gelöschtes landet im **Papierkorb** und lässt sich wiederherstellen. Ausgaben ohne Beleg (z. B. Parkautomat) gehen mit Notiz. Privatanteil in Prozent (z. B. Handyvertrag).
   - **Belege in Dollar, Pfund und Franken**: Die App erkennt die Währung, rechnet zum Kurs der Europäischen Zentralbank vom Zahltag in Euro um und trägt den Betrag ins Feld ein – den Betrag vom Kontoauszug kann man jederzeit eintragen. Originalbetrag, Währung und Kurs stehen im Export.
   - **Beleg aufteilen**: Eine Rechnung mit Mischpult, Kabeln und etwas Privatem auf mehrere Kategorien verteilen – jeder Teil wird eine eigene Ausgabe mit demselben Beleg, eine Anschaffung kommt ins Anlagenverzeichnis.
   - **Beleg nachreichen**: Taucht der Beleg zu einer Ausgabe ohne Beleg doch noch auf, hängt man ihn an – kommt er per Mail oder Upload herein, schlägt die App die passende Ausgabe von selbst vor. Ausgaben mit „Beleg kommt noch“ (und Abo-Abbuchungen) erinnern auf der Startseite, per Benachrichtigung und beim Jahresabschluss.
@@ -386,6 +386,18 @@ Belege in das Feld ziehen – PDFs, Fotos oder Kauf-Mails als .eml/.msg. **Apple
 ![Screenshot: Ausgaben](docs/bilder/ausgaben.png)
 
 ![Screenshot: Beleg prüfen](docs/bilder/beleg-pruefen.png)
+
+#### Was die App aus einem Beleg liest
+
+- **Lieferant** – der Firmenname mit Rechtsform (GmbH, KG, e.K. …) aus Briefkopf, Absenderzeile über dem Adressfeld oder Fußzeile; bei kleinen Firmen ohne Rechtsform die Absenderzeile, sonst die Webseite im Beleg. Dein eigener Name, deine Anschrift, die Rechnungsadresse und Banken bzw. Zahlungsdienste (PayPal, Klarna …) zählen nie. Bei Mails ersetzt die App nichtssagende Absender wie „Kundenservice“ oder „noreply“ durch den Namen aus der Rechnung bzw. der Absender-Domain; bei selbst weitergeleiteten Mails nimmt sie den Händler aus der Rechnung. Steht der Lieferant schon in deinen Ausgaben, übernimmt sie deine Schreibweise („KLANGWERK GMBH“ → „Klangwerk“).
+- **Beschreibung** – die gekauften Artikel aus der Positionstabelle, z. B. „2 × XLR-Kabel 10 m, Mikrofonstativ u. a.“, statt eines Betreffs wie „Ihre Bestellung 302-…“.
+- **Kategorie** – zuerst die, die du beim selben Lieferanten zuletzt gewählt hast; sonst nach Lieferant (z. B. Mobilfunkanbieter → Telefon & Internet, Druckerei → Werbung, Parkhaus → Reisekosten) und nach den Artikeln (Kabel, Lautsprecher, Controller → Technik; Flyer → Werbung; Porto → Bürobedarf). Kostet ein einzelnes Teil mehr als 800 € netto, schlägt sie **Anschaffung** vor. Bei Marktplätzen wie Amazon oder eBay zählt immer, was gekauft wurde. Tankbelege bekommen mit dem Privatauto keine Kategorie, sondern einen Hinweis: Für Fahrten zu Auftritten zählt dann die Kilometerpauschale.
+
+Alles läuft auf dem eigenen Gerät, es geht nichts an fremde Dienste. Ist sich die App nicht sicher, lässt sie ein Feld lieber leer.
+
+**Vorhandene Belege neu auslesen:** Nach dem Update auf 1.20 liest die App alle vorhandenen Belege einmal im Hintergrund neu. Sie ändert dabei nur, was noch so dasteht, wie die App es damals erkannt hat – bzw. „Sonstiges“ als Kategorie –, nie Beträge oder Daten. Bei geprüften Ausgaben schlägt sie nicht von selbst „Anschaffung“ vor (das zöge das Anlagenverzeichnis nach), in abgeschlossenen Jahren bleibt die Kategorie. Unter Ausgaben steht danach, wie viele Belege sich verbessert haben; **Änderungen ansehen** zeigt vorher → nachher, **Rückgängig** nimmt eine Änderung zurück. Mit ⚙ Einstellungen → Ablage & Paperless → **Alle Belege neu auslesen** lässt sich das jederzeit wiederholen; Zurückgenommenes bleibt dabei, wie es ist.
+
+![Screenshot: Neu ausgelesene Belege](docs/bilder/belege-nachgelesen.png)
 
 #### Beleg nachreichen und „Belege fehlen“
 
@@ -772,6 +784,7 @@ rechnungen/
     postfach.py          Belege aus dem Postfach (IMAP) nach eigenen Regeln abholen
     handbuch.py          Handbuch in der App (README aus handbuch/, erzeugt von docs/handbuch.py)
     belege.py            Auslesen von Belegen (PDF, Fotos, Kauf-Mails .eml/.msg/.mbox)
+    beleginhalt.py       Lieferant, gekaufte Artikel und Kategorie aus dem Belegtext
     texterkennung.py     Texterkennung für Fotos und Scans (lokal, im eigenen Prozess)
     pdflesen.py          Lesen fremder PDFs im eigenen Prozess
     dateilesen.py        Outlook-Mails und HEIC-Vorschau im eigenen Prozess

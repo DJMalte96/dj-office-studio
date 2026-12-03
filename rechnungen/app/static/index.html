@@ -417,6 +417,10 @@
             <label class="inline"><input type="checkbox" name="belege_ordner_verschieben">
               Eingelesene Dateien in den Unterordner „übernommen“ verschieben <span class="opt">(aus = nur lesen, z. B. für die Ablage von Paperless)</span></label>
             <p class="mini-hinweis belege-ordner-hinweis">Alles, was in diesem Ordner landet (PDFs, E-Rechnungen, Fotos, Mails), erscheint unter Finanzen → Ausgaben bei „Neu – bitte prüfen“. Praktisch mit Scanner-Apps, Cloud-Ordnern oder Mail-Regeln. Mit <code>*</code> im Pfad werden mehrere Ordner gelesen, z. B. <code>…/DJ/*/Ausgaben</code> für alle Jahre.</p>
+            <div class="row nachlesen-zeile">
+              <button type="button" class="small secondary" id="nachlesen-starten">Alle Belege neu auslesen</button>
+              <span class="hint" id="nachlesen-status">Lieferant, Beschreibung und Kategorie mit der aktuellen Erkennung – selbst Eingetragenes bleibt, jede Änderung lässt sich zurücknehmen.</span>
+            </div>
             <label class="inline"><input type="checkbox" name="paperless_installiert">
               Paperless-ngx ist installiert – „An Paperless senden“ anzeigen</label>
             <label>Paperless-Eingangsordner (consume) <span class="opt nur-desktop">(z. B. Netzlaufwerk von Paperless)</span><input name="paperless_eingangsordner" placeholder="/share/paperless/consume"></label>
@@ -683,6 +687,13 @@
             <button type="button" class="small" id="papierkorb-angebot-holen">Wiederherstellen</button>
             <button type="button" class="small secondary" id="papierkorb-angebot-ansehen">Papierkorb ansehen</button>
             <button type="button" class="small secondary" id="papierkorb-angebot-zu">Im Papierkorb lassen</button>
+          </div>
+        </div>
+        <div class="nachgelesen hidden" id="nachgelesen" role="status">
+          <span id="nachgelesen-text"></span>
+          <div class="knopf-zeile" id="nachgelesen-knoepfe">
+            <button type="button" class="small" id="nachgelesen-ansehen">Änderungen ansehen</button>
+            <button type="button" class="small secondary" id="nachgelesen-ok">So lassen</button>
           </div>
         </div>
         <div class="mail-hilfe" id="mail-hilfe" hidden>
@@ -1283,6 +1294,18 @@
         <button type="button" data-dv-knopf="zip">⇩ Mit Belegen (ZIP)</button></div>
     </form>
   </dialog>
+  <dialog id="nachgelesen-dialog" class="dialog nachgelesen-dialog" aria-labelledby="nachgelesen-titel">
+    <form method="dialog" autocomplete="off">
+      <h2 id="nachgelesen-titel">Neu ausgelesene Belege</h2>
+      <p class="hint">Geändert wurde nur, was noch so stand, wie die App es damals erkannt hat – oder „Sonstiges“ war. Selbst Eingetragenes bleibt. Beträge und Daten sind unverändert.</p>
+      <div class="nl-tabelle">
+        <table class="list"><thead><tr><th>Datum</th><th class="num">Betrag</th><th>Was sich geändert hat</th><th></th></tr></thead>
+          <tbody id="nachgelesen-body"></tbody></table>
+      </div>
+      <div class="actions"><button type="button" class="secondary" data-nl="zu">Schließen</button>
+        <button type="button" data-nl="ok">Alle so lassen</button></div>
+    </form>
+  </dialog>
   <dialog id="stb-dialog" class="dialog" aria-labelledby="stb-titel">
     <form method="dialog" autocomplete="off">
       <h2 id="stb-titel">An den Steuerberater senden</h2>
@@ -1424,6 +1447,7 @@
   <script src="static/info.js"></script>
   <script src="static/stundenlohn.js"></script>
   <script src="static/steuerberater.js"></script>
+  <script src="static/nachlesen.js"></script>
   <script src="static/rundgang.js"></script>
 </body>
 </html>

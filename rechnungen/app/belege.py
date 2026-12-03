@@ -14,6 +14,7 @@ from datetime import date, datetime, timedelta
 from email import policy
 from email.utils import parsedate_to_datetime, parseaddr
 
+import beleginhalt
 import dateilesen
 import erechnung
 import grenzen
@@ -122,14 +123,16 @@ def gesamt_vorschlag(zeilen):
                 if m:
                     return zahl(m.group(1)), z[:80]
     for i, z in enumerate(zeilen):
-        if brutto.search(z) and not TEILSUMME.search(z) and not re.search(r"(?i)zwischen|sub\s*total|subtotal|einzelpreis", z):
+        if brutto.search(z) and not TEILSUMME.search(z) and not re.search(r"(?i)zwischen|sub\s*total|subtotal|einzelpreis", z) \
+                and not beleginhalt.ist_tabellenkopf(z):
             b, stelle = _betrag_nach(zeilen, i, umfang=2, mit_stelle=True)
             if b is not None:
                 return b, stelle[:80]
     for wort in GESAMT_WOERTER:
         muster = re.compile(rf"(?<![a-zäöü]){wort}(?![a-zäöü])", re.I)
         for i, z in enumerate(zeilen):
-            if muster.search(z) and not TEILSUMME.search(z) and not re.search(r"(?i)zwischen|sub\s*total|subtotal|vor steuern|netto|ohne", z):
+            if muster.search(z) and not TEILSUMME.search(z) and not re.search(r"(?i)zwischen|sub\s*total|subtotal|vor steuern|netto|ohne", z) \
+                    and not beleginhalt.ist_tabellenkopf(z):   # „Pos. Bezeichnung Menge Preis Summe“ (seit 1.20)
                 b, stelle = _betrag_nach(zeilen, i, mit_stelle=True)
                 if b is not None:
                     return b, stelle[:80]
@@ -272,6 +275,15 @@ def html_zu_text(roh):
     roh = re.sub(r"&#[xX]?[0-9a-fA-F]{8,};?", " ", roh)    # kein Zeichen – über 4300 Ziffern wirft int() einen Fehler
     text = html.unescape(ohne_tags(roh))
     return text
+
+
+def html_tabellen_text(roh):
+    """Wie html_zu_text, aber eine Tabellenzeile bleibt eine Zeile („Kabel | 2 | 19,90 €“) – für die gekauften Artikel."""
+    roh = ohne_bloecke(roh[:MAX_HTML], ("style", "script", "head"), " ")
+    roh = re.sub(r"(?i)<br\s*/?>|</(p|div|tr|li|h\d|table)>", "\n", roh)
+    roh = re.sub(r"(?i)</t[dh]>", " | ", roh)
+    roh = re.sub(r"&#[xX]?[0-9a-fA-F]{8,};?", " ", roh)
+    return html.unescape(ohne_tags(roh))
 
 
 def zeilen_aus(text):
@@ -433,8 +445,37 @@ def typ_von(name, daten):
     return "unbekannt"
 
 
-def auswerten(name, daten):
-    """Beleg auswerten → dict mit Vorschlägen (Werte können None sein) und Fundstellen zum Anzeigen."""
+def auswerten(name, daten, ich=None):
+    """Beleg auswerten → dict mit Vorschlägen (Werte können None sein) und Fundstellen zum Anzeigen.
+    ich: eigene Angaben (Name, Anschrift, Mail, Fahrzeug) – damit man nie selbst als Lieferant erkannt wird."""
+    ich = ich or {}
+    v = _auswerten(name, daten, ich)
+    _inhalt(v, ich)
+    return v
+
+
+def _inhalt(v, ich):
+    """Seit 1.20: Artikel → Beschreibung, Kategorie nach Lieferant und Artikeln."""
+    posten = v.pop("_posten", None) or []
+    text = v.pop("_text", "")
+    if posten and not v.get("_beschreibung_fest"):
+        v["beschreibung"] = beleginhalt.beschreibung(posten) or v["beschreibung"]
+    v.pop("_beschreibung_fest", None)
+    if posten:
+        v["artikel"] = [p["name"] for p in posten[:10]]
+    if v.get("kategorie") or v["typ"] in ("bild", "unbekannt"):
+        return
+    satz = v.get("ust_satz")
+    if satz is None and re.search(r"(?i)§\s*19\s*(?:abs\.?\s*1\s*)?ustg|kleinunternehmer", text):
+        satz = 0.0
+    k, hinweis = beleginhalt.kategorie(v.get("lieferant"), posten, v.get("absender_adresse"), satz, ich.get("fahrzeug") or "privat", text)
+    v["kategorie"] = k
+    if hinweis:
+        v["hinweise"].append(hinweis)
+
+
+def _auswerten(name, daten, ich):
+    eigen = lambda t: ist_eigen(t, ich)  # noqa: E731
     typ = typ_von(name, daten)
     v = {"typ": typ, "lieferant": None, "belegdatum": None, "betrag": None, "ust_satz": None, "ust_betrag": None,
          "beschreibung": None, "kategorie": None, "message_id": None, "fundstellen": {}, "hinweise": []}
@@ -478,7 +519,9 @@ def auswerten(name, daten):
         if pdflesen.lesen(daten).gekuerzt:
             v["hinweise"].append(f"Langes PDF: nur die ersten {pdflesen.MAX_SEITEN - 10} und die letzten 10 Seiten gelesen")
         zeilen = zeilen_aus(text)
-        v["lieferant"] = _lieferant_aus_pdf(zeilen)
+        kandidaten = beleginhalt.lieferanten(zeilen, eigen)
+        v["lieferant"] = kandidaten[0] if kandidaten else _lieferant_aus_pdf([z for z in zeilen if not eigen(z)])
+        v["_posten"], v["_text"] = beleginhalt.artikel(zeilen), text
     else:
         try:
             mail, anhaenge = mail_lesen(daten) if typ == "mail" else msg_lesen(daten)
@@ -492,9 +535,12 @@ def auswerten(name, daten):
         v["_volltext"] = "\n".join(x for x in (mail["betreff"], grenzen.text_begrenzen(mail["text"] or "") or html_zu_text(mail["html"] or "")) if x)
         v["belegdatum"] = mail["datum"]
         shop = shop_aus_absender(mail["absender"])
+        anzeige, adresse = parseaddr(mail["absender"] or "")
         if not shop:
-            v["absender_adresse"] = parseaddr(mail["absender"] or "")[1]
-        v["lieferant"] = shop[0] if shop else _anzeigename(mail["absender"])
+            v["absender_adresse"] = adresse
+        # „Kundenservice <noreply@mail.shop.de>“ → „Shop“; ein echter Anzeigename bleibt
+        anzeige_name = beleginhalt.anzeigename(anzeige, adresse)
+        v["lieferant"] = shop[0] if shop else anzeige_name or beleginhalt.mail_name("", adresse) or _anzeigename(mail["absender"])
         v["kategorie"] = shop[1] if shop else None
         v["beschreibung"] = mail["betreff"][:120] or None
         if rechnungen:
@@ -514,11 +560,24 @@ def auswerten(name, daten):
             if text.strip():
                 v["hinweise"].append("Werte aus der angehängten PDF-Rechnung")
                 v["_volltext"] += "\n" + text
+        aus_pdf, aus_html = bool(text.strip()), False
         if not text.strip():
             klartext = grenzen.text_begrenzen(mail["text"])
-            text = klartext if klartext.strip() and (BETRAG.search(klartext) or waehrung.erkennen(klartext)) \
-                else html_zu_text(mail["html"])
+            aus_html = not (klartext.strip() and (BETRAG.search(klartext) or waehrung.erkennen(klartext)))
+            text = html_zu_text(mail["html"]) if aus_html else klartext
         zeilen = zeilen_aus(text)
+        if not shop:
+            artikel_zeilen = zeilen_aus(html_tabellen_text(mail["html"])) if aus_html and mail["html"] else zeilen
+            v["_posten"], v["_text"] = beleginhalt.artikel(artikel_zeilen), text
+            kandidaten = beleginhalt.lieferanten(zeilen, eigen)
+            eigene_mail = ist_eigene_adresse(adresse, ich)
+            web = beleginhalt.domain_name(adresse.rsplit("@", 1)[-1]) if "@" in adresse else None
+            if eigene_mail or not anzeige_name:
+                # Weitergeleitet oder nur „Rechnung <noreply@…>“: Name aus der Rechnung, passend zur Absender-Domain
+                passend = [k for k in kandidaten if web and beleginhalt.gleicher_name(k, web)]
+                mit_form = [k for k in kandidaten if beleginhalt.RECHTSFORM.search(k)] if aus_pdf or eigene_mail else []
+                v["lieferant"] = next(iter(passend + mit_form), None) or (None if eigene_mail else web) or v["lieferant"]
+            v["lieferant_kandidaten"] = kandidaten[:5]
         if shop and shop[0] == "Amazon":
             v["hinweise"].append("Amazon-Bestellbestätigung – die Rechnung gibt es im Amazon-Konto unter Bestellungen. "
                                  "Für Kleinunternehmer reicht die Mail meist als Nachweis.")
@@ -528,6 +587,7 @@ def auswerten(name, daten):
             n = _anzahl_titel(shop[0], zeilen)
             if n:
                 v["beschreibung"] = f"{n} Titel" + (f" ({_format(zeilen)})" if _format(zeilen) else "")
+                v["_beschreibung_fest"] = True
 
     if not v["belegdatum"]:
         v["belegdatum"] = datum_vorschlag(zeilen)
@@ -563,6 +623,9 @@ def _aus_erechnung(v, rechnungen, shop=None):
         return
     v["belegdatum"] = r["datum"] or v["belegdatum"]
     v["beschreibung"] = erechnung.beschreibung(r) or v["beschreibung"]
+    v["_beschreibung_fest"] = True      # mit Rechnungsnummer – die Artikel zählen nur für die Kategorie
+    v["_posten"] = [{"name": p["name"][:70], "menge": int(p["menge"] or 1) if (p["menge"] or 1) == int(p["menge"] or 1) else 1,
+                     "preis": p["preis"], "netto": True} for p in r["posten"] if p.get("name")]
     v["betrag"] = erechnung.ausgabe_betrag(r)
     if r["waehrung"] != "EUR" and r["waehrung"] in waehrung.WAEHRUNGEN and r["brutto"] is not None:   # seit 1.18
         v["waehrung"], v["betrag_original"] = r["waehrung"], -abs(r["brutto"]) if r.get("gutschrift") else r["brutto"]
@@ -657,9 +720,15 @@ def ocr_vorschlaege(text, absender=None):
     datum = datum_vorschlag(zeilen)
     if datum and not "2000-01-01" <= datum <= (date.today() + timedelta(days=31)).isoformat():
         datum = None        # verlesenes Datum würde den Beleg ins falsche EÜR-Jahr schieben
-    kopf = [z for z in zeilen[:10] if re.search(r"[A-Za-zÄÖÜäöü]{3}", z) and not ist_eigen(z, absender or {})]
+    ich = absender or {}
+    kopf = [z for z in zeilen[:10] if re.search(r"[A-Za-zÄÖÜäöü]{3}", z) and not ist_eigen(z, ich)]
+    kandidaten = beleginhalt.lieferanten(zeilen, lambda t: ist_eigen(t, ich))
+    lieferant = kandidaten[0] if kandidaten else _lieferant_aus_pdf(kopf)
+    posten = beleginhalt.artikel(zeilen)
+    k, hinweis = beleginhalt.kategorie(lieferant, posten, None, satz, ich.get("fahrzeug") or "privat", "\n".join(zeilen))
     return {"betrag": betrag, "fundstelle": stelle, "ust_satz": satz, "ust_betrag": steuer, "belegdatum": datum,
-            "lieferant": _lieferant_aus_pdf(kopf), "unsicher": stelle == HOECHSTER}
+            "lieferant": lieferant, "unsicher": stelle == HOECHSTER,
+            "beschreibung": beleginhalt.beschreibung(posten), "kategorie": k, "hinweis": hinweis}
 
 
 def braucht_texterkennung(typ, betrag, daten):
