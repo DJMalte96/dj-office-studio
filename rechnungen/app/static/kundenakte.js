@@ -487,9 +487,11 @@ async function kaKundenListe(sec, kunden) {
   const zeilen = $$("tr[data-id]", tbody).map(tr => {
     const ku = kunden.find(x => x.id === Number(tr.dataset.id)), k = kennzahlen(ku.name);
     const td = tr.children[0];
-    td.replaceChildren(kundeLink(ku.name, true));
-    if (k.stamm) td.insertAdjacentHTML("beforeend", `<span class="ku-stamm">Stammkunde</span>`);
-    td.insertAdjacentHTML("beforeend", `<br><small>${esc([ku.strasse, [ku.plz, ku.ort].filter(Boolean).join(" ")].filter(Boolean).join(", "))}</small>`);
+    td.innerHTML = `<span class="mit-avatar">${avatar(ku.name)}<span class="ma-text"></span></span>`;
+    const text = $(".ma-text", td);
+    text.append(kundeLink(ku.name, true));
+    if (k.stamm) text.insertAdjacentHTML("beforeend", `<span class="ku-stamm">Stammkunde</span>`);
+    text.insertAdjacentHTML("beforeend", `<br><small>${esc([ku.strasse, [ku.plz, ku.ort].filter(Boolean).join(" ")].filter(Boolean).join(", "))}</small>`);
     tr.children[1].textContent = k.feiern.length;
     tr.children[1].insertAdjacentHTML("afterend", `<td class="num">${euroGanz(k.umsatz)}</td>
       <td>${k.naechste ? `nächste ${fmtDate(k.naechste)}` : k.letzte ? `zuletzt ${fmtDate(k.letzte)}` : "–"}</td>`);

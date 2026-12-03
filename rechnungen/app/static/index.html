@@ -7,6 +7,8 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%230b0b0b'/%3E%3Ccircle cx='18' cy='22' r='13' fill='%231a1a1a'/%3E%3Ccircle cx='18' cy='22' r='4.6' fill='%234ade80'/%3E%3Cpath d='M32 7 L32 15 L25.5 21.5' fill='none' stroke='%23e8e8e8' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
   <script src="static/theme.js"></script>
   <link rel="stylesheet" href="static/style.css">
+  <link rel="preload" href="static/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="static/design.css">
 </head>
 <body class="auf-start">
   <header>
@@ -25,45 +27,45 @@
       <span class="brand">DJ Office <em>Studio</em></span>
     </h1>
     <nav>
-      <button type="button" data-tab="start" class="active">Start</button>
+      <button type="button" data-tab="start" class="active"><svg class="nav-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>Start</button>
       <div class="menu">
         <button type="button" class="menu-kopf" aria-haspopup="true">Rechnungen <span class="pfeil">▾</span></button>
         <div class="menu-liste">
-          <button type="button" data-tab="neu">＋ Neue Rechnung</button>
-          <button type="button" data-tab="liste">☰ Rechnungen</button>
+          <button type="button" data-tab="neu"><svg class="nav-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Neue Rechnung</button>
+          <button type="button" data-tab="liste"><svg class="nav-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Rechnungen</button>
         </div>
       </div>
       <div class="menu">
         <button type="button" class="menu-kopf" aria-haspopup="true">Angebote <span class="pfeil">▾</span></button>
         <div class="menu-liste">
-          <button type="button" data-tab="angebot-neu">✎ Neues Angebot</button>
-          <button type="button" data-tab="angebote">❐ Angebote</button>
+          <button type="button" data-tab="angebot-neu"><svg class="nav-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Neues Angebot</button>
+          <button type="button" data-tab="angebote"><svg class="nav-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a2 2 0 0 1 2-2h11"/></svg>Angebote</button>
         </div>
       </div>
       <div class="menu" id="menu-dokumente">
         <button type="button" class="menu-kopf" aria-haspopup="true">Dokumente <span class="pfeil">▾</span></button>
         <div class="menu-liste">
-          <button type="button" data-tab="vertrag-neu">＋ Neuer Vertrag</button>
-          <button type="button" data-tab="vertraege">✍ Verträge</button>
-          <button type="button" data-tab="vertragsvorlage">§ Vertragsvorlage</button>
+          <button type="button" data-tab="vertrag-neu"><svg class="nav-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Neuer Vertrag</button>
+          <button type="button" data-tab="vertraege"><svg class="nav-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M5 15c2.5-5 4.5-7 6-4s3 3 7-5"/></svg>Verträge</button>
+          <button type="button" data-tab="vertragsvorlage"><svg class="nav-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>Vertragsvorlage</button>
         </div>
       </div>
       <div class="menu">
         <button type="button" class="menu-kopf" aria-haspopup="true">Finanzen <span class="pfeil">▾</span></button>
         <div class="menu-liste">
-          <button type="button" data-tab="finanzen">◔ Übersicht</button>
-          <button type="button" data-tab="ausgaben">↧ Ausgaben</button>
-          <button type="button" data-tab="fahrten">➜ Fahrten</button>
-          <button type="button" data-tab="anschaffungen">▣ Anschaffungen</button>
-          <button type="button" data-tab="euer">§ EÜR &amp; Export</button>
+          <button type="button" data-tab="finanzen"><svg class="nav-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>Übersicht</button>
+          <button type="button" data-tab="ausgaben"><svg class="nav-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Ausgaben</button>
+          <button type="button" data-tab="fahrten"><svg class="nav-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h14v-5l-2-5H7l-2 5z"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/><path d="M5 12h14"/></svg>Fahrten</button>
+          <button type="button" data-tab="anschaffungen"><svg class="nav-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>Anschaffungen</button>
+          <button type="button" data-tab="euer"><svg class="nav-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M11 20V5M17 20v-6M3 20h18"/></svg>EÜR &amp; Export</button>
         </div>
       </div>
       <div class="menu">
         <button type="button" class="menu-kopf" aria-haspopup="true">Stammdaten <span class="pfeil">▾</span></button>
         <div class="menu-liste">
-          <button type="button" data-tab="kunden">◉ Kunden</button>
-          <button type="button" data-tab="textbausteine">♪ Rechnungsposten</button>
-          <button type="button" data-tab="zahlungsbedingungen">€ Zahlungsbedingungen</button>
+          <button type="button" data-tab="kunden"><svg class="nav-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M16 3.5a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/></svg>Kunden</button>
+          <button type="button" data-tab="textbausteine"><svg class="nav-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>Rechnungsposten</button>
+          <button type="button" data-tab="zahlungsbedingungen"><svg class="nav-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>Zahlungsbedingungen</button>
         </div>
       </div>
     </nav>
@@ -78,7 +80,7 @@
   </header>
 
   <div id="warnung" class="banner hidden">
-    Für vollständige Rechnungen fehlt noch: <b id="warnung-fehlt">Name, IBAN</b>. Bitte oben rechts unter
+    Für vollständige Rechnungen fehlt noch: <b id="warnung-fehlt">Name, IBAN</b>. Bitte unter
     <a href="#" class="zu-einstellungen"><b>⚙ Einstellungen</b></a> eintragen – daraus werden Absenderzeile und Fußzeile erzeugt.
   </div>
   <div id="update-banner" class="banner update-banner hidden">
@@ -637,6 +639,16 @@
             </div>
           </div>
         </div>
+        <div class="card akzent-karte" data-thema="app">
+          <h3>Aussehen</h3>
+          <p class="hint">Akzentfarbe für Knöpfe, Markierungen und das Logo – gilt auf diesem Gerät.</p>
+          <div class="akzent-wahl" role="radiogroup" aria-label="Akzentfarbe">
+            <button type="button" data-akzent="gruen" role="radio"><span class="akzent-muster"></span>Neon-Grün</button>
+            <button type="button" data-akzent="gold" role="radio"><span class="akzent-muster"></span>Gold</button>
+            <button type="button" data-akzent="violett" role="radio"><span class="akzent-muster"></span>Violett</button>
+            <button type="button" data-akzent="blau" role="radio"><span class="akzent-muster"></span>Blau</button>
+          </div>
+        </div>
         <div class="card info-karte" data-thema="app">
           <div><strong>DJ Office Studio</strong> <span class="hint">Version <span id="app-version">–</span></span>
             <span id="update-status" class="nur-desktop"></span></div>
@@ -952,7 +964,7 @@
     <p class="nur-desktop">Deine Daten liegen nur auf diesem Computer – lade regelmäßig eine Sicherung herunter und lege sie an einem anderen Ort ab.</p>
     <p class="hint">Die Nutzung erfolgt ohne Gewähr. DJ Office Studio steht unter der
       <a href="https://github.com/DJMalte96/dj-office-studio/blob/main/LICENSE" target="_blank" rel="noopener">MIT-Lizenz ↗</a>.
-      Texterkennung: RapidOCR mit Modellen von PaddleOCR (Apache-Lizenz 2.0).</p>
+      Texterkennung: RapidOCR mit Modellen von PaddleOCR (Apache-Lizenz 2.0). Schrift: Inter (SIL Open Font License 1.1).</p>
     <div class="actions">
       <button type="button" id="hinweis-ok" autofocus>Verstanden</button>
     </div>
@@ -1448,6 +1460,7 @@
   <script src="static/stundenlohn.js"></script>
   <script src="static/steuerberater.js"></script>
   <script src="static/nachlesen.js"></script>
+  <script src="static/design.js"></script>
   <script src="static/rundgang.js"></script>
 </body>
 </html>

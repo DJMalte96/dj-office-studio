@@ -8,7 +8,7 @@
     { titel: "Willkommen bei DJ Office Studio 👋",
       text: "In zwei Minuten zeige ich dir, wo alles ist: Rechnungen und Angebote schreiben, Belege sammeln und am Jahresende alles für den Steuerberater. Du kannst jederzeit abbrechen – der Rundgang lässt sich unter ⚙ Einstellungen wiederholen." },
     { ziel: "nav", tab: "start", titel: "Das Menü",
-      text: "Hier oben erreichst du alles: Start, Rechnungen, Angebote, Finanzen und die Stammdaten (Kunden, Rechnungsposten, Zahlungsbedingungen)." },
+      text: "Hier erreichst du alles: Start, Rechnungen, Angebote, Finanzen und die Stammdaten (Kunden, Rechnungsposten, Zahlungsbedingungen)." },
     { ziel: "#einstellungen-btn", tab: "start", titel: "Zuerst: deine Angaben",
       text: "Unter ⚙ Einstellungen trägst du Name, Anschrift, Bankverbindung und Steuernummer ein und ob du Kleinunternehmer bist. Daraus entstehen Absender und Fußzeile jeder Rechnung. Dort richtest du auch den Mailversand und den Belege-Ordner ein." },
     { ziel: ".start-kopf", tab: "start", titel: "Die Startseite",

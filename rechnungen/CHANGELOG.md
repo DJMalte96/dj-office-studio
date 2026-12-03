@@ -2,6 +2,18 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.19.4 – 2026-12-03
+
+### Neues Aussehen
+- **Seitenleiste links**: Auf breiten Bildschirmen stehen alle Bereiche in einer dunklen Leiste – nach Gruppen sortiert, mit einheitlichen Symbolen; Suche, Einstellungen und Hell/Dunkel unten. Schmale Fenster und das Handy behalten ihr Menü.
+- **Kopfzeile je Seite** mit Brotkrumen („Finanzen › Ausgaben“), Suchfeld (⌘ K / Strg K) und bei den Rechnungen „＋ Neue Rechnung“; große Seitenüberschriften.
+- **Eigene Schrift (Inter)** – überall gleich, auch unter Windows; Beträge stehen sauber untereinander.
+- **Avatare** mit Initialen bei Kunden (offene Rechnungen, Archiv, Angebote, Kundenliste, Startseite) und Etikett „Bezahlt“ im Archiv.
+- **Leere Listen** mit kleiner Zeichnung und einem Satz, was hierher gehört.
+- **Bewegung**: weiche Seitenwechsel, Karten heben sich beim Darüberfahren, Zahlen bei „Dein Jahr“ zählen hoch, Platzhalter beim Laden – aus bei „Bewegung reduzieren“ im System.
+- **Akzentfarbe wählbar**: Neon-Grün, Gold, Violett oder Blau unter ⚙ Einstellungen → Über die App → Aussehen.
+- Ruhigere Flächen, feinere Linien und Schatten, Knöpfe mit Verlauf, Dialoge mit unscharfem Hintergrund, abgestimmter Dunkelmodus.
+
 ## 1.19.3 – 2026-12-03
 
 ### Neu

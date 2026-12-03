@@ -125,7 +125,8 @@ function renderAusgaben() {
     html = ok.map(a => zeile(a)).join("");
   }
   $("#ausgaben-body").innerHTML = html
-    || `<tr><td colspan="7" class="hint">${q || kat ? "Keine Treffer." : `Noch keine Ausgaben für ${fin.jahr} – Belege oben hineinziehen.`}</td></tr>`;
+    || (q || kat ? `<tr><td colspan="7" class="hint">Keine Treffer.</td></tr>`
+      : leerZeile(7, "beleg", `Noch keine Ausgaben für ${fin.jahr}`, "Belege oben hineinziehen – PDF, Foto oder Kauf-Mail. Lieferant, Betrag und Kategorie liest die App selbst aus."));
   gesperrtZeile($("#ausgaben-body").closest("table"), fin.jahr);
   const summe = ok.reduce((s, a) => s + (a.betrag || 0), 0);
   $("#ausgaben-summe").textContent = ok.length ? `${fin.jahr}: ${ok.length} Ausgabe${ok.length === 1 ? "" : "n"} · Summe ${euro2(summe)}` : "";
@@ -523,7 +524,7 @@ function renderFahrten() {
       <td class="btns">${f.gesperrt ? `<button type="button" class="small secondary" data-act="bearbeiten" title="Ansehen">Ansehen</button>`
         : `<button type="button" class="small secondary" data-act="bearbeiten" title="Kilometer oder Ziel ändern">✎</button><button type="button" class="icon del" data-act="loeschen" title="${f.rechnung_id && f.quelle !== "hand" ? "Fahrt entfernen – für diese Rechnung wird dann keine Fahrt mehr angelegt" : "Fahrt löschen"}">✕</button>`}</td>
     </tr>`).join("")
-    || `<tr><td colspan="7" class="hint">Noch keine Fahrten ${fahrt.jahr}. Sie entstehen automatisch mit jeder Rechnung – für ältere Rechnungen „Fahrten nachberechnen“.</td></tr>`;
+    || leerZeile(7, "fahrt", `Noch keine Fahrten ${fahrt.jahr}`, "Sie entstehen automatisch mit jeder Rechnung – für ältere Rechnungen „Fahrten nachberechnen“.");
   gesperrtZeile($("#fahrten-body").closest("table"), fahrt.jahr);
   $("#fahrten-nachberechnen").disabled = istZu(fahrt.jahr);
   $("#fahrten-ohne").textContent = d.ohne_fahrt.length
@@ -621,7 +622,7 @@ async function ladeAnlagen() {
       <td class="num">${a.abgang_am && a.abgang_am.startsWith(anl.jahr) ? `<small>Abgang: Restwert ${euro2(a.abgang_restwert)} · Erlös ${euro2(a.abgang_erloes)}</small>` : euro2(a.restwert_ende)}</td>
       <td class="btns"><button type="button" class="small secondary" data-act="bearbeiten" title="Bearbeiten">✎</button></td>
     </tr>`;
-  }).join("") || `<tr><td colspan="7" class="hint">Keine Anschaffungen über 800 € in ${anl.jahr}.</td></tr>`;
+  }).join("") || leerZeile(7, "anschaffung", `Keine Anschaffungen über 800 € in ${anl.jahr}`, "Teure Technik wird hier über die Nutzungsjahre abgeschrieben.");
   const summe = anl.liste.reduce((s, a) => s + a.afa, 0);
   gesperrtZeile($("#anlagen-body").closest("table"), anl.jahr);
   $("#anlagen-summe").innerHTML = anl.liste.length ? `Abschreibung ${anl.jahr} gesamt: <b>${euro2(summe)}</b>` : "";
@@ -1773,7 +1774,7 @@ async function zeigeAbos() {
         <td class="num">${euro2(a.betrag_aktuell)}${p ? `<small>seit ${fmtDate(p.ab)}</small>` : ""}</td>
         <td>${a.beendet ? `beendet am ${fmtDate(a.ende)}` : a.naechste ? fmtDate(a.naechste) : "–"}${a.offen ? `<small><b>${a.offen} fällig</b> – unter „Neu“</small>` : ""}${a.ende && !a.beendet ? `<small>endet ${fmtDate(a.ende)}</small>` : ""}${a.kuendigung ? `<small class="${a.kuendigung.erinnern ? "frist-bald" : ""}">kündbar bis ${fmtDate(a.kuendigung.kuendigen_bis)}</small>` : ""}</td>
         <td class="btns"><button type="button" class="small secondary" data-abos="bearbeiten" title="Bearbeiten, Preis ändern, kündigen">✎</button></td></tr>`;
-    }).join("") || `<tr><td colspan="5" class="hint">Noch keine Abos – z. B. Musikpool oder DJ-Software einmal anlegen.</td></tr>`}</tbody></table>
+    }).join("") || leerZeile(5, "abo", "Noch keine Abos", "Musikpool, DJ-Software, Cloud-Speicher – einmal anlegen, den Rest erledigt die App.")}</tbody></table>
     <p class="hint">Am Tag der Abbuchung erscheint das Abo unter „Neu – bitte prüfen“. Erst nach dem Bestätigen zählt es in der EÜR. Kommt die Rechnung als Mail oder PDF, hängt die App sie an.</p>`;
   $("#abos-aktionen").innerHTML = `<button type="button" data-abos="schliessen">Schließen</button>`;
   $("#abos-titel-knopf").hidden = false;

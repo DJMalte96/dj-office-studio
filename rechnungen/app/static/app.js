@@ -64,6 +64,34 @@ function fmtDate(iso) {
 
 const today = () => new Date().toISOString().slice(0, 10);
 
+/* Seit 1.19.4: Avatare mit Initialen und leere Listen mit kleiner Zeichnung */
+const AV_TOENE = [152, 205, 262, 330, 22, 42, 182, 292];
+function initialen(name) {
+  const w = String(name ?? "").replace(/[^\p{L}\p{N}\s-]/gu, " ").split(/[\s-]+/).filter(Boolean);
+  if (!w.length) return "?";
+  return (w.length > 1 ? w[0][0] + w[w.length - 1][0] : w[0].slice(0, 2)).toUpperCase();
+}
+function avatar(name, klein = false) {
+  let h = 0;
+  for (const c of String(name ?? "")) h = (h * 31 + c.codePointAt(0)) >>> 0;
+  return `<span class="avatar${klein ? " klein" : ""}" data-ton="${h % AV_TOENE.length}" aria-hidden="true">${esc(initialen(name))}</span>`;
+}
+const LEER_HG = `<circle class="hg" cx="60" cy="46" r="40"/>`;
+const LEER_BILDER = {
+  rechnung: `<rect class="blatt" x="38" y="14" width="44" height="60" rx="6"/><path class="l" d="M47 29h26M47 37h20M47 45h24"/><circle class="a" cx="78" cy="66" r="12"/><path class="a-text" d="M82 62a5 5 0 1 0 0 8M73 64.5h7M73 67.5h7"/>`,
+  angebot: `<rect class="blatt" x="38" y="14" width="44" height="60" rx="6"/><path class="l" d="M47 29h26M47 37h20M47 45h14"/><path class="a" d="m66 74 18-18 6 6-18 18-8 2z"/>`,
+  beleg: `<path class="blatt" d="M42 14h36v62l-6-4-6 4-6-4-6 4-6-4-6 4z"/><path class="l" d="M50 28h20M50 36h20M50 44h12"/><circle class="a" cx="80" cy="64" r="12"/><path class="a-text" d="m74.5 64 4 4 7-7.5"/>`,
+  vertrag: `<rect class="blatt" x="38" y="14" width="44" height="60" rx="6"/><path class="l" d="M47 27h26M47 35h22"/><path class="a-linie" d="M45 60c4-9 7-11 9-6s4 5 8-2 6-6 8 0 4 3 7-1"/><path class="l" d="M45 67h30"/>`,
+  fahrt: `<path class="l gestrichelt" d="M24 72c20-2 30-14 40-26s20-20 30-21"/><circle class="blatt" cx="24" cy="72" r="5"/><path class="a" d="M94 8a10 10 0 0 0-10 10c0 7.5 10 16 10 16s10-8.5 10-16A10 10 0 0 0 94 8z"/><circle class="a-loch" cx="94" cy="18" r="3.5"/>`,
+  anschaffung: `<path class="blatt" d="M60 16 86 29v32L60 76 34 61V29z"/><path class="l" d="m34 29 26 13 26-13M60 42v34"/><circle class="a" cx="84" cy="66" r="11"/><path class="a-text" d="M84 61v10M79 66h10"/>`,
+  abo: `<circle class="blatt" cx="58" cy="46" r="27"/><circle class="l" cx="58" cy="46" r="18"/><circle class="l" cx="58" cy="46" r="11"/><circle class="a" cx="58" cy="46" r="6"/><path class="a-linie" d="M93 28a38 38 0 0 1-3 38"/><path class="a-linie" d="m84 61 6 5 5-6"/>`,
+  kunde: `<circle class="blatt" cx="50" cy="35" r="12"/><path class="blatt" d="M28 74a22 22 0 0 1 44 0z"/><circle class="a" cx="78" cy="40" r="9"/><path class="a" d="M63 74a16 16 0 0 1 31 0z"/>`,
+};
+function leerZustand(art, titel, text) {
+  return `<div class="leer"><svg viewBox="0 0 120 92" aria-hidden="true">${LEER_HG}${LEER_BILDER[art] || ""}</svg><b>${esc(titel)}</b><span>${esc(text)}</span></div>`;
+}
+const leerZeile = (spalten, art, titel, text) => `<tr class="leer-zeile"><td colspan="${spalten}">${leerZustand(art, titel, text)}</td></tr>`;
+
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
@@ -1398,7 +1426,7 @@ function renderOffen() {
         <td></td><td></td>
       </tr>
       ${offen.map(r => `<tr data-id="${r.id}">
-        <td><a href="#" class="rlink" title="${r.festgeschrieben ? "PDF öffnen (festgeschrieben)" : "Im Editor öffnen"}">${esc(rechnungsName(r))}</a>${artChip(r)}${schloss(r)}${versandChip(r)}${mahnChips(r)}</td>
+        <td><span class="mit-avatar">${avatar(r.kunde.name)}<span><a href="#" class="rlink" title="${r.festgeschrieben ? "PDF öffnen (festgeschrieben)" : "Im Editor öffnen"}">${esc(rechnungsName(r))}</a>${artChip(r)}${schloss(r)}${versandChip(r)}${mahnChips(r)}<br><small>${esc(r.kunde.name)}</small></span></span></td>
         <td class="num">${betragZelle(r)}</td>
         <td title="${r.ziel ? `fällig am ${utcToDe(r.ziel.faellig)}` : ""}">${fristBadge(r.ziel)}</td>
         <td class="haken-spalte"><input type="checkbox" class="offen-haken" title="Als bezahlt markieren → ins Archiv"></td>
@@ -1488,15 +1516,16 @@ function renderListe() {
       <td>${esc(r.nummer)}${artChip(r)}${schloss(r)}${stornoChip(r)}${versandChip(r)}${r.paperless_am
         ? plChip(r) : ""}${r.gesperrt ? ` <span class="lock" title="Einnahme in einem abgeschlossenen Jahr">🔒 ${(r.storno_von ? r.datum : r.bezahlt_am || "").slice(0, 4)}</span>` : ""}</td>
       <td>${fmtDate(r.datum)}</td>
-      <td><button type="button" class="kunde-link" data-akte="${esc(r.kunde.name)}" title="Kundenakte öffnen">${esc(r.kunde.name)}</button><br><small>${esc(r.kunde.ort)}</small></td>
+      <td><span class="mit-avatar">${avatar(r.kunde.name)}<span><button type="button" class="kunde-link" data-akte="${esc(r.kunde.name)}" title="Kundenakte öffnen">${esc(r.kunde.name)}</button><br><small>${esc(r.kunde.ort)}</small></span></span></td>
       <td class="num">${fmtEuro(r.gesamt)}</td>
       <td>${r.storno_von || r.storniert_durch ? `<span class="frist neutral">${r.storno_von ? "Storno" : "storniert"}</span>`
-        : `<input type="checkbox" class="bezahlt" checked${r.gesperrt ? ` disabled title="Bezahlt in einem abgeschlossenen Jahr – zum Ändern das Jahr wieder öffnen"`
+        : `<span class="status-pill ok">Bezahlt</span><input type="checkbox" class="bezahlt" checked${r.gesperrt ? ` disabled title="Bezahlt in einem abgeschlossenen Jahr – zum Ändern das Jahr wieder öffnen"`
           : ` title="Haken entfernen = zurück zu den offenen Rechnungen"`}>`}</td>
       <td class="btns">${aktionen("pdf", "senden", ...(r.storno_von ? [] : ["kopie"]), ...(!r.festgeschrieben ? ["edit", "del"]
         : r.storno_von || r.storniert_durch ? [] : ["storno"]))}</td>
     </tr>`).join("") ||
-    `<tr><td colspan="7" class="hint">${q ? "Keine Treffer im Archiv." : "Noch keine bezahlten oder stornierten Rechnungen im Archiv."}</td></tr>`;
+    (q ? `<tr><td colspan="7" class="hint">Keine Treffer im Archiv.</td></tr>`
+      : leerZeile(7, "rechnung", "Noch nichts im Archiv", "Bezahlte und stornierte Rechnungen landen hier – einfach oben bei den offenen Rechnungen den Haken bei „Bezahlt“ setzen."));
   $("#liste-summe").textContent = list.length
     ? `${list.length} Rechnung${list.length === 1 ? "" : "en"} · Summe ${fmtEuro(list.reduce((s, r) => s + r.gesamt, 0))}` : "";
   renderAuswahl();
@@ -1818,7 +1847,7 @@ function renderAngebote() {
       <td class="auswahl-spalte"><input type="checkbox" class="auswahl"${auswahlA.has(a.id) ? " checked" : ""} title="Markieren (Herunterladen / Paperless)"></td>
       <td>${esc(a.nummer)}${versandChip(a)}${a.paperless_am ? plChip(a) : ""}</td>
       <td>${fmtDate(a.datum)}</td>
-      <td>${esc(a.kunde.name)}<br><small>${esc(a.kunde.ort)}</small></td>
+      <td><span class="mit-avatar">${avatar(a.kunde.name)}<span>${esc(a.kunde.name)}<br><small>${esc(a.kunde.ort)}</small></span></span></td>
       <td class="num">${fmtEuro(a.gesamt)}</td>
       <td>${gueltigBadge(a)}${(() => {
         const anz = anzahlungenZu(a);
@@ -1836,7 +1865,8 @@ function renderAngebote() {
         <button type="button" class="icon del" data-act="del" title="Angebot löschen" aria-label="Löschen">✕</button>
       </td>
     </tr>`).join("") ||
-    `<tr><td colspan="8" class="hint">${q ? "Keine Treffer." : "Noch keine Angebote – mit „＋ Neues Angebot“ das erste schreiben."}</td></tr>`;
+    (q ? `<tr><td colspan="8" class="hint">Keine Treffer.</td></tr>`
+      : leerZeile(8, "angebot", "Noch keine Angebote", "Mit „＋ Neues Angebot“ das erste schreiben – daraus werden später mit einem Klick Vertrag und Rechnung."));
   kaAngeboteErgaenzen();   // „Bar bezahlt“, Kundenakte (kundenakte.js)
   const offen = state.angebote.filter(a => a.status === "offen");
   $("#angebote-summe").textContent = state.angebote.length
@@ -2185,7 +2215,8 @@ async function renderStamm(table) {
         ${items.map(it => `<tr data-id="${it.id}"><td>${cfg.zeile(it)}</td><td>${cfg.info(it)}</td>
           <td class="btns"><button class="small secondary" data-act="edit">Bearbeiten</button>
           <button class="small danger" data-act="del">Löschen</button></td></tr>`).join("")
-          || `<tr><td class="hint">Noch keine Einträge.</td></tr>`}
+          || (table === "kunden" ? leerZeile(3, "kunde", "Noch keine Kunden", "Oben im Formular den ersten Kunden anlegen – oder einfach eine Rechnung schreiben.")
+            : `<tr><td class="hint">Noch keine Einträge.</td></tr>`)}
       </tbody></table>
     </div>`;
 
@@ -2528,7 +2559,7 @@ async function renderStart() {
     ${offen.slice(0, 5).map(r => {
       const st = !r.ziel ? "" : r.ziel.rest < 0 ? "rot" : r.ziel.rest <= 3 ? "gelb" : "gruen";
       const m = r.mahnungen || [];
-      return `<div class="start-karte ${st}" data-rechnung="${r.id}"><div class="z1"><span>${esc(r.kunde.name)}</span><span>${(r.teilzahlungen || []).length ? `noch ${euroCent(offenRest(r))}` : euroCent(r.gesamt)}</span></div>
+      return `<div class="start-karte ${st}" data-rechnung="${r.id}"><div class="z1"><span>${avatar(r.kunde.name, true)}${esc(r.kunde.name)}</span><span>${(r.teilzahlungen || []).length ? `noch ${euroCent(offenRest(r))}` : euroCent(r.gesamt)}</span></div>
         <small>${artChip(r)}Rechnung ${esc(r.nummer)} · ${r.ziel ? (r.ziel.rest < 0 ? `<b>${-r.ziel.rest} ${-r.ziel.rest === 1 ? "Tag" : "Tage"} überfällig</b>` : r.ziel.rest === 0 ? "heute fällig" : `fällig in ${r.ziel.rest} ${r.ziel.rest === 1 ? "Tag" : "Tagen"}`) : "ohne Frist"}${m.length ? ` · ${MAHN_KURZ[m.at(-1).stufe]} ${fmtDate(m.at(-1).datum)}` : ""}</small>
         <div class="k">${r.ziel && r.ziel.rest < 0 && m.length < 3 ? `<button type="button" class="small" data-start="mahnen">${NAECHSTE_MAHNUNG[m.length]}</button>` : ""}
           ${OHNE_UEBERWEISUNG.test(r.zahlungsbedingung || "") ? "" : `<button type="button" class="small secondary" data-start="qr">QR</button>`}
@@ -2549,7 +2580,7 @@ async function renderStart() {
   if (!faellig.length && !belegPunkt) leer.push("keine Belege zu prüfen");
   if (angebote.length) spalten.push(`<div class="start-spalte"><h3>Angebote <small>${euroGanz(angebote.filter(a => a.rest === null || a.rest >= 0).reduce((s, a) => s + a.gesamt, 0))} offen</small></h3>
     ${angebote.slice(0, 5).map(a => `<div class="start-karte ${nachfassenFaellig(a) ? "gelb nachfassen" : a.rest !== null && a.rest < 0 ? "" : a.rest !== null && a.rest <= 3 ? "gelb" : "gruen"}" data-angebot="${a.id}">
-      <div class="z1"><span>${esc(a.kunde.name)}</span><span>${euroCent(a.gesamt)}</span></div>
+      <div class="z1"><span>${avatar(a.kunde.name, true)}${esc(a.kunde.name)}</span><span>${euroCent(a.gesamt)}</span></div>
       <small>Angebot ${esc(a.nummer)} · ${a.rest === null ? "ohne Frist" : a.rest < 0 ? `seit ${-a.rest} ${-a.rest === 1 ? "Tag" : "Tagen"} abgelaufen` : a.rest === 0 ? "läuft heute ab" : `noch ${a.rest} ${a.rest === 1 ? "Tag" : "Tage"} gültig`}${nachfassenFaellig(a) ? `<span class="nf-hinweis">${keineAntwort(a)}</span>` : nachgefragtChip(a)}</small>
       <div class="k">${nachfassenFaellig(a) ? `<button type="button" class="small" data-start="nachfragen">Nachfragen</button>` : ""}${a.rest !== null && a.rest < 0 ? `<button type="button" class="small secondary" data-start="abgelehnt">Abgelehnt</button>`
         : `<button type="button" class="small" data-start="zu-rechnung">→ Rechnung</button><button type="button" class="small secondary" data-ka-start="bar" title="Bar bezahlt – Quittung von Hand">Bar bezahlt</button>`}<button type="button" class="small secondary" data-start="angebot">Ansehen</button></div></div>`).join("")}

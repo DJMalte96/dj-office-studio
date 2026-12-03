@@ -300,7 +300,7 @@ def _asset_version(name):
 def index():
     with open(os.path.join(STATIC_DIR, "index.html"), encoding="utf-8") as f:
         html = f.read()
-    for name in ("theme.js", "style.css", "datum.js", "app.js", "finanzen.js", "rundgang.js", "vertraege.js", "kundenakte.js", "sicherung.js", "handy.js", "einstellungen.js", "meldungen.js", "info.js", "stundenlohn.js", "steuerberater.js"):
+    for name in ("theme.js", "style.css", "datum.js", "app.js", "finanzen.js", "rundgang.js", "vertraege.js", "kundenakte.js", "sicherung.js", "handy.js", "einstellungen.js", "meldungen.js", "info.js", "stundenlohn.js", "steuerberater.js", "design.css", "nachlesen.js", "design.js"):
         html = html.replace(f'"static/{name}"', f'"static/{name}?v={_asset_version(name)}"')
     return Response(html, mimetype="text/html", headers={"Cache-Control": "no-cache"})
 

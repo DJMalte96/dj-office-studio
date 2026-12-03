@@ -29,7 +29,7 @@ async function ladeVertraege() {
         ${v.status !== "unterschrieben" ? `<button type="button" class="small" data-vt-act="unterschrieben">✓ Unterschrieben</button>` : ""}
         <button type="button" class="small secondary" data-vt-act="oeffnen">Ansehen</button>
         ${v.status !== "unterschrieben" ? `<button type="button" class="icon del" data-vt-act="loeschen" title="Vertrag löschen" aria-label="Vertrag löschen">✕</button>` : ""}</td>
-    </tr>`).join("") || `<tr><td colspan="5" class="hint">Noch keine Verträge – mit „＋ Neuer Vertrag“ den ersten anlegen.</td></tr>`;
+    </tr>`).join("") || leerZeile(5, "vertrag", "Noch keine Verträge", "Mit „＋ Neuer Vertrag“ den ersten anlegen – unterschreiben geht auch mit dem Finger.");
   await kaVertraegeErgaenzen();   // Stand der Rechnungen, → Rechnung, Bar bezahlt, Kundenakte (kundenakte.js)
 }
 
