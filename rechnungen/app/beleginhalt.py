@@ -1,4 +1,4 @@
-"""Seit 1.20: Wer hat den Beleg ausgestellt, was wurde gekauft und welche Kategorie passt – nur aus dem Belegtext,
+"""Seit 1.19.3: Wer hat den Beleg ausgestellt, was wurde gekauft und welche Kategorie passt – nur aus dem Belegtext,
 ohne fremde Dienste. Grundsatz wie überall beim Auslesen: lieber kein Vorschlag als ein falscher."""
 import re
 

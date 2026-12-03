@@ -395,7 +395,7 @@ Belege in das Feld ziehen – PDFs, Fotos oder Kauf-Mails als .eml/.msg. **Apple
 
 Alles läuft auf dem eigenen Gerät, es geht nichts an fremde Dienste. Ist sich die App nicht sicher, lässt sie ein Feld lieber leer.
 
-**Vorhandene Belege neu auslesen:** Nach dem Update auf 1.20 liest die App alle vorhandenen Belege einmal im Hintergrund neu. Sie ändert dabei nur, was noch so dasteht, wie die App es damals erkannt hat – bzw. „Sonstiges“ als Kategorie –, nie Beträge oder Daten. Bei geprüften Ausgaben schlägt sie nicht von selbst „Anschaffung“ vor (das zöge das Anlagenverzeichnis nach), in abgeschlossenen Jahren bleibt die Kategorie. Unter Ausgaben steht danach, wie viele Belege sich verbessert haben; **Änderungen ansehen** zeigt vorher → nachher, **Rückgängig** nimmt eine Änderung zurück. Mit ⚙ Einstellungen → Ablage & Paperless → **Alle Belege neu auslesen** lässt sich das jederzeit wiederholen; Zurückgenommenes bleibt dabei, wie es ist.
+**Vorhandene Belege neu auslesen:** Nach dem Update auf 1.19.3 liest die App alle vorhandenen Belege einmal im Hintergrund neu. Sie ändert dabei nur, was noch so dasteht, wie die App es damals erkannt hat – bzw. „Sonstiges“ als Kategorie –, nie Beträge oder Daten. Bei geprüften Ausgaben schlägt sie nicht von selbst „Anschaffung“ vor (das zöge das Anlagenverzeichnis nach), in abgeschlossenen Jahren bleibt die Kategorie. Unter Ausgaben steht danach, wie viele Belege sich verbessert haben; **Änderungen ansehen** zeigt vorher → nachher, **Rückgängig** nimmt eine Änderung zurück. Mit ⚙ Einstellungen → Ablage & Paperless → **Alle Belege neu auslesen** lässt sich das jederzeit wiederholen; Zurückgenommenes bleibt dabei, wie es ist.
 
 ![Screenshot: Neu ausgelesene Belege](docs/bilder/belege-nachgelesen.png)
 

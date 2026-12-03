@@ -137,7 +137,7 @@ def test_gutschrift_lernt_nicht_anschaffung(client):
     client.post("/api/ausgaben", json={"belegdatum": "2026-01-05", "lieferant": "Musikhaus Probe GmbH", "betrag": 1500,
                                        "kategorie": "anschaffung", "notiz": "x"})
     a = einer(client, daten=ubl(gutschrift=True))
-    assert a["kategorie"] == "technik"      # seit 1.20 nach dem Artikel (XLR-Kabel) – nie die gelernte Anschaffung
+    assert a["kategorie"] == "technik"      # seit 1.19.3 nach dem Artikel (XLR-Kabel) – nie die gelernte Anschaffung
     r = client.put(f"/api/ausgaben/{a['id']}", json={"uebernehmen": True, "kategorie": "anschaffung"})
     assert r.status_code == 400 and "Gutschrift" in r.get_json()["error"]
     r = client.post("/api/ausgaben", json={"belegdatum": "2026-01-05", "lieferant": "X", "betrag": -5,

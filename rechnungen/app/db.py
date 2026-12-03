@@ -141,7 +141,7 @@ CREATE TABLE IF NOT EXISTS ausgaben (
 CREATE INDEX IF NOT EXISTS ausgaben_pruefsumme ON ausgaben(beleg_pruefsumme);
 -- Fahrten zu Veranstaltungen (automatisch je Rechnung oder von Hand)
 -- Endgültig aus dem Papierkorb gelöscht: damit Paperless bzw. der Nur-lesen-Ordner sie nicht wieder hereinholen
--- Seit 1.20: vorhandene Belege neu ausgelesen – was sich geändert hat, zum Ansehen und Rückgängigmachen
+-- Seit 1.19.3: vorhandene Belege neu ausgelesen – was sich geändert hat, zum Ansehen und Rückgängigmachen
 CREATE TABLE IF NOT EXISTS belege_nachgelesen (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     ausgabe_id INTEGER,

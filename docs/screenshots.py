@@ -624,7 +624,7 @@ with sync_playwright() as p:
     page.evaluate("document.activeElement && document.activeElement.blur(); window.scrollTo(0, 0)")
     page.locator("#tab-neu .grid2").first.screenshot(path=str(ZIEL / "erechnung.png"))
 
-    # seit 1.20: ältere Belege neu ausgelesen (zum Schluss – die zusätzlichen Ausgaben sollen auf keinem anderen Bild stehen)
+    # seit 1.19.3: ältere Belege neu ausgelesen (zum Schluss – die zusätzlichen Ausgaben sollen auf keinem anderen Bild stehen)
     import belege_muster as bm
     for name, daten, alt_lieferant, alt_text in (
             ("Funknetz.pdf", bm.telefon(), "Funknetz Beispiel GmbH, Postfach 1000, 33333 Sendestadt", "Ihre Rechnung für Oktober 2026"),

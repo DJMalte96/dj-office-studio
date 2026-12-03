@@ -1,6 +1,6 @@
-"""Seit 1.20: Artikel und Kategorie aus neuen Belegen, ältere Belege neu ausgelesen – ansehen, rückgängig, so lassen,
+"""Seit 1.19.3: Artikel und Kategorie aus neuen Belegen, ältere Belege neu ausgelesen – ansehen, rückgängig, so lassen,
 „Alle Belege neu auslesen“ in den Einstellungen."""
-SZENARIO = "120"
+SZENARIO = "1193"
 
 
 def lauf(pg, URL, ok, ENGINE, B, DATEIEN):

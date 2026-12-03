@@ -644,7 +644,7 @@ label .datum-feld > input.datum { margin-top: 0; }
 #ocr-starten { margin: 0 0 12px; }
 #ocr-starten[hidden], .ocr-stand[hidden] { display: none; }
 /* Papierkorb */
-/* Seit 1.20: neu ausgelesene Belege */
+/* Seit 1.19.3: neu ausgelesene Belege */
 .nachgelesen { margin-top: 14px; padding: 12px 16px; border-radius: 10px; background: var(--primary-soft); border-left: 3px solid var(--primary); }
 .nachgelesen .knopf-zeile { margin-top: 8px; }
 dialog.dialog.nachgelesen-dialog { width: min(880px, calc(100vw - 24px)); }

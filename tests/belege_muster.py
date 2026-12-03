@@ -1,4 +1,4 @@
-"""Erfundene Belege für die Erkennung von Lieferant, Artikeln und Kategorie (seit 1.20). Alle Namen, Adressen und
+"""Erfundene Belege für die Erkennung von Lieferant, Artikeln und Kategorie (seit 1.19.3). Alle Namen, Adressen und
 Nummern sind ausgedacht; Domains enden auf .example."""
 from email.message import EmailMessage
 

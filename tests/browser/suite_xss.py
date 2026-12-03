@@ -55,7 +55,7 @@ def lauf(pg, URL, ok, ENGINE, B, DATEIEN):
     schritt("Suche im Belegtext", "document.querySelector('#suche-knopf').click()", warte=1000)
     pg.fill("#suche-eingabe", "belegtext"); pg.wait_for_timeout(1500)
     pg.keyboard.press("Escape")
-    schritt("Neu ausgelesene Belege (seit 1.20)", "showTab('start'); showTab('ausgaben')", "#nachgelesen-ansehen", warte=1200)
+    schritt("Neu ausgelesene Belege (seit 1.19.3)", "showTab('start'); showTab('ausgaben')", "#nachgelesen-ansehen", warte=1200)
     pg.keyboard.press("Escape")
     schritt("Abos-Dialog", "showTab('start'); showTab('ausgaben')", warte=900)
     pg.click("#abos-oeffnen"); pg.wait_for_timeout(900); pg.locator("[data-abos=bearbeiten]").first.click(); pg.wait_for_timeout(600)

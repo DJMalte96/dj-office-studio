@@ -2,7 +2,7 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
-## 1.20.0 – 2026-12-03
+## 1.19.3 – 2026-12-03
 
 ### Neu
 - **Belege besser auslesen**: Der Lieferant kommt aus Firmenname mit Rechtsform, Absenderzeile, Fußzeile oder Webseite des Belegs – nie mehr Straße, Bank, Zahlungsdienst oder der eigene Name. Bei Mails werden „Kundenservice“, „noreply“ & Co. durch den Namen aus Rechnung bzw. Domain ersetzt, bei weitergeleiteten Mails zählt der Händler. Bekannte Lieferanten behalten deine Schreibweise.

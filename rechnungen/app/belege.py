@@ -132,7 +132,7 @@ def gesamt_vorschlag(zeilen):
         muster = re.compile(rf"(?<![a-zäöü]){wort}(?![a-zäöü])", re.I)
         for i, z in enumerate(zeilen):
             if muster.search(z) and not TEILSUMME.search(z) and not re.search(r"(?i)zwischen|sub\s*total|subtotal|vor steuern|netto|ohne", z) \
-                    and not beleginhalt.ist_tabellenkopf(z):   # „Pos. Bezeichnung Menge Preis Summe“ (seit 1.20)
+                    and not beleginhalt.ist_tabellenkopf(z):   # „Pos. Bezeichnung Menge Preis Summe“ (seit 1.19.3)
                 b, stelle = _betrag_nach(zeilen, i, mit_stelle=True)
                 if b is not None:
                     return b, stelle[:80]
@@ -455,7 +455,7 @@ def auswerten(name, daten, ich=None):
 
 
 def _inhalt(v, ich):
-    """Seit 1.20: Artikel → Beschreibung, Kategorie nach Lieferant und Artikeln."""
+    """Seit 1.19.3: Artikel → Beschreibung, Kategorie nach Lieferant und Artikeln."""
     posten = v.pop("_posten", None) or []
     text = v.pop("_text", "")
     if posten and not v.get("_beschreibung_fest"):

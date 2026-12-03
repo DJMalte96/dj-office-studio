@@ -1,4 +1,4 @@
-"""Seit 1.20: Lieferant, gekaufte Artikel und Kategorie aus dem Beleg – und vorhandene Belege neu auslesen."""
+"""Seit 1.19.3: Lieferant, gekaufte Artikel und Kategorie aus dem Beleg – und vorhandene Belege neu auslesen."""
 import io
 import json
 

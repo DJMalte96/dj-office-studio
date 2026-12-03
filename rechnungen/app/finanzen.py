@@ -113,7 +113,7 @@ def _kategorie_fuer(lieferant, ohne_id=None, sonstiges=True):
 
 
 def _kategorie_waehlen(lieferant, vorschlag, ohne_id=None, sonstiges=True):
-    """Seit 1.20: gelernte Kategorie (zuletzt beim selben Lieferanten) gegen den Vorschlag aus dem Beleg.
+    """Seit 1.19.3: gelernte Kategorie (zuletzt beim selben Lieferanten) gegen den Vorschlag aus dem Beleg.
     Gelernt gewinnt – außer bei Marktplätzen (dort zählt, was gekauft wurde) und bei Technik ↔ Anschaffung (Preis)."""
     gelernt = _kategorie_fuer(lieferant, ohne_id, sonstiges)
     if not vorschlag:
@@ -126,7 +126,7 @@ def _kategorie_waehlen(lieferant, vorschlag, ohne_id=None, sonstiges=True):
 
 
 def _bekannter_lieferant(name, ohne_id=None):
-    """Seit 1.20: Schreibweise, die schon in den Ausgaben steht („KLANGWERK GMBH“ → „Klangwerk“) – die häufigste."""
+    """Seit 1.19.3: Schreibweise, die schon in den Ausgaben steht („KLANGWERK GMBH“ → „Klangwerk“) – die häufigste."""
     if not name:
         return name
     with db.connect() as con:
@@ -182,7 +182,7 @@ def _lieferant_vorschlagen(v, paperless):
                              "bitte je Steuersatz eine Ausgabe erfassen")
     erkannt = v["lieferant"]
     selbst = belege.ist_eigen(erkannt, ich) or belege.ist_eigene_adresse(adresse, ich)
-    # seit 1.20: weitere Namen aus dem Beleg (z. B. bei einer selbst weitergeleiteten Mail)
+    # seit 1.19.3: weitere Namen aus dem Beleg (z. B. bei einer selbst weitergeleiteten Mail)
     weitere = [k for k in v.pop("lieferant_kandidaten", None) or [] if k != erkannt]
     auswahl = [None if selbst else erkannt, *weitere]
     if paperless:
@@ -2551,7 +2551,7 @@ def _ocr_uebernehmen(aid, pruef, stand, text=None, problem=None):
                 if not a["lieferant"] and t["lieferant"]:
                     w["lieferant"] = t["lieferant"]
                     v["lieferant"] = t["lieferant"]
-                if not a["beschreibung"] and t.get("beschreibung"):       # seit 1.20: was gekauft wurde
+                if not a["beschreibung"] and t.get("beschreibung"):       # seit 1.19.3: was gekauft wurde
                     w["beschreibung"] = v["beschreibung"] = t["beschreibung"]
                 kategorie = _kategorie_waehlen(w.get("lieferant") or a["lieferant"], t.get("kategorie"))
                 if kategorie and a["kategorie"] == "sonstiges":
@@ -2632,13 +2632,13 @@ def texterkennung_starten():
         t = threading.Thread(target=_ocr_schleife, daemon=True, name="texterkennung")
         _ocr_waechter.append(t)
         t.start()
-        if not db.get_settings().get(NACHGELESEN_120):   # seit 1.20: einmal alle vorhandenen Belege neu auslesen
+        if not db.get_settings().get(NACHGELESEN_1193):   # seit 1.19.3: einmal alle vorhandenen Belege neu auslesen
             threading.Thread(target=nachlesen, daemon=True, name="belege-nachlesen").start()
 
 
-# ---------- Vorhandene Belege neu auslesen (seit 1.20) ----------
+# ---------- Vorhandene Belege neu auslesen (seit 1.19.3) ----------
 
-NACHGELESEN_120 = "_belege_nachgelesen_120"
+NACHGELESEN_1193 = "_belege_nachgelesen_1193"
 _nachlesen_sperre = threading.Lock()
 _nachlesen_stand = {"laeuft": False, "fertig": 0, "gesamt": 0}
 
@@ -2664,7 +2664,7 @@ def nachlesen():
             except Exception as x:          # ein kaputter Beleg darf den Rest nicht aufhalten
                 print(f"Beleg {aid} neu auslesen: {type(x).__name__}", flush=True)
             _nachlesen_stand["fertig"] += 1
-        db.save_settings({NACHGELESEN_120: datetime.now().isoformat(timespec="seconds")})
+        db.save_settings({NACHGELESEN_1193: datetime.now().isoformat(timespec="seconds")})
         if n:
             print(f"Belege neu ausgelesen: {n} Ausgaben verbessert", flush=True)
     finally:

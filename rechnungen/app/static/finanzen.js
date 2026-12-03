@@ -48,7 +48,7 @@ async function ladeAusgaben() {
   renderAusgaben();
   ladePapierkorbAnzahl();
   ocrListeNachladen();
-  if (typeof nachgelesenLaden === "function") nachgelesenLaden();   // seit 1.20
+  if (typeof nachgelesenLaden === "function") nachgelesenLaden();   // seit 1.19.3
 }
 
 function renderAusgaben() {

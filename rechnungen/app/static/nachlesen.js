@@ -1,4 +1,4 @@
-/* Seit 1.20: Vorhandene Belege wurden mit der neuen Erkennung (Lieferant, Artikel, Kategorie) noch einmal gelesen –
+/* Seit 1.19.3: Vorhandene Belege wurden mit der neuen Erkennung (Lieferant, Artikel, Kategorie) noch einmal gelesen –
    Hinweis unter Ausgaben, Liste der Änderungen mit „Rückgängig“, und „Alle Belege neu auslesen“ in den Einstellungen. */
 
 const nl = { liste: [], timer: null };

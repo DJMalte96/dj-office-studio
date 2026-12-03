@@ -1,6 +1,6 @@
 """Testserver mit erfundenen Daten für die Browser-Tests (tests/browser). Nur Beispieldaten – keine echten Personen.
 
-Aufruf: python tests/browser/server.py <szenario>   (leer | basis | 111 | 114 | 116 | 117 | 118 | 119 | 120 | xss)
+Aufruf: python tests/browser/server.py <szenario>   (leer | basis | 111 | 114 | 116 | 117 | 118 | 119 | 1193 | xss)
 Druckt „BEREIT <url>“, sobald der Server läuft; beendet sich, wenn der Test-Prozess ihn beendet.
 """
 import io
@@ -329,8 +329,8 @@ def szenario_119():
                               "laufzeit_monate": 12, "frist_anzahl": 2, "frist_einheit": "wochen"})
 
 
-def szenario_120():
-    """Seit 1.20: neue Belege (Artikel, Kategorie) und ältere, wie 1.19 sie gelesen hätte – dann neu ausgelesen."""
+def szenario_1193():
+    """Seit 1.19.3: neue Belege (Artikel, Kategorie) und ältere, wie 1.19 sie gelesen hätte – dann neu ausgelesen."""
     sys.path.insert(0, str(ROOT / "tests"))
     import belege_muster as bm
     c = main.app.test_client(); c.environ_base["HTTP_X_DJOS"] = "1"
@@ -415,7 +415,7 @@ def szenario_xss():
               content_type="multipart/form-data"), "beleg")
     ok(c.post("/api/ausgaben/belege", data={"dateien": [(io.BytesIO(b"From: " + X("mail_von").encode() + b"\nSubject: " + X("mail_betreff").encode()
                                                         + b"\n\nGesamt 9,99 EUR"), "kauf.eml")]}, content_type="multipart/form-data"), "eml")
-    # seit 1.20: neu ausgelesener Beleg – vorher/nachher mit Schadcode (wie aus einer manipulierten Sicherung)
+    # seit 1.19.3: neu ausgelesener Beleg – vorher/nachher mit Schadcode (wie aus einer manipulierten Sicherung)
     nl = c.post("/api/ausgaben", json={"belegdatum": d(-9), "lieferant": "NL-Probe", "betrag": 3, "kategorie": "technik", "notiz": "n"}).get_json()["id"]
     with db.connect() as con:
         con.execute("INSERT INTO belege_nachgelesen (ausgabe_id, alt_json, neu_json, am) VALUES (?, ?, ?, ?)",
@@ -460,8 +460,8 @@ if __name__ == "__main__":
         basis(); szenario_118()
     elif szenario == "119":
         basis(); szenario_119()
-    elif szenario == "120":
-        basis(); szenario_120()
+    elif szenario == "1193":
+        basis(); szenario_1193()
     elif szenario == "xss":
         szenario_xss()
     from waitress import create_server
