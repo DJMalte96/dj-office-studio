@@ -948,7 +948,8 @@ def invoices_list():
     # "name" = Dateiname ohne Endung, z. B. "Rechnung_037_311026" – gleicher Name wie das PDF
     zu = db.abgeschlossene_jahre()
     return jsonify([inv | {"name": pdf_filename(inv).removesuffix(".pdf"),
-                           "gesperrt": any(int(j) in zu for j in _rechnung_jahre(inv | {"fahrt_erfassen": False}))}
+                           "gesperrt": any(int(j) in zu for j in _rechnung_jahre(inv | {"fahrt_erfassen": False})),
+                           "original_datum": _original_datum_abweichend(inv)}     # seit 1.19.9
                     for inv in db.list_invoices()])
 
 
@@ -1942,6 +1943,57 @@ def _nummer_kern(n):
     return (n or "").strip().lstrip("0").lower()
 
 
+def _original_daten(sha):
+    """Seit 1.19.9: Rechnungsdatum und Lieferdaten aus dem Original-PDF (einmal gelesen, dann zwischengespeichert)."""
+    if not sha:
+        return {}
+    d = db.original_gelesen(sha)
+    if d is None:
+        try:
+            doc = importer.parse_document(importer.pdf_text(db.original_lesen(sha) or b""))
+            d = {"datum": doc.get("datum") or "", "nummer": doc.get("nummer") or "",
+                 "lieferdaten": [p.get("lieferdatum") or "" for p in doc.get("positionen") or []]}
+        except Exception:  # noqa: BLE001 – nicht lesbar (Scan, fremdes Layout): dann eben nichts vergleichen
+            d = {}
+        db.original_gelesen_setzen(sha, d)
+    return d
+
+
+def _original_datum_abweichend(inv):
+    """Datum laut Original, wenn es vom gespeicherten Rechnungsdatum abweicht – sonst None."""
+    if not inv.get("original_sha"):
+        return None
+    d = _original_daten(inv["original_sha"])
+    if not d.get("datum") or d["datum"] == inv["datum"]:
+        return None
+    if d.get("nummer") and _nummer_kern(d["nummer"]) != _nummer_kern(inv["nummer"]):
+        return None
+    return d["datum"]
+
+
+@app.post("/api/rechnungen/<int:inv_id>/original/datum")
+def invoices_original_datum(inv_id):
+    """Seit 1.19.9: Rechnungsdatum (mit Bezahlt- und Lieferdatum) aus dem hinterlegten Original übernehmen."""
+    inv = db.get_invoice(inv_id) or abort(404)
+    neu_datum = _original_datum_abweichend(inv)
+    if not neu_datum:
+        return _fehler("Das Datum stimmt schon mit dem Original überein.")
+    d = _original_daten(inv["original_sha"])
+    positionen = [dict(p) for p in inv["positionen"]]
+    lief = d.get("lieferdaten") or []
+    if len(lief) == len(positionen):
+        for p, l in zip(positionen, lief):
+            if l:
+                p["lieferdatum"] = l
+    # Bezahlt-Datum war beim Import das Rechnungsdatum (Zahlung unbekannt) → mitziehen; ein echtes Zahldatum bleibt
+    bezahlt_am = neu_datum if inv.get("bezahlt_am") == inv["datum"] else inv.get("bezahlt_am")
+    neu = inv | {"datum": neu_datum, "bezahlt_am": bezahlt_am, "positionen": positionen}
+    abschluss.pruefen(*_rechnung_jahre(inv), *_rechnung_jahre(neu))
+    db.rechnung_datum_korrigieren(inv_id, neu_datum, bezahlt_am, positionen)
+    finanzen.fahrt_aktualisieren(inv_id, absender())
+    return jsonify({"datum": neu_datum, "bezahlt_am": bezahlt_am})
+
+
 @app.post("/api/rechnungen/<int:inv_id>/original")
 def invoices_original(inv_id):
     """Seit 1.19.8: Original-PDF einer alten (festgeschriebenen) Rechnung hinterlegen – der PDF-Knopf zeigt dann genau diese Datei."""
@@ -1962,7 +2014,7 @@ def invoices_original(inv_id):
     if m and m.group(1).lower() == "rechnung" and _nummer_kern(m.group(2)) != _nummer_kern(inv["nummer"]):
         return _fehler(f"Diese PDF ist Rechnung Nr. {m.group(2)}, nicht Nr. {inv['nummer']} – bitte die passende Datei wählen.", 409)
     db.original_setzen("rechnungen", inv_id, db.original_speichern(daten))
-    return jsonify({"ok": True})
+    return jsonify({"ok": True, "original_datum": _original_datum_abweichend(db.get_invoice(inv_id))})
 
 
 @app.delete("/api/rechnungen/<int:inv_id>/original")

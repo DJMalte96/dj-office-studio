@@ -497,6 +497,8 @@ def init():
         for tabelle in ("rechnungen", "angebote"):   # seit 1.19.7: Original-PDF beim Import
             if "original_sha" not in {r["name"] for r in con.execute(f"PRAGMA table_info({tabelle})")}:
                 con.execute(f"ALTER TABLE {tabelle} ADD COLUMN original_sha TEXT")
+        if "gelesen_json" not in {r["name"] for r in con.execute("PRAGMA table_info(originale)")}:
+            con.execute("ALTER TABLE originale ADD COLUMN gelesen_json TEXT")   # seit 1.19.9: Datum usw. aus dem Original
         # seit 1.1: Veranstaltungsort (Rechnung/Angebot) und „Fahrt erfassen“ (Rechnung)
         # seit 1.11: Anzahlungs-/Schlussrechnung, Herkunft aus einem Angebot, Nachfrage zum Angebot
         for tabelle, felder in (("rechnungen", (("veranstaltungsort_json", "TEXT"), ("fahrt_erfassen", "INTEGER DEFAULT 1"),
@@ -1174,6 +1176,28 @@ def original_lesen(sha):
     with connect() as con:
         r = con.execute("SELECT pdf FROM originale WHERE sha = ?", (sha,)).fetchone()
     return bytes(r["pdf"]) if r else None
+
+
+def original_gelesen(sha):
+    """Seit 1.19.9: zwischengespeichert, was aus dem Original gelesen wurde (Datum, Lieferdaten) – oder None."""
+    with connect() as con:
+        r = con.execute("SELECT gelesen_json FROM originale WHERE sha = ?", (sha,)).fetchone()
+    try:
+        return json.loads(r["gelesen_json"]) if r and r["gelesen_json"] else None
+    except ValueError:
+        return None
+
+
+def original_gelesen_setzen(sha, daten):
+    with connect() as con:
+        con.execute("UPDATE originale SET gelesen_json = ? WHERE sha = ?", (json.dumps(daten), sha))
+
+
+def rechnung_datum_korrigieren(inv_id, datum, bezahlt_am, positionen):
+    """Seit 1.19.9: Datum einer festgeschriebenen Rechnung an ihr Original angleichen (nur über die Übernahme aus dem Original)."""
+    with connect() as con:
+        con.execute("UPDATE rechnungen SET datum = ?, bezahlt_am = ?, positionen_json = ? WHERE id = ?",
+                    (datum, bezahlt_am, json.dumps(positionen), inv_id))
 
 
 def original_vorhanden(sha):

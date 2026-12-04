@@ -8,7 +8,7 @@ from fpdf import FPDF
 FONTS = os.path.join(os.path.dirname(__file__), "..", "rechnungen", "app", "static", "fonts")
 
 
-def word_rechnung(nummer="101"):
+def word_rechnung(nummer="101", datum="25.07.22"):
     """Alte Rechnung wie aus Word: ohne „Gesamt“-Zeile, Bankverbindung in der Fußzeile."""
     p = FPDF()
     p.add_font("I", "", os.path.join(FONTS, "Inter-Regular.ttf"))
@@ -19,7 +19,7 @@ def word_rechnung(nummer="101"):
     for i, z in enumerate(("Laura Muster", "Lindenallee 12", "54321 Beispielstadt")):
         p.set_xy(20, 58 + i * 6); p.cell(0, 6, z)
     p.set_xy(20, 100); p.cell(100, 8, f"Rechnung Nr.: {nummer}")
-    p.set_xy(140, 100); p.cell(50, 8, "Musterstadt, den 25.07.22")
+    p.set_xy(140, 100); p.cell(50, 8, f"Musterstadt, den {datum}")
     p.set_xy(20, 115); p.cell(0, 6, "Gemäß Ihrem Auftrag stelle ich wie folgt in Rechnung:")
     p.set_xy(20, 128); p.cell(90, 7, "Beschreibung", border=1); p.cell(40, 7, "Lieferdatum", border=1); p.cell(40, 7, "Preis", border=1)
     p.set_xy(20, 135); p.cell(90, 7, "DJ – Tätigkeit und Ausstattung des"); p.cell(40, 7, "23.07.22"); p.cell(40, 7, "1200,- Euro")

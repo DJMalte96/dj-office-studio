@@ -46,3 +46,16 @@ def lauf(pg, URL, ok, ENGINE, B, DATEIEN):
     fc.value.set_files(pfad); pg.wait_for_timeout(1500)
     ok("Hinweis nach dem Hochladen", "Original bei" in (pg.text_content("#toast") or ""))
     ok("PDF ist wieder das Original", pg.request.get(URL + f"api/rechnungen/{inv['id']}/pdf").body() == original)
+
+    # Seit 1.19.9: Original mit anderem Datum → Rückfrage (wird bestätigt) → Datum im Archiv übernommen
+    pfad2 = os.path.join(tempfile.mkdtemp(), "original-2023.pdf")
+    with open(pfad2, "wb") as f:
+        f.write(word_rechnung("701", "28.08.23"))
+    zeile.locator('button[data-act="orig-weg"]').click(); pg.wait_for_timeout(1200)
+    with pg.expect_file_chooser() as fc:
+        zeile.locator('button[data-act="original"]').click()
+    fc.value.set_files(pfad2); pg.wait_for_timeout(2500)
+    neu = next(r for r in pg.request.get(URL + "api/rechnungen").json() if r["nummer"] == "701")
+    ok("Datum aus dem Original übernommen", neu["datum"] == "2023-08-28" and neu["bezahlt_am"] == "2023-08-28")
+    ok("Archiv zeigt das neue Datum", "28.08.23" in (zeile.text_content() or ""))
+    ok("kein gelbes Schildchen mehr", zeile.locator('button[data-act="orig-datum"]').count() == 0)

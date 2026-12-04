@@ -80,3 +80,41 @@ def test_original_entfernen(client):
     assert client.delete(f"/api/rechnungen/{inv_id}/original").status_code == 204
     assert client.get(f"/api/rechnungen/{inv_id}").get_json()["original_sha"] is None
     assert client.get(f"/api/rechnungen/{inv_id}/pdf").data != word_rechnung("101")
+
+
+def _datum_setzen(inv_id, datum, bezahlt_am):
+    import db
+    with db.connect() as con:
+        con.execute("UPDATE rechnungen SET datum = ?, bezahlt_am = ? WHERE id = ?", (datum, bezahlt_am, inv_id))
+
+
+def test_datum_aus_dem_original_uebernehmen(client):
+    """Seit 1.19.9: alter Import mit falschem Jahr – das Original (25.07.22) zeigt das richtige Datum."""
+    inv_id = alter_import(client)
+    _datum_setzen(inv_id, "2021-07-25", "2021-07-25")
+    r = hochladen(client, inv_id, word_rechnung("101")).get_json()
+    assert r["original_datum"] == "2022-07-25"
+    zeile = next(x for x in client.get("/api/rechnungen").get_json() if x["id"] == inv_id)
+    assert zeile["original_datum"] == "2022-07-25"
+    u = client.post(f"/api/rechnungen/{inv_id}/original/datum")
+    assert u.status_code == 200, u.get_json()
+    inv = client.get(f"/api/rechnungen/{inv_id}").get_json()
+    assert inv["datum"] == "2022-07-25" and inv["bezahlt_am"] == "2022-07-25"   # Bezahlt-Datum war das alte Rechnungsdatum
+    assert inv["positionen"][0]["lieferdatum"] == "2022-07-23"
+    assert next(x for x in client.get("/api/rechnungen").get_json() if x["id"] == inv_id)["original_datum"] is None
+    assert client.post(f"/api/rechnungen/{inv_id}/original/datum").status_code == 400   # nichts mehr abweichend
+
+
+def test_echtes_zahldatum_bleibt_beim_uebernehmen(client):
+    inv_id = alter_import(client)
+    _datum_setzen(inv_id, "2021-07-25", "2022-08-01")
+    hochladen(client, inv_id, word_rechnung("101"))
+    client.post(f"/api/rechnungen/{inv_id}/original/datum")
+    inv = client.get(f"/api/rechnungen/{inv_id}").get_json()
+    assert inv["datum"] == "2022-07-25" and inv["bezahlt_am"] == "2022-08-01"
+
+
+def test_gleiches_datum_kein_hinweis(client):
+    inv_id = alter_import(client)
+    r = hochladen(client, inv_id, word_rechnung("101")).get_json()
+    assert r["original_datum"] is None

@@ -1509,6 +1509,7 @@ const altesPdf = r => r.festgeschrieben && !r.storno_von && ["import", "nachgetr
 /* Schildchen unter der Nummer (wie „Paperless ✓“) statt eines eigenen Knopfs – die Zeile bleibt so schmal wie bisher */
 const origChip = r => r.original_sha
   ? ` <button type="button" class="pl-chip" data-act="orig-weg" title="Der PDF-Knopf zeigt das hochgeladene Original – klicken zum Entfernen"><span class="pl-ok">Original ✓</span><span class="pl-x">Original ✕</span></button>`
+  + (r.original_sha && r.original_datum ? ` <button type="button" class="pl-chip orig-datum" data-act="orig-datum" title="Im Original steht ein anderes Rechnungsdatum (${fmtDate(r.original_datum)}) – klicken zum Übernehmen">Original: ${fmtDate(r.original_datum)}</button>` : "")
   : altesPdf(r) ? ` <button type="button" class="pl-chip orig-fehlt" data-act="original" title="Original-PDF dieser alten Rechnung hochladen – der PDF-Knopf zeigt dann genau diese Datei">Original hochladen</button>` : "";
 /* Seit 1.19.8: Original-PDF einer alten Rechnung hinterlegen */
 function originalHochladen(inv) {
@@ -1525,9 +1526,23 @@ function originalHochladen(inv) {
       if (!res.ok) throw new Error(d.error || `Fehler ${res.status}`);
       await loadListe();
       toast(`Original bei ${rechnungsName(inv)} hinterlegt – der PDF-Knopf zeigt jetzt diese Datei.`);
+      if (d.original_datum) await originalDatumUebernehmen({ ...inv, original_datum: d.original_datum });   // seit 1.19.9
     } catch (e) { toast(e.message, true); }
   });
   feld.click();
+}
+
+/* Seit 1.19.9: anderes Datum im Original → auf Nachfrage übernehmen (mit Bezahlt- und Lieferdatum) */
+async function originalDatumUebernehmen(inv) {
+  const neuJahr = inv.original_datum.slice(0, 4), altJahr = inv.datum.slice(0, 4);
+  if (!confirm(`Im Original von ${rechnungsName(inv)} steht als Rechnungsdatum der ${fmtDate(inv.original_datum)}, `
+      + `in der App der ${fmtDate(inv.datum)}.\n\nDatum aus dem Original übernehmen? Bezahlt- und Lieferdatum werden mit angepasst`
+      + (neuJahr !== altJahr ? ` – die Einnahme zählt dann im Jahr ${neuJahr} statt ${altJahr}.` : "."))) return;
+  try {
+    await api(`rechnungen/${inv.id}/original/datum`, { method: "POST" });
+    await loadListe();
+    toast(`${rechnungsName(inv)}: Datum ${fmtDate(inv.original_datum)} aus dem Original übernommen`);
+  } catch (e) { toast(e.message, true); }
 }
 
 const auswahl = new Set();   // IDs der im Archiv markierten Rechnungen
@@ -1655,6 +1670,7 @@ $("#tab-liste").addEventListener("click", async e => {
   try {
     if (btn.dataset.act === "pdf") zeigePdf(`api/rechnungen/${id}/pdf`);
     if (btn.dataset.act === "original") originalHochladen(inv);
+    if (btn.dataset.act === "orig-datum") await originalDatumUebernehmen(inv);
     if (btn.dataset.act === "orig-weg" && confirm(`Original bei ${rechnungsName(inv)} entfernen?\n\n`
         + "Der PDF-Knopf zeigt dann wieder das von der App erzeugte PDF. Du kannst danach eine andere Datei hochladen.")) {
       await api(`rechnungen/${id}/original`, { method: "DELETE" });
