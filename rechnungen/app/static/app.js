@@ -1509,6 +1509,7 @@ const altesPdf = r => r.festgeschrieben && !r.storno_von && ["import", "nachgetr
 /* Schildchen unter der Nummer (wie „Paperless ✓“) statt eines eigenen Knopfs – die Zeile bleibt so schmal wie bisher */
 const origChip = r => r.original_sha
   ? ` <button type="button" class="pl-chip" data-act="orig-weg" title="Der PDF-Knopf zeigt das hochgeladene Original – klicken zum Entfernen"><span class="pl-ok">Original ✓</span><span class="pl-x">Original ✕</span></button>`
+  + (r.original_nummer ? ` <span class="tag orig-nr" title="Im Original steht Nr. ${esc(r.original_nummer)} – die Nummer wurde damals doppelt vergeben">Original-Nr. ${esc(r.original_nummer)}</span>` : "")
   + (r.original_sha && r.original_datum ? ` <button type="button" class="pl-chip orig-datum" data-act="orig-datum" title="Im Original steht ein anderes Rechnungsdatum (${fmtDate(r.original_datum)}) – klicken zum Übernehmen">Original: ${fmtDate(r.original_datum)}</button>` : "")
   : altesPdf(r) ? ` <button type="button" class="pl-chip orig-fehlt" data-act="original" title="Original-PDF dieser alten Rechnung hochladen – der PDF-Knopf zeigt dann genau diese Datei">Original hochladen</button>` : "";
 /* Seit 1.19.8: Original-PDF einer alten Rechnung hinterlegen */
@@ -2401,13 +2402,19 @@ function renderImport() {
       <h3>Rechnungen in die Liste übernehmen <span class="badge">${d.rechnungen.length}</span></h3>
       <p class="hint">Optional: alte Rechnungen als Archiv in der Rechnungsliste anzeigen. Die App bewahrt dein PDF
         unverändert auf und zeigt, versendet und exportiert genau dieses Original. Bereits vorhandene Nummern werden
-        übersprungen – fehlt bei einer früher importierten Rechnung das Original, wird es ergänzt.</p>
+        übersprungen – fehlt bei einer früher importierten Rechnung das Original, wird es ergänzt. Wurde eine Nummer
+        versehentlich doppelt vergeben, lässt sich die zweite Rechnung mit Zusatz („-2“) übernehmen.</p>
       <table class="list"><tbody>
         ${d.rechnungen.map((r, i) => `<tr><td class="chk">${check("rechnungen", i, !r.nummer_vorhanden || r.original_nachtragen)}</td>
           <td>${esc(r.nummer)}</td><td>${fmtDate(r.datum)}</td>
           <td>${esc(r.kunde.name)}<br><small>${esc(r.datei)}</small></td>
           <td class="num">${fmtEuro(r.gesamt)}${r.original_nachtragen ? `<br><span class="tag neu">Original ergänzen</span>`
-            : r.nummer_vorhanden ? `<br><span class="tag">Nr. vorhanden</span>` : ""}</td></tr>`).join("")}
+            : r.doppelt ? `<br><span class="tag warn" title="Diese Nummer gibt es schon für eine andere Rechnung">Nr. doppelt → ${esc(r.doppelt.nummer_neu)}</span>`
+            : r.nummer_vorhanden ? `<br><span class="tag">Nr. vorhanden</span>` : ""}</td></tr>
+          ${r.doppelt ? `<tr class="import-doppelt"><td></td><td colspan="4"><small class="hint">In der App gibt es schon ${r.doppelt.vorhanden.map(v =>
+            `Nr. ${esc(v.nummer)} vom ${fmtDate(v.datum)} (${esc(v.kunde)}, ${fmtEuro(v.gesamt)})`).join(" und ")}.
+            Ist das eine andere Rechnung mit versehentlich gleicher Nummer, anhaken – sie wird als <b>${esc(r.doppelt.nummer_neu)}</b> übernommen,
+            ihr Original-PDF bleibt unverändert.</small></td></tr>` : ""}`).join("")}
       </tbody></table>
       <label class="inline"><input type="checkbox" id="import-bezahlt" checked> als bezahlt markieren</label>
     </div>` : ""}
@@ -2451,7 +2458,7 @@ async function uebernehmeImport() {
       titel: $(`.tb-titel[data-i="${i}"]`).value,
       text: $(`.tb-text[data-i="${i}"]`).value,
     })),
-    rechnungen: sel("rechnungen").map(i => d.rechnungen[i]),
+    rechnungen: sel("rechnungen").map(i => ({ ...d.rechnungen[i], als_doppelt: !!d.rechnungen[i].doppelt })),
     bezahlt: $("#import-bezahlt")?.checked ?? true,
     angebote: sel("angebote").map(i => d.angebote[i]),
     angebot_status: $("#import-angebot-status")?.value || "offen",

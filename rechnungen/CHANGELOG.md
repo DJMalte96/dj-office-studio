@@ -2,6 +2,11 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.19.10 – 2026-12-04
+
+### Neu
+- **Doppelt vergebene Rechnungsnummer beim Import**: Gibt es die Nummer schon für eine andere Rechnung, zeigt der Import „Nr. doppelt → 028-2“ mit der vorhandenen Rechnung zum Vergleich (nicht vorab angehakt). Angehakt wird sie als **028-2** übernommen – Original-PDF unverändert, im Archiv „Original-Nr. 028“, Einnahme im richtigen Jahr. Bisher wurde sie stillschweigend übersprungen und fehlte in der EÜR.
+
 ## 1.19.9 – 2026-12-04
 
 ### Behoben

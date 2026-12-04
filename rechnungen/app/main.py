@@ -949,7 +949,8 @@ def invoices_list():
     zu = db.abgeschlossene_jahre()
     return jsonify([inv | {"name": pdf_filename(inv).removesuffix(".pdf"),
                            "gesperrt": any(int(j) in zu for j in _rechnung_jahre(inv | {"fahrt_erfassen": False})),
-                           "original_datum": _original_datum_abweichend(inv)}     # seit 1.19.9
+                           "original_datum": _original_datum_abweichend(inv),     # seit 1.19.9
+                           "original_nummer": _original_nummer_abweichend(inv)}   # seit 1.19.10
                     for inv in db.list_invoices()])
 
 
@@ -1943,6 +1944,38 @@ def _nummer_kern(n):
     return (n or "").strip().lstrip("0").lower()
 
 
+def _nummer_basis(n):
+    """Seit 1.19.10: „028-2“ → „028“ (doppelt vergebene Nummer mit Zusatz)."""
+    return re.sub(r"-\d+$", "", (n or "").strip())
+
+
+def _gleiche_nummer(a, b):
+    """Nummer im Original passt zur Rechnung – auch, wenn die Rechnung in der App den Zusatz „-2“ trägt."""
+    return _nummer_kern(a) in (_nummer_kern(b), _nummer_kern(_nummer_basis(b)))
+
+
+def _freie_zusatznummer(nummer):
+    i = 2
+    while db.number_taken(f"{nummer}-{i}"):
+        i += 1
+    return f"{nummer}-{i}"
+
+
+def _doppelt_vergeben(doc):
+    """Seit 1.19.10: Nummer gibt es schon, aber für eine andere Rechnung (anderes Datum, anderer Betrag oder Kunde,
+    anderes Original) → als zweite Rechnung mit Zusatz anbieten. None, wenn es dieselbe Rechnung ist."""
+    vorhanden = [i for i in db.list_invoices() if i["nummer"] == doc["nummer"] or _nummer_basis(i["nummer"]) == doc["nummer"]]
+    for i in vorhanden:
+        if i.get("original_sha") and i["original_sha"] == doc.get("original"):
+            return None                                     # genau diese Datei ist schon da
+        if i["datum"] == doc.get("datum") and abs(float(i["gesamt"]) - float(doc.get("gesamt") or 0)) < 0.005 \
+                and _norm_key(i["kunde"].get("name")) == _norm_key(doc["kunde"].get("name")):
+            return None                                     # dieselbe Rechnung
+    return {"nummer_neu": _freie_zusatznummer(doc["nummer"]),
+            "vorhanden": [{"nummer": i["nummer"], "datum": i["datum"], "kunde": i["kunde"].get("name") or "", "gesamt": i["gesamt"]}
+                          for i in vorhanden]}
+
+
 def _original_daten(sha):
     """Seit 1.19.9: Rechnungsdatum und Lieferdaten aus dem Original-PDF (einmal gelesen, dann zwischengespeichert)."""
     if not sha:
@@ -1966,9 +1999,17 @@ def _original_datum_abweichend(inv):
     d = _original_daten(inv["original_sha"])
     if not d.get("datum") or d["datum"] == inv["datum"]:
         return None
-    if d.get("nummer") and _nummer_kern(d["nummer"]) != _nummer_kern(inv["nummer"]):
+    if d.get("nummer") and not _gleiche_nummer(d["nummer"], inv["nummer"]):
         return None
     return d["datum"]
+
+
+def _original_nummer_abweichend(inv):
+    """Seit 1.19.10: Nummer im Original, wenn die Rechnung in der App einen Zusatz trägt (doppelt vergeben)."""
+    if not inv.get("original_sha") or _nummer_basis(inv["nummer"]) == inv["nummer"]:
+        return None
+    n = _original_daten(inv["original_sha"]).get("nummer")
+    return n if n and _nummer_kern(n) != _nummer_kern(inv["nummer"]) else None
 
 
 @app.post("/api/rechnungen/<int:inv_id>/original/datum")
@@ -2011,7 +2052,7 @@ def invoices_original(inv_id):
     except Exception:  # noqa: BLE001 – defekt oder geschützt
         return _fehler("Die PDF konnte nicht gelesen werden (defekt oder geschützt).")
     m = importer.NUMMER.search(text or "")
-    if m and m.group(1).lower() == "rechnung" and _nummer_kern(m.group(2)) != _nummer_kern(inv["nummer"]):
+    if m and m.group(1).lower() == "rechnung" and not _gleiche_nummer(m.group(2), inv["nummer"]):
         return _fehler(f"Diese PDF ist Rechnung Nr. {m.group(2)}, nicht Nr. {inv['nummer']} – bitte die passende Datei wählen.", 409)
     db.original_setzen("rechnungen", inv_id, db.original_speichern(daten))
     return jsonify({"ok": True, "original_datum": _original_datum_abweichend(db.get_invoice(inv_id))})
@@ -2045,6 +2086,8 @@ def import_analyse():
                 doc["nummer_vorhanden"] = db.number_taken(doc["nummer"])
                 doc["original_nachtragen"] = doc["nummer_vorhanden"] and _importierte_ohne_original(
                     doc["nummer"], doc["gesamt"], doc["kunde"].get("name")) is not None
+                if doc["nummer_vorhanden"] and not doc["original_nachtragen"]:
+                    doc["doppelt"] = _doppelt_vergeben(doc)
                 rechnungen.append(doc)
         except ValueError as e:
             fehler.append({"datei": f.filename, "fehler": str(e)})
@@ -2103,7 +2146,10 @@ def import_uebernehmen():
             if alt and original:
                 db.original_setzen("rechnungen", alt["id"], original)
                 n_orig += 1
-            continue
+                continue
+            if not inv.get("als_doppelt"):
+                continue
+            nummer = _freie_zusatznummer(nummer)    # seit 1.19.10: doppelt vergebene Nummer → „028-2“
         if not nummer or not inv.get("positionen"):
             continue
         kunde = {k: (inv["kunde"].get(k) or "").strip() for k in db.TABLES["kunden"]}

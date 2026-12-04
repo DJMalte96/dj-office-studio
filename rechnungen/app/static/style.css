@@ -265,6 +265,9 @@ h3 { font-size: 14px; font-weight: 650; margin: 0 0 8px; display: flex; align-it
 .badge { background: var(--chip-bg); color: var(--chip-fg); border-radius: 999px; padding: 1px 9px; font-size: 12px; }
 .tag { display: inline-block; font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 999px; background: var(--input-bg); border: 1px solid var(--border); color: var(--muted); }
 .tag.neu { background: var(--primary-soft); border-color: transparent; color: var(--text); }
+.tag.warn { background: var(--gelb-soft); border-color: var(--gelb); color: var(--text); }
+.tag.orig-nr { margin-left: 6px; font-size: 11px; padding: 1px 7px; vertical-align: middle; }
+tr.import-doppelt td { border-top: 0; padding-top: 0; }
 td.chk { width: 32px; }
 .tb-vorschlag { display: flex; gap: 12px; align-items: flex-start; padding: 12px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--input-bg); }
 .tb-vorschlag > input { margin-top: 12px; }
