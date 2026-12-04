@@ -2,6 +2,14 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.20.0 – 2026-12-04
+
+### Neu
+- **Unterlagen** (Dokumente → Unterlagen): Gewerbeanmeldung, Steuernummer und Bescheide vom Finanzamt, Versicherungen, GEMA & KSK, Verträge, Ausweise und Nachweise als PDF oder Foto ablegen – sortiert nach Bereichen, mit Filter, Suche (auch in der Schnellsuche), Vorschau, Papierkorb und in der Datensicherung. Datei auswählen oder einfach auf die Seite ziehen; am Handy geht auch die Kamera.
+- **Fristen bei Unterlagen**: Mit „gültig bis / Frist“ erinnert die App 30 Tage vorher – auf der Seite (⏰ Fristen mit „Erledigt“ und „Neue Frist“), auf der Startseite unter „Heute wichtig“ und per Benachrichtigung (einzeln abschaltbar).
+- **Per WhatsApp senden**: Im Versand-Dialog von E-Mail auf WhatsApp umschalten – kurzer fertiger Text mit Vornamen, Handynummer aus der Kundenakte (neue Nummer auf Wunsch speichern). Am Computer öffnet sich WhatsApp mit dem Text und das PDF wird heruntergeladen, am Handy gehen PDF und Text über „Teilen“ zusammen. Nach „Ja, verschickt“ steht der Versand im Protokoll und eine Rechnung wird wie beim Mailversand festgeschrieben. Auch bei der Nachfrage zum Angebot.
+- **Textvorlagen für WhatsApp** unter ⚙ Einstellungen → E-Mail-Versand (Rechnung, Angebot, Mahnung, Vertrag, Nachfrage), mit dem neuen Platzhalter `{vorname}`.
+
 ## 1.19.13 – 2026-12-04
 
 ### Sicherheit

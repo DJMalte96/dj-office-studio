@@ -27,6 +27,7 @@ import datev
 import db
 import formate
 import kundenakte
+import unterlagen
 import handbuch
 import meldungen
 import termine
@@ -58,6 +59,7 @@ app.register_blueprint(kundenakte.bp)  # Kundenakte, bar bezahlt (seit 1.14)
 app.register_blueprint(sicherung.bp)   # Sicherungs-Passwort, Tageskopie (seit 1.15)
 app.register_blueprint(postfach.bp)    # Belege aus dem Postfach (seit 1.16)
 app.register_blueprint(handbuch.bp)    # Handbuch in der App (seit 1.16)
+app.register_blueprint(unterlagen.bp)   # Unterlagen: Gewerbeanmeldung, Bescheide … (seit 1.20)
 app.register_blueprint(meldungen.bp)   # Benachrichtigungen (seit 1.17)
 app.register_blueprint(termine.bp)     # Termin schon belegt? (seit 1.17)
 app.register_blueprint(datev.bp)       # DATEV-Export (seit 1.19)
@@ -207,6 +209,7 @@ FELDER = {
     "smtp_sicherheit": (str, "starttls"), "smtp_benutzer": (str, ""), "smtp_passwort": (str, ""),
     "mail_antwort_an": (str, ""), "mail_kopie_an_mich": (bool, True),
     **{k: (str, v) for k, v in mail.VORLAGEN.items()},
+    **{k: (str, v) for k, v in mail.WA_VORLAGEN.items()},   # seit 1.20: WhatsApp-Texte
 }
 GEHEIM = set(db.GEHEIM)   # wird nie an den Browser zurückgegeben
 
@@ -467,7 +470,7 @@ def settings_put():
                 fehler.append("Rücklage: höchstens 60 %")
             if werte[k] < (0 if null_erlaubt else 1):
                 fehler.append(f"„{k}“ muss mindestens {0 if null_erlaubt else 1} sein")
-        elif k.startswith("mail_text_"):
+        elif k.startswith(("mail_text_", "wa_text_")):
             werte[k] = (v or "").rstrip() if (v or "").strip() else standard   # leere Vorlage → Standardtext
         else:
             werte[k] = (v or "").strip()
@@ -1279,7 +1282,7 @@ def sicherung_schreiben(ziel):
         with zipfile.ZipFile(ziel, "w", zipfile.ZIP_DEFLATED, allowZip64=True) as zf:
             zf.write(pfad, "rechnungen.db")
             anzahl_belege = 0
-            for ordner in ("belege", abschluss.ORDNER, vertraege.ORDNER, kundenakte.ORDNER):   # seit 1.8 Abschlüsse, 1.13 Verträge, 1.14 Bar
+            for ordner in ("belege", abschluss.ORDNER, vertraege.ORDNER, kundenakte.ORDNER, unterlagen.ORDNER):   # seit 1.8 Abschlüsse, 1.13 Verträge, 1.14 Bar
                 basis = os.path.join(db.DATA_DIR, ordner)
                 for wurzel, _, dateien in os.walk(basis):
                     for n in sorted(dateien):
@@ -1335,6 +1338,7 @@ def backup_restore():
                     _belege_entpacken(zf, os.path.join(tmp, abschluss.ORDNER), rest, abschluss.ORDNER)
                     _belege_entpacken(zf, os.path.join(tmp, vertraege.ORDNER), rest, vertraege.ORDNER)
                     _belege_entpacken(zf, os.path.join(tmp, kundenakte.ORDNER), rest, kundenakte.ORDNER)
+                    _belege_entpacken(zf, os.path.join(tmp, unterlagen.ORDNER), rest, unterlagen.ORDNER)   # seit 1.20
             except (KeyError, zipfile.BadZipFile):
                 return _fehler("Die ZIP-Datei enthält keine Sicherung von DJ Office Studio.")
             except _ZuGross:
@@ -1361,6 +1365,7 @@ def backup_restore():
         _belege_uebernehmen(os.path.join(tmp, abschluss.ORDNER), abschluss.ORDNER)
         _belege_uebernehmen(os.path.join(tmp, vertraege.ORDNER), vertraege.ORDNER)
         _belege_uebernehmen(os.path.join(tmp, kundenakte.ORDNER), kundenakte.ORDNER)
+        _belege_uebernehmen(os.path.join(tmp, unterlagen.ORDNER), unterlagen.ORDNER)
         if letzte and letzte > (db.get_settings().get("_letzte_sicherung") or ""):
             db.save_settings({"_letzte_sicherung": letzte})   # Zeitpunkt der letzten Sicherung nicht zurückdrehen
     return jsonify({"anzahl": anzahl, "belege": belege, "vorher_gesichert": vorher})
@@ -1496,6 +1501,7 @@ def _versand_beleg(art, beleg_id, mahnung_id=None, a=None):
         werte = {"kunde": v["kunde"].get("name", ""), "nummer": v["nummer"], "datum": _de(date.today().isoformat()),
                  "betrag": fmt_euro(v["gage"]), "faellig": "", "gueltig_bis": "", "leistungsdatum": _de(v["datum"]),
                  "stufe": "", "frist": "", "absender": a.get("name", ""), "telefon": a.get("telefon", "")}
+        werte["vorname"] = mail.vorname(werte["kunde"]) or werte["kunde"]
         anhaenge = [(vertraege.dateiname(v), vertraege.pdf_bytes(v)), *vertraege.anlagen_dateien()]
         return v | {"versand": [], "bezahlt": False, "storno_von": None}, None, anhaenge, werte
     if art in ("angebot", "nachfrage"):
@@ -1526,6 +1532,7 @@ def _versand_beleg(art, beleg_id, mahnung_id=None, a=None):
         "frist": tag(mahnung["frist"]) if mahnung else "",
         "absender": a.get("name", ""), "telefon": a.get("telefon", ""),
     }
+    werte["vorname"] = mail.vorname(werte["kunde"]) or werte["kunde"]
     return beleg, mahnung, anhaenge, werte
 
 
@@ -1538,22 +1545,61 @@ def mail_draft():
     a = absender()
     kunde = db.get_customer(beleg.get("kunde_id")) if beleg.get("kunde_id") else None
     email = (kunde or {}).get("email") or beleg["kunde"].get("email") or ""
+    telefon = (kunde or {}).get("telefon") or beleg["kunde"].get("telefon") or ""
     en = art != "vertrag" and pdfmod.sprache_von(beleg) == "en"
     vorlagen = mail.VORLAGEN_EN if en else a
     betreff, text = vorlagen[f"mail_betreff_{art}"], vorlagen[f"mail_text_{art}"]
+    wa = (mail.WA_VORLAGEN_EN if en else a).get(f"wa_text_{art}") or mail.WA_VORLAGEN[f"wa_text_{art}"]
     if art == "rechnung" and beleg.get("storno_zu"):   # Stornorechnung: eigener Text statt „Vielen Dank für Ihren Auftrag“
         betreff, text = (mail.STORNO_BETREFF_EN, mail.STORNO_TEXT_EN) if en else (mail.STORNO_BETREFF, mail.STORNO_TEXT)
+        wa = mail.WA_STORNO_EN if en else mail.WA_STORNO
         werte |= {"storno_nummer": beleg["storno_zu"]["nummer"],
                   "storno_datum": pdfmod.fmt_date_lang(beleg["storno_zu"]["datum"], "en") if en else _de(beleg["storno_zu"]["datum"])}
     return jsonify({
         "an": email, "kunde_email": email, "kunde_id": beleg.get("kunde_id"),
         "betreff": mail.fuellen(betreff, werte),
         "text": mail.fuellen(text, werte),
+        "wa_text": mail.fuellen(wa, werte),            # seit 1.20: WhatsApp
+        "telefon": telefon, "wa_nummer": mail.wa_nummer(telefon), "kunde_telefon": (kunde or {}).get("telefon") or "",
         "anhaenge": [name for name, _ in anhaenge],
         "konfiguriert": mail.konfiguriert(a),
         "kopie": bool(a.get("mail_kopie_an_mich")), "absender_email": a.get("absender_email", ""),
         "versand": [v for v in beleg.get("versand", []) if v.get("mahnung_id") == (mahnung["id"] if mahnung else None)],
     })
+
+
+def _verschickt(art, beleg, mahnung, an, betreff, wie, a):
+    """Nach dem Versand (Mail oder WhatsApp): Protokoll, Nachfrage vermerken, Vertrag verschickt, Rechnung festschreiben."""
+    db.add_versand(art, beleg["id"], an, betreff, mahnung["id"] if mahnung else None)
+    if art == "nachfrage":
+        db.set_offer_nachgefragt(beleg["id"], date.today().isoformat(), wie)
+    if art == "vertrag" and beleg["status"] == "entwurf":
+        vertraege.festhalten(beleg["id"], "verschickt", ", verschickt_am = ?", (date.today().isoformat(),))
+    if art in ("rechnung", "mahnung"):
+        db.festschreiben(beleg["id"], absender_jetzt(a=a))   # verschickt = ausgestellt, genau mit diesem Absender
+
+
+@app.post("/api/versand/whatsapp")
+def whatsapp_vermerken():
+    """Seit 1.20: Per WhatsApp verschickt (die App öffnet nur WhatsApp – abgeschickt wird dort). Auf „Ja, abgeschickt“
+    hin wie beim Mailversand vermerken: Versand-Protokoll, Rechnung festschreiben, Vertrag „verschickt“, Nachfrage."""
+    d = _daten()
+    art = d.get("art", "")
+    a = absender()
+    beleg, mahnung, _, _ = _versand_beleg(art, d.get("id"), d.get("mahnung_id"), a)
+    if art == "vertrag" and vertraege.fehlende_angaben(beleg):
+        return _fehler(f"Bitte im Vertrag noch eintragen: {', '.join(vertraege.fehlende_angaben(beleg))}")
+    if art == "vertrag" and beleg["status"] == "unterschrieben":
+        return _fehler("Der Vertrag ist schon unterschrieben.", 409)
+    roh = str(d.get("telefon") or "").strip()[:40]
+    nummer = mail.wa_nummer(roh)
+    if roh and not nummer:
+        return _fehler("Die Handynummer sieht nicht richtig aus – z. B. 0170 1234567 oder +49 170 1234567")
+    an = f"WhatsApp +{nummer}" if nummer else "WhatsApp"
+    _verschickt(art, beleg, mahnung, an, "per WhatsApp", f"per WhatsApp{f' an +{nummer}' if nummer else ''}", a)
+    if d.get("telefon_speichern") and roh and beleg.get("kunde_id"):
+        db.set_customer_telefon(beleg["kunde_id"], roh)
+    return jsonify({"an": an})
 
 
 @app.post("/api/versand")
@@ -1582,13 +1628,7 @@ def mail_send():
                     kopie_an=a.get("absender_email") if d.get("kopie") else None, ssl_kontext=_ssl_kontext())
     except ValueError as e:
         return _fehler(str(e), 502)
-    db.add_versand(art, beleg["id"], ", ".join(an), betreff, mahnung["id"] if mahnung else None)
-    if art == "nachfrage":
-        db.set_offer_nachgefragt(beleg["id"], date.today().isoformat(), f"per Mail an {', '.join(an)}")
-    if art == "vertrag" and beleg["status"] == "entwurf":
-        vertraege.festhalten(beleg["id"], "verschickt", ", verschickt_am = ?", (date.today().isoformat(),))
-    if art in ("rechnung", "mahnung"):
-        db.festschreiben(beleg["id"], absender_jetzt(a=a))   # verschickt = ausgestellt, genau mit diesem Absender
+    _verschickt(art, beleg, mahnung, ", ".join(an), betreff, f"per Mail an {', '.join(an)}", a)
     if d.get("email_speichern") and len(an) == 1:
         kid = beleg.get("kunde_id") or db.upsert_customer(beleg["kunde"])
         db.set_customer_email(kid, an[0])

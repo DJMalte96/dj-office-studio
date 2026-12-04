@@ -85,6 +85,7 @@ const LEER_BILDER = {
   fahrt: `<path class="l gestrichelt" d="M24 72c20-2 30-14 40-26s20-20 30-21"/><circle class="blatt" cx="24" cy="72" r="5"/><path class="a" d="M94 8a10 10 0 0 0-10 10c0 7.5 10 16 10 16s10-8.5 10-16A10 10 0 0 0 94 8z"/><circle class="a-loch" cx="94" cy="18" r="3.5"/>`,
   anschaffung: `<path class="blatt" d="M60 16 86 29v32L60 76 34 61V29z"/><path class="l" d="m34 29 26 13 26-13M60 42v34"/><circle class="a" cx="84" cy="66" r="11"/><path class="a-text" d="M84 61v10M79 66h10"/>`,
   abo: `<circle class="blatt" cx="58" cy="46" r="27"/><circle class="l" cx="58" cy="46" r="18"/><circle class="l" cx="58" cy="46" r="11"/><circle class="a" cx="58" cy="46" r="6"/><path class="a-linie" d="M93 28a38 38 0 0 1-3 38"/><path class="a-linie" d="m84 61 6 5 5-6"/>`,
+  ordner: `<path class="blatt" d="M30 26a5 5 0 0 1 5-5h15l6 6h29a5 5 0 0 1 5 5v36a5 5 0 0 1-5 5H35a5 5 0 0 1-5-5z"/><path class="l" d="M42 44h36M42 52h26"/><circle class="a" cx="84" cy="68" r="11"/><path class="a-text" d="M84 63v10M79 68h10"/>`,
   kunde: `<circle class="blatt" cx="50" cy="35" r="12"/><path class="blatt" d="M28 74a22 22 0 0 1 44 0z"/><circle class="a" cx="78" cy="40" r="9"/><path class="a" d="M63 74a16 16 0 0 1 31 0z"/>`,
 };
 function leerZustand(art, titel, text) {
@@ -166,6 +167,7 @@ function showTab(name) {
   if (name === "start") renderStart();
   if (typeof finanzenTab === "function") finanzenTab(name);   // finanzen.js
   if (typeof vertraegeTab === "function") vertraegeTab(name);  // vertraege.js
+  if (typeof unterlagenTab === "function") unterlagenTab(name);  // unterlagen.js (seit 1.20)
   const stamm = $(`#tab-${name}[data-stamm]`);
   if (stamm) renderStamm(stamm.dataset.stamm);
   if (typeof handyMarkieren === "function") handyMarkieren();   // Menüleiste unten (handy.js)
@@ -2047,7 +2049,8 @@ $("#qr-bezahlt").addEventListener("click", async () => {
 
 // ---------- Versand: E-Mail, Herunterladen, Teilen ----------
 
-const versand = { art: null, beleg: null, entwurf: null, dateien: null };
+const versand = { art: null, beleg: null, entwurf: null, dateien: null, weg: localStorage.getItem("versandWeg") === "wa" ? "wa" : "mail" };
+const istHandy = () => matchMedia("(pointer: coarse)").matches;
 const kannTeilen = () => !!(navigator.canShare && window.isSecureContext
   && navigator.canShare({ files: [new File(["x"], "x.pdf", { type: "application/pdf" })] }));
 
@@ -2081,9 +2084,29 @@ async function oeffneVersand(art, beleg) {
   $("#versand-dokument-label").classList.toggle("hidden", !mahnungen.length);
   $("#versand-teilen").classList.toggle("hidden", !kannTeilen());
   try { await ladeEntwurf(); } catch (err) { return toast(err.message, true); }
+  versandWeg(versand.weg);
   $("#versand").showModal();
-  if (!$("#versand-mail").classList.contains("hidden")) ($("#versand-an").value ? $("#versand-text") : $("#versand-an")).focus();
+  if (versand.weg === "wa") $(versand.entwurf.telefon ? "#wa-text" : "#wa-nummer").focus();
+  else if (!$("#versand-mail").classList.contains("hidden")) ($("#versand-an").value ? $("#versand-text") : $("#versand-an")).focus();
 }
+
+/* Seit 1.20: per E-Mail oder per WhatsApp */
+function versandWeg(weg) {
+  versand.weg = weg;
+  localStorage.setItem("versandWeg", weg);
+  const wa = weg === "wa", e = versand.entwurf;
+  $$("#versand .versand-weg [data-weg]").forEach(b => { b.classList.toggle("aktiv", b.dataset.weg === weg); b.setAttribute("aria-selected", String(b.dataset.weg === weg)); });
+  $("#versand-titel").textContent = $("#versand-titel").textContent.replace(/ (senden|per WhatsApp)$/, wa ? " per WhatsApp" : " senden");
+  $("#versand-wa").classList.toggle("hidden", !wa);
+  $("#versand-mail").classList.toggle("hidden", wa || !e.konfiguriert);
+  $("#versand-nicht-eingerichtet").classList.toggle("hidden", wa || e.konfiguriert);
+  $("#versand-senden").classList.toggle("hidden", wa || !e.konfiguriert);
+  $("#versand-alternativ").classList.toggle("hidden", wa);
+  $("#wa-oeffnen").classList.toggle("hidden", !wa);
+  $("#wa-teilen").classList.toggle("hidden", !wa || !kannTeilen());
+  $("#versand-abbrechen").textContent = wa ? "Schließen" : "Abbrechen";
+}
+$$("#versand .versand-weg [data-weg]").forEach(b => b.addEventListener("click", () => versandWeg(b.dataset.weg)));
 
 async function ladeEntwurf() {
   const d = versandDokument();
@@ -2102,6 +2125,23 @@ async function ladeEntwurf() {
   $("#versand-frueher").textContent = e.versand.length
     ? "Bereits gesendet: " + e.versand.map(v => `${fmtDate(v.zeitpunkt.slice(0, 10))} an ${v.an}`).join(" · ") : "";
   pruefeEmailSpeichern();
+  // WhatsApp (seit 1.20)
+  $("#wa-nummer").value = e.telefon;
+  $("#wa-text").value = e.wa_text;
+  $("#wa-anhaenge").innerHTML = e.anhaenge.map((n, i) =>
+    `<a href="${versandPdfs()[i]}" target="_blank" rel="noopener" class="anhang">📎 ${esc(n)}</a>`).join("");
+  const teilen = kannTeilen();
+  $("#wa-oeffnen").classList.toggle("secondary", teilen);
+  $("#wa-hinweis").textContent = teilen
+    ? "„Teilen“ schickt PDF und Text zusammen – im Menü WhatsApp und den Kontakt wählen."
+    : `„WhatsApp öffnen“ öffnet den Chat mit dem fertigen Text und lädt ${e.anhaenge.length > 1 ? "die PDFs" : "das PDF"} herunter – einfach in den Chat ziehen.`;
+  $("#wa-festschreiben").textContent = versandDokument().art === "angebot" ? "" : versand.art === "vertrag" ? " (Vertrag „verschickt“)"
+    : " – die Rechnung wird damit festgeschrieben, wie beim Mailversand";
+  $("#wa-bestaetigen").classList.add("hidden");
+  const waFrueher = e.versand.filter(v => (v.an || "").startsWith("WhatsApp"));
+  $("#wa-frueher").textContent = waFrueher.length ? "Schon per WhatsApp: " + waFrueher.map(v => fmtDate(v.zeitpunkt.slice(0, 10))).join(" · ") : "";
+  pruefeTelefonSpeichern();
+  versandWeg(versand.weg);
   // Für „Teilen“ die PDFs schon jetzt laden – manche Browser erlauben Teilen nur direkt nach dem Klick
   versand.dateien = kannTeilen() ? Promise.all(versandPdfs().map(async (url, i) =>
     new File([await (await fetch(url)).blob()], e.anhaenge[i], { type: "application/pdf" }))) : null;
@@ -2113,6 +2153,63 @@ function pruefeEmailSpeichern() {
   $("#versand-speichern-label").classList.toggle("hidden", !zeigen);
 }
 $("#versand-an").addEventListener("input", pruefeEmailSpeichern);
+
+function pruefeTelefonSpeichern() {
+  const nr = $("#wa-nummer").value.trim(), e = versand.entwurf;
+  $("#wa-speichern-label").classList.toggle("hidden", !nr || !e?.kunde_id || nr.replace(/\D/g, "") === (e.kunde_telefon || "").replace(/\D/g, ""));
+}
+$("#wa-nummer").addEventListener("input", pruefeTelefonSpeichern);
+
+/* wa.me-Adresse: Nummer international ohne „+“ (0170 … → 49170 …); ohne Nummer wählt man den Kontakt in WhatsApp */
+function waNummer(text) {
+  let t = String(text || "").replace(/[\s\/().-]/g, "");
+  if (t.startsWith("+")) t = t.slice(1); else if (t.startsWith("00")) t = t.slice(2); else if (t.startsWith("0")) t = "49" + t.slice(1);
+  if (t.startsWith("490")) t = "49" + t.slice(3);
+  return /^[1-9]\d{7,14}$/.test(t) ? t : "";
+}
+function waOeffnen(nummerText, text) {
+  const nr = waNummer(nummerText);
+  if (String(nummerText || "").trim() && !nr) { toast("Die Handynummer sieht nicht richtig aus – z. B. 0170 1234567", true); return false; }
+  const a = document.createElement("a");   // über einen Link, damit es auch im App-Fenster im Browser aufgeht
+  a.href = `https://wa.me/${nr}?text=${encodeURIComponent(text)}`;
+  a.target = "_blank"; a.rel = "noopener";
+  document.body.appendChild(a); a.click(); a.remove();
+  return true;
+}
+
+$("#wa-oeffnen").addEventListener("click", () => {
+  if (!waOeffnen($("#wa-nummer").value, $("#wa-text").value)) return;
+  if (!kannTeilen()) versandPdfs().forEach((url, i) => setTimeout(() => ladeHerunter(url), 300 + i * 400));
+  $("#wa-bestaetigen").classList.remove("hidden");
+});
+$("#wa-teilen").addEventListener("click", async () => {
+  try {
+    const files = await versand.dateien;
+    await navigator.share({ files, text: $("#wa-text").value });
+    $("#wa-bestaetigen").classList.remove("hidden");
+  } catch (err) {
+    if (err.name !== "AbortError") toast("Teilen nicht möglich – bitte „WhatsApp öffnen“. (" + err.message + ")", true);
+  }
+});
+$("#wa-nein").addEventListener("click", () => $("#wa-bestaetigen").classList.add("hidden"));
+$("#wa-ja").addEventListener("click", async () => {
+  const d = versandDokument();
+  try {
+    const res = await api("versand/whatsapp", { method: "POST", body: { art: d.art, id: versand.beleg.id, mahnung_id: d.mahnung?.id,
+      telefon: $("#wa-nummer").value, telefon_speichern: !$("#wa-speichern-label").classList.contains("hidden") && $("#wa-speichern").checked } });
+    $("#versand").close();
+    toast(`✓ Als verschickt vermerkt (${res.an})`);
+    await nachVersand();
+  } catch (err) { toast(err.message, true); }
+});
+
+/* Nach dem Versand die Ansichten auffrischen (Mail und WhatsApp) */
+async function nachVersand() {
+  // Versendete Rechnungen sind festgeschrieben – Editor nicht mit veralteten Daten offen lassen
+  if (versand.art === "rechnung" && !istAngebot() && state.editId === versand.beleg.id) await resetForm();
+  if (versand.art === "vertrag") await vertragVerschickt(versand.beleg.id);
+  else if (versand.art === "angebot") await loadAngebote(); else await loadListe();
+}
 $("#versand-dokument").addEventListener("change", () => ladeEntwurf().catch(err => toast(err.message, true)));
 $("#versand-abbrechen").addEventListener("click", () => $("#versand").close());
 $("#versand-zu-einstellungen").addEventListener("click", () => {
@@ -2150,17 +2247,14 @@ $("#versand-form").addEventListener("submit", async e => {
     } });
     $("#versand").close();
     toast(`✉ ${res.anhaenge.join(" + ")} an ${res.an.join(", ")} gesendet`);
-    // Versendete Rechnungen sind festgeschrieben – Editor nicht mit veralteten Daten offen lassen
-    if (versand.art === "rechnung" && !istAngebot() && state.editId === versand.beleg.id) await resetForm();
-    if (versand.art === "vertrag") await vertragVerschickt(versand.beleg.id);
-    else if (versand.art === "angebot") await loadAngebote(); else await loadListe();
+    await nachVersand();
   } catch (err) { toast("Senden fehlgeschlagen: " + err.message, true); }
   finally { btn.disabled = false; btn.innerHTML = vorher; }
 });
 
 // ---------- Nachfrage zum Angebot (seit 1.11) ----------
 
-let nachfrageAngebot = null;
+let nachfrageAngebot = null, nachfrageEntwurf = null;
 async function oeffneNachfrage(a) {
   nachfrageAngebot = a;
   let e;
@@ -2170,6 +2264,8 @@ async function oeffneNachfrage(a) {
     + `${fmtDate(gesendetAm(a))} (${tageText(tageSeit(gesendetAm(a)))})${a.gueltig_bis ? ` · gültig bis ${fmtDate(a.gueltig_bis)}` : ""}`;
   $("#nachfrage-nicht-eingerichtet").classList.toggle("hidden", e.konfiguriert);
   for (const id of ["#nachfrage-mail", "#nachfrage-anhang-label", "#nachfrage-kopie-label", "#nachfrage-senden"]) $(id).classList.toggle("hidden", !e.konfiguriert);
+  nachfrageEntwurf = e;
+  $('#nachfrage [data-nf="wa-ja"]').classList.add("hidden");
   $("#nachfrage-an").value = e.an;
   $("#nachfrage-betreff").value = e.betreff;
   $("#nachfrage-text").value = e.text;
@@ -2206,6 +2302,12 @@ $("#nachfrage").addEventListener("click", async e => {
       case "kopieren":
         await navigator.clipboard.writeText($("#nachfrage-text").value);
         return toast("Text kopiert – z. B. für WhatsApp");
+      case "whatsapp":   // seit 1.20
+        if (waOeffnen(nachfrageEntwurf.telefon, nachfrageEntwurf.wa_text)) $('#nachfrage [data-nf="wa-ja"]').classList.remove("hidden");
+        return;
+      case "wa-ja":
+        await api("versand/whatsapp", { method: "POST", body: { art: "nachfrage", id: a.id, telefon: nachfrageEntwurf.telefon } });
+        return nachNachfrage(`Angebot ${a.nummer}: per WhatsApp nachgefragt`);
       case "erledigt":
         await api(`angebote/${a.id}/nachgefragt`, { method: "POST", body: { wie: "von Hand vermerkt" } });
         return nachNachfrage(`Angebot ${a.nummer}: als nachgefragt vermerkt`);
@@ -2585,6 +2687,8 @@ async function renderStart() {
   if (fehlend.anzahl) wichtig.push(["gelb", `📎 ${fehlend.anzahl} Beleg${fehlend.anzahl === 1 ? " fehlt" : "e fehlen"} noch`, `data-start="ohne-beleg" data-jahr="${esc(fehlend.jahre[0] || "")}"`]);
   const [kuend, garant] = await Promise.all([api("abos/kuendigungen").catch(() => []), api("garantien").catch(() => [])]);   // seit 1.19
   for (const k of kuend.slice(0, 3)) wichtig.push(["gelb", `✂ ${esc(k.lieferant)} kündigen bis ${fmtDate(k.kuendigen_bis)}?`, `data-start="abos" title="${esc(`Verlängert sich am ${fmtDate(k.verlaengert_am)}`)}"`]);
+  for (const u of (await api("unterlagen/fristen").catch(() => [])).slice(0, 3))   // seit 1.20: Unterlagen mit Frist
+    wichtig.push([u.frist_stand === "abgelaufen" ? "rot" : "gelb", `📁 ${esc(u.titel)} ${u.frist_stand === "abgelaufen" ? "abgelaufen" : `bis ${fmtDate(u.gueltig_bis)}`}`, `data-start="unterlage" data-id="${u.id}"`]);
   for (const g of garant.filter(g => g.bald).slice(0, 3)) wichtig.push(["gelb", `🛡 Garantie ${esc(g.lieferant || g.beschreibung || "Gerät")} bis ${fmtDate(g.garantie_bis)}`, `data-start="garantie" data-id="${g.id}" title="${esc(g.beschreibung || "")}"`]);
   const vtOffen = ka.vertraege.filter(v => v.status === "verschickt").length;
   if (vtOffen) wichtig.push(["gelb", `✍ ${vtOffen} ${vtOffen === 1 ? "Vertrag" : "Verträge"} nicht unterschrieben zurück`, `data-start="vertraege"`]);
@@ -2713,6 +2817,7 @@ $("#start").addEventListener("click", async e => {
       case "ohne-beleg": return ohneBelegZeigen(b.dataset.jahr);
       case "abos": showTab("ausgaben"); return setTimeout(() => zeigeAbos(), 300);
       case "garantie": showTab("ausgaben"); return setTimeout(() => oeffneBeleg(Number(b.dataset.id)), 300);
+      case "unterlage": return oeffneUnterlage(Number(b.dataset.id));
       case "einstellungen": return $("#einstellungen-btn").click();
       case "zu-karte": {
         const z = $(`#start ${b.dataset.ziel}`);

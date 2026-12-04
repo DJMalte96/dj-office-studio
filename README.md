@@ -33,6 +33,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - [Anzahlung & Schlussrechnung](#anzahlung)
 - [Offene Rechnungen & Archiv](#rechnungen)
 - [Per Mail versenden](#versenden)
+- [Per WhatsApp senden](#per-whatsapp-senden)
 - [QR-Code zum Bezahlen](#qr-code-zum-bezahlen)
 - [E-Rechnung (ZUGFeRD)](#e-rechnung-schreiben)
 - [Absender ändern](#absender-ändern-umzug-neues-konto)
@@ -50,6 +51,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - [Kundenakte & Stammkunden](#kundenakte)
 - [Kunden zusammenführen](#doppelte-kunden-zusammenführen)
 - [Alte PDFs importieren](#alte-rechnungen-und-angebote-importieren)
+- [Unterlagen (Gewerbeanmeldung …)](#unterlagen)
 
 </td>
 </tr>
@@ -120,7 +122,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - **Archiv** für bezahlte und stornierte Rechnungen: Wird eine offene Rechnung abgehakt, wandert sie ins Archiv – mit Suche und Sortierung nach Nummer, Datum, Betrag oder Kunde. Bezahlte Rechnungen lassen sich wieder auf „offen“ setzen. Mehrere Rechnungen markieren und **als ZIP herunterladen** oder **an Paperless-ngx senden**.
 - **Festschreiben & Storno**: Eine Rechnung lässt sich nur ändern oder löschen, solange sie nicht festgeschrieben ist. Festgeschrieben wird sie automatisch, sobald sie bezahlt, gemahnt oder an Paperless gesendet wird – oder per 🔒 von Hand (z. B. nach dem Versenden). Danach wird korrigiert, wie es steuerlich sein soll: per **Stornorechnung** mit eigener Nummer und negativen Beträgen. Beim Festschreiben wird auch der **Absender** festgehalten (Anschrift, Bank, Steuerangaben) – die Rechnung bleibt nach einem Umzug, wie sie war.
 - **Zahlungserinnerung und Mahnungen**: Zu offenen Rechnungen per Klick eine Zahlungserinnerung, dann 1. und 2. Mahnung als PDF – mit Bezug auf die Rechnung, Fälligkeitsdatum und neuer Zahlungsfrist (Standard 7 Tage).
-- **E-Mail-Versand**: Rechnungen, Angebote, Zahlungserinnerungen und Mahnungen direkt aus der App per E-Mail verschicken – über das eigene Postfach, egal bei welchem Anbieter (Vorlagen für WEB.DE, GMX, Gmail, iCloud, T-Online & Co., aber auch jeder andere Anbieter oder eigene Mailserver). Empfänger kommt aus den Kundendaten, Betreff und Text aus anpassbaren Vorlagen, das PDF hängt automatisch an. Verschickte Belege tragen einen Vermerk „✉ Datum“, Rechnungen werden dabei festgeschrieben. Herunterladen (z. B. zum Weiterschicken per WhatsApp) geht wie bisher – direkt im selben Dialog.
+- **E-Mail-Versand**: Rechnungen, Angebote, Zahlungserinnerungen und Mahnungen direkt aus der App per E-Mail verschicken – über das eigene Postfach, egal bei welchem Anbieter (Vorlagen für WEB.DE, GMX, Gmail, iCloud, T-Online & Co., aber auch jeder andere Anbieter oder eigene Mailserver). Empfänger kommt aus den Kundendaten, Betreff und Text aus anpassbaren Vorlagen, das PDF hängt automatisch an. Verschickte Belege tragen einen Vermerk „✉ Datum“, Rechnungen werden dabei festgeschrieben. **Per WhatsApp**: im selben Dialog umschalten – kurzer fertiger Text mit Vornamen, WhatsApp öffnet sich mit dem Text (am Handy samt PDF über „Teilen“), danach vermerkt die App den Versand.
 - **Umsatzsteuer**: Für Kleinunternehmer ohne Umsatzsteuer mit Hinweis nach § 19 UStG. Ohne Kleinunternehmerregelung sind die Positionspreise Nettopreise; Rechnung und Angebot weisen Nettobetrag, Umsatzsteuer (19 % oder 7 %) und Gesamtbetrag aus, der Export enthält Netto, Steuersatz und Steuer. Die Steuer wird je Beleg gespeichert – ein späterer Wechsel in den Einstellungen ändert bereits geschriebene Rechnungen nicht.
 - **Kopieren**: Eine Rechnung oder ein Angebot mit einem Klick als neuen Beleg übernehmen (Kunde, Texte, Preise, Zahlungsbedingung) – praktisch für Stammkunden und jährlich wiederkehrende Feiern. Neue Nummer, heutiges Datum, das Datum der Veranstaltung trägt man neu ein.
 - **QR-Code zum Bezahlen (GiroCode)**: Auf Rechnungen, Zahlungserinnerungen und Mahnungen steht neben der Zahlungsbedingung ein QR-Code. Der Kunde scannt ihn mit seiner Banking-App, und Empfänger, IBAN, Betrag und Verwendungszweck („Rechnung 037“) sind schon ausgefüllt. Bei offenen Rechnungen zeigt die App den Code auch groß auf dem Bildschirm an, z. B. wenn direkt nach der Feier bezahlt wird. Nicht auf Angeboten, Stornorechnungen und bei „Bar erhalten“ / „Bereits bezahlt“; abschaltbar unter ⚙ Einstellungen.
@@ -153,10 +155,11 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
   - **An den Steuerberater senden**: Export oder DATEV-Stapel mit einem Klick über das eigene Postfach – ist der Anhang zu groß, fragt die App, ob sie ohne die Belege senden soll.
   - **Abos**: Musikpool, DJ-Software & Co. einmal anlegen – wöchentlich bis alle paar Jahre oder im eigenen Rhythmus. Fällige Abbuchungen erscheinen zum Bestätigen; kommt die Rechnung als Mail oder PDF, hängt die App sie an, statt doppelt zu buchen. Preisänderungen ab einem Datum, Kündigung mit Enddatum, 10-Tage-Regel automatisch. Mit Mindestlaufzeit und Kündigungsfrist erinnert die App rechtzeitig, bevor sich ein Abo verlängert.
   - **Jahr abschließen**: Ein fertiges Jahr in drei Schritten prüfen, kontrollieren und abschließen. Die App legt ein Paket mit Abschlussblatt und Prüfsumme ab und sperrt das Jahr gegen Änderungen – ansehen, herunterladen und erneut verschicken geht weiter. Ein Jahr wird nie von selbst gesperrt; wieder öffnen geht mit Begründung. Kleinunternehmer und Fahrzeug gelten je Jahr.
+- **Unterlagen** (Menü Dokumente): Gewerbeanmeldung, Bescheide vom Finanzamt, Versicherungen, GEMA & KSK, Ausweise und Nachweise als PDF oder Foto ablegen – nach Bereichen, mit Suche, Papierkorb und Datensicherung. Mit „gültig bis / Frist“ erinnert die App 30 Tage vorher.
 - **Stammdaten** für Kunden, Rechnungsposten und Zahlungsbedingungen.
 - **Handbuch in der App** (⚙ Einstellungen → Über die App): diese Anleitung mit Bildern und Suche – auch ohne Internet. Kleine **„i“** neben vielen Funktionen erklären kurz, was sie tun, und springen auf Wunsch an die passende Stelle im Handbuch.
-- **Benachrichtigungen**: einmal am Tag eine kurze Meldung mit dem, was neu ansteht – überfällige Rechnungen, Verträge, die nicht unterschrieben zurück sind, Angebote zum Nachfragen, fehlende Belege, Kündigungsfristen von Abos, ablaufende Garantien, fällige Sicherung; neue Belege aus dem Postfach sofort. In Home Assistant an der Glocke in der Seitenleiste, in der Desktop-Version als Mitteilung von Windows bzw. macOS – bewusst nicht aufs Handy.
-- **Schnellsuche** (Lupe oder Strg/⌘ + K) über Rechnungen, Angebote, Kunden, Belege und Seiten – auch über den Text auf den Belegen (z. B. eine Seriennummer) – – für den Einstieg ein **Einrichtungs-Assistent**, der beim ersten Öffnen Absender, Steuer, Bank, Nummern und Aussehen abfragt, und ein **Rundgang** durch die App (beides jederzeit wiederholbar).
+- **Benachrichtigungen**: einmal am Tag eine kurze Meldung mit dem, was neu ansteht – überfällige Rechnungen, Verträge, die nicht unterschrieben zurück sind, Angebote zum Nachfragen, fehlende Belege, Kündigungsfristen von Abos, ablaufende Garantien, Fristen von Unterlagen, fällige Sicherung; neue Belege aus dem Postfach sofort. In Home Assistant an der Glocke in der Seitenleiste, in der Desktop-Version als Mitteilung von Windows bzw. macOS – bewusst nicht aufs Handy.
+- **Schnellsuche** (Lupe oder Strg/⌘ + K) über Rechnungen, Angebote, Kunden, Belege, Unterlagen und Seiten – auch über den Text auf den Belegen (z. B. eine Seriennummer) – – für den Einstieg ein **Einrichtungs-Assistent**, der beim ersten Öffnen Absender, Steuer, Bank, Nummern und Aussehen abfragt, und ein **Rundgang** durch die App (beides jederzeit wiederholbar).
 - **Verschlüsselte Sicherungen**: Mit einem Sicherungs-Passwort sind alle Sicherungen verschlüsselt – auch die automatische Tagessicherung der Desktop-Version, ohne dass man dafür etwas eingibt. Auf Wunsch landet jeden Tag eine verschlüsselte Komplettsicherung in einem Cloud-Ordner (Nextcloud, iCloud Drive, OneDrive, NAS).
 - Helles und dunkles Design (folgt der Geräteeinstellung, umschaltbar unten in der Seitenleiste bzw. oben rechts) mit wählbarer Akzentfarbe (Neon-Grün, Gold, Violett, Blau unter ⚙ Einstellungen → Über die App); die Menüleiste links lässt sich mit dem Knopf neben dem Logo ein- und ausklappen (sonst je nach Fensterbreite), nutzbar am Computer, Tablet und Handy – auf dem Handy mit Menüleiste unten in Daumenreichweite.
 
@@ -195,7 +198,7 @@ Beim allerersten Start (nach der Einrichtung) bietet die App einen kurzen Rundga
 
 ### Schnellsuche
 
-Die Lupe oben rechts oder **Strg + K** (Mac: **⌘ + K**) öffnet die Suche über Rechnungen, Angebote, Kunden, Belege und Seiten. Gesucht wird in Namen, Orten, Nummern, Texten, Daten und Beträgen; mehrere Wörter grenzen ein („eva hochzeit“). Mit ↑ ↓ auswählen, Enter öffnet den Treffer direkt.
+Die Lupe oben rechts oder **Strg + K** (Mac: **⌘ + K**) öffnet die Suche über Rechnungen, Angebote, Kunden, Belege, Unterlagen und Seiten. Gesucht wird in Namen, Orten, Nummern, Texten, Daten und Beträgen; mehrere Wörter grenzen ein („eva hochzeit“). Mit ↑ ↓ auswählen, Enter öffnet den Treffer direkt.
 
 Ab drei Zeichen sucht die App auch im **Text auf den Belegen** – in PDFs, Mails samt PDF-Anhang, E-Rechnungen und (nach der Texterkennung) Fotos. So findet „kopfhörer“ die Rechnung, auf der der Kopfhörer steht, oder eine Seriennummer den Kaufbeleg. Diese Treffer stehen unter **Steht auf dem Beleg**, mit der Fundstelle. Belege von vor 1.19 liest die App beim ersten Suchen einmal im Hintergrund nach.
 
@@ -275,9 +278,21 @@ Für eine E-Rechnung braucht es die **Steuernummer** (oder USt-IdNr.) unter ⚙ 
 
 ### Versenden
 
-Der Briefumschlag an jeder Rechnung und jedem Angebot (auch im Editor nach dem Speichern: **Senden**) öffnet den Versand-Dialog. Empfänger, Betreff und Text sind vorausgefüllt und lassen sich ändern; bei einer Rechnung mit Mahnung wird standardmäßig die letzte Mahnung samt Rechnung verschickt. Fehlt beim Kunden noch die E-Mail-Adresse, kann sie direkt mitgespeichert werden. Wer lieber per WhatsApp oder Messenger schickt, lädt das PDF unten im Dialog herunter (auf dem Handy bzw. über HTTPS gibt es zusätzlich **Teilen …**).
+Der Briefumschlag an jeder Rechnung und jedem Angebot (auch im Editor nach dem Speichern: **Senden**) öffnet den Versand-Dialog. Empfänger, Betreff und Text sind vorausgefüllt und lassen sich ändern; bei einer Rechnung mit Mahnung wird standardmäßig die letzte Mahnung samt Rechnung verschickt. Fehlt beim Kunden noch die E-Mail-Adresse, kann sie direkt mitgespeichert werden. Wer lieber über einen anderen Messenger schickt, lädt das PDF unten im Dialog herunter (auf dem Handy bzw. über HTTPS gibt es zusätzlich **Teilen …**).
 
 ![Screenshot: Versand per E-Mail](docs/bilder/versand.png)
+
+### Per WhatsApp senden
+
+Oben im Versand-Dialog von **✉ E-Mail** auf **WhatsApp** umschalten – die App merkt sich, was du zuletzt genommen hast. Die Handynummer kommt aus der Kundenakte (leer lassen = Kontakt in WhatsApp auswählen; eine neue Nummer kann direkt beim Kunden gespeichert werden), der Text ist kurz und mit Vornamen vorausgefüllt, z. B. „Hallo Anna, hier kommt die Rechnung 041 über 950,- Euro 🎶“.
+
+- **Am Computer:** **WhatsApp öffnen** öffnet den Chat (WhatsApp Web oder die App) mit dem fertigen Text und lädt das PDF herunter – einfach in den Chat ziehen. Ein PDF von außen anhängen lässt WhatsApp nicht zu.
+- **Am Handy:** **PDF + Text teilen …** schickt beides in einem Rutsch – im Teilen-Menü WhatsApp und den Kontakt wählen.
+- Danach fragt die App **„Abgeschickt?“** – mit **✓ Ja, verschickt** steht der Versand im Protokoll („WhatsApp +49…“), eine Rechnung wird wie beim Mailversand festgeschrieben, ein Vertrag gilt als verschickt.
+
+Auch bei der **Nachfrage zum Angebot** gibt es **WhatsApp öffnen**. Die Texte stehen unter ⚙ Einstellungen → E-Mail-Versand → **Textvorlagen für WhatsApp** (Rechnung, Angebot, Mahnung, Vertrag, Nachfrage; Platzhalter wie bei den Mails, dazu `{vorname}`).
+
+![Screenshot: Versand per WhatsApp](docs/bilder/versand-whatsapp.png)
 
 ### QR-Code zum Bezahlen
 
@@ -314,6 +329,17 @@ Unter **Dokumente → Vertragsvorlage** stehen die Abschnitte für neue Verträg
 Die mitgelieferten Texte sind ein Vorschlag und keine Rechtsberatung – bitte einmal prüfen lassen (z. B. Anwalt oder DJ-Verband).
 
 ![Screenshot: Vertragsvorlage](docs/bilder/vertragsvorlage.png)
+
+### Unterlagen
+
+Unter **Dokumente → Unterlagen** liegt alles, was man fürs Gewerbe aufheben muss: Gewerbeanmeldung, Steuernummer und Bescheide vom Finanzamt, Versicherungen, GEMA- und KSK-Unterlagen, Verträge (Miete, Leasing, Handy), Ausweise und Nachweise.
+
+- **＋ Unterlage hinzufügen** oder eine Datei einfach auf die Seite ziehen – PDF oder Foto (JPG, PNG, HEIC, bis 30 MB; am Handy geht auch die Kamera). Dazu Name, Bereich, Datum des Dokuments und eine Notiz (z. B. Vertragsnummer). Ist die Seite noch leer, schlagen Knöpfe typische Unterlagen vor.
+- **Gültig bis / Frist**: 30 Tage vorher erinnern die Karte **⏰ Fristen**, die Startseite („Heute wichtig“) und die Benachrichtigungen. **✓ Erledigt** beendet die Erinnerung, **Neue Frist** trägt z. B. nach einer Verlängerung das neue Datum ein.
+- Oben filtern nach Bereich, daneben suchen; die **Schnellsuche** findet Unterlagen ebenfalls. **Ansehen** zeigt PDF bzw. Foto, ⇩ lädt die Datei herunter.
+- Gelöschtes landet im **🗑 Papierkorb** unter der Liste. Alle Unterlagen sind in der Datensicherung enthalten.
+
+![Screenshot: Unterlagen](docs/bilder/unterlagen.png)
 
 ### Vom Vertrag zur Rechnung
 
@@ -632,7 +658,7 @@ Diese Anleitung gibt es auch in der App: **⚙ Einstellungen → Über die App �
 Unter **⚙ Einstellungen → Benachrichtigungen** schaltest du ein, dass die App sich von selbst meldet:
 
 - **Wann:** einmal am Tag zur eingestellten Uhrzeit (Standard 9:00 Uhr) eine Meldung mit allem, was **neu** ansteht. Jeder Punkt kommt nur einmal – eine überfällige Rechnung nach einer Woche noch einmal, falls sie dann immer noch offen ist. Neue Belege aus dem Postfach melden sich gleich nach dem Abholen.
-- **Was:** Rechnung überfällig, Vertrag seit einer Woche nicht unterschrieben zurück, Angebot nachfragen, neue Belege aus dem Postfach, Sicherung fällig, Belege fehlen noch (seit einer Woche, dann wöchentlich), Abo-Kündigungsfrist naht, Garantie läuft ab – jedes einzeln abschaltbar. Darunter zeigt die App, was gerade anstehen würde.
+- **Was:** Rechnung überfällig, Vertrag seit einer Woche nicht unterschrieben zurück, Angebot nachfragen, neue Belege aus dem Postfach, Sicherung fällig, Belege fehlen noch (seit einer Woche, dann wöchentlich), Abo-Kündigungsfrist naht, Garantie läuft ab, Frist einer Unterlage naht – jedes einzeln abschaltbar. Darunter zeigt die App, was gerade anstehen würde.
 - **Wohin – Home Assistant:** an der **Glocke** in der Seitenleiste von Home Assistant, nicht aufs Handy. Eine neue Meldung ersetzt die vorige. Dafür darf das Add-on seit 1.17 die Home-Assistant-Schnittstelle nutzen – nur für diese Meldung.
 - **Wohin – Desktop-Version:** als Mitteilung von Windows bzw. macOS. Gemeldet wird, solange die App geöffnet ist. Auf dem Mac erscheint sie als Mitteilung von „Skripteditor“; falls nichts kommt, unter Systemeinstellungen → Mitteilungen erlauben.
 - **Probemeldung senden** prüft die Einrichtung.
@@ -644,7 +670,7 @@ Die App verschickt über den **Postausgangsserver (SMTP) deines eigenen Postfach
 - **Freischalten / App-Passwort:** Bei WEB.DE, GMX und freenet muss der Zugriff über externe Programme (POP3/IMAP/SMTP) erst im Postfach erlaubt werden. Gmail, iCloud und Yahoo brauchen ein eigenes **App-Passwort** statt des normalen Passworts, T-Online das separate E-Mail-Passwort. Die App zeigt den passenden Hinweis beim gewählten Anbieter an.
 - **Gesendet-Ordner:** Per SMTP verschickte Mails landen nicht automatisch im „Gesendet“-Ordner des Postfachs. Deshalb gibt es die Option **Kopie an mich** (BCC) – dann liegt jede verschickte Mail auch im Posteingang.
 - **Passwort:** Es wird nur lokal in der Datenbank der App gespeichert, nie an die Oberfläche zurückgegeben und ist **nicht** in der herunterladbaren Sicherung enthalten. Nach dem Einspielen einer Sicherung auf einem anderen Gerät einmal neu eintragen.
-- **Textvorlagen:** Betreff und Text für Rechnung, Angebot und Mahnung sind frei änderbar, mit Platzhaltern wie `{kunde}`, `{nummer}`, `{betrag}`, `{faellig}`, `{gueltig_bis}`, `{stufe}`, `{frist}`. Eine Zeile, deren Platzhalter leer bleibt (z. B. Rechnung ohne Zahlungsfrist), entfällt automatisch.
+- **Textvorlagen:** Betreff und Text für Rechnung, Angebot und Mahnung sind frei änderbar, mit Platzhaltern wie `{kunde}`, `{nummer}`, `{betrag}`, `{faellig}`, `{gueltig_bis}`, `{stufe}`, `{frist}`. Eine Zeile, deren Platzhalter leer bleibt (z. B. Rechnung ohne Zahlungsfrist), entfällt automatisch. Darunter stehen die kurzen **Textvorlagen für WhatsApp**.
 
 ### Paperless-ngx
 
@@ -721,6 +747,7 @@ Alternativ im Terminal: `xattr -dr com.apple.quarantine "/Applications/DJ Office
 | Kunden, Rechnungsposten, Zahlungsbedingungen, Rechnungen, Angebote, Einstellungen | SQLite-Datenbank `rechnungen.db` im App-Datenordner (`/data`) |
 | Ausgaben-Belege (Originale) | Ordner `belege/` im App-Datenordner, sortiert nach Jahr |
 | Jahresabschlüsse (Pakete) | Ordner `abschluesse/` im App-Datenordner, auch in der Sicherung enthalten |
+| Unterlagen (Gewerbeanmeldung, Bescheide …) | Ordner `unterlagen/` im App-Datenordner, auch in der Sicherung enthalten |
 | PDF-Kopien | Ordner aus den Einstellungen, standardmäßig `/share/rechnungen` (z. B. per Samba erreichbar) |
 
 Alles ist in den normalen Home-Assistant-Backups enthalten. Die Startseite zeigt in der Karte **Datensicherung**, wann zuletzt eine Sicherung heruntergeladen wurde, und färbt sich rot, sobald die eingestellte Zeit (⚙ Einstellungen → Datensicherung & Export, Standard 30 Tage, 0 = keine Erinnerung) überschritten ist – mit **Jetzt sichern** direkt daneben. Zusätzlich gibt es unter **⚙ Einstellungen → Datensicherung & Export** eine Sicherung zum Herunterladen und Einspielen – mit Datenbank und allen Belegen (vor dem Einspielen sichert die App den bisherigen Stand automatisch unter `sicherungen/`).

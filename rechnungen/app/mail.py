@@ -93,6 +93,74 @@ STORNO_TEXT = ("Hallo {kunde},\n\n"
                "Die Rechnung {storno_nummer} ist damit aufgehoben; ein bereits gezahlter Betrag wird erstattet.\n\n"
                "Viele Grüße\n{absender}\n{telefon}")
 
+# Seit 1.20: kurze Texte für WhatsApp – ohne Betreff, ohne „Sie/du“, mit Vornamen. Das PDF hängt man selbst an
+# (WhatsApp lässt das Anhängen von außen nicht zu); einstellbar wie die Mailtexte.
+WA_VORLAGEN = {
+    "wa_text_rechnung": (
+        "Hallo {vorname}, hier kommt die Rechnung {nummer} über {betrag} 🎶\n"
+        "Zahlbar bis zum {faellig}.\n"
+        "Vielen Dank und viele Grüße\n{absender}"),
+    "wa_text_angebot": (
+        "Hallo {vorname}, hier kommt mein Angebot {nummer} über {betrag}.\n"
+        "Es gilt bis zum {gueltig_bis}.\n"
+        "Bei Fragen einfach melden!\n"
+        "Viele Grüße\n{absender}"),
+    "wa_text_mahnung": (
+        "Hallo {vorname}, kurze Erinnerung: Die Rechnung {nummer} vom {datum} über {betrag} ist noch offen.\n"
+        "Bitte bis zum {frist} überweisen – falls schon erledigt, einfach ignorieren 🙂\n"
+        "Viele Grüße\n{absender}"),
+    "wa_text_vertrag": (
+        "Hallo {vorname}, hier kommt der Vertrag für den {leistungsdatum}.\n"
+        "Bitte unterschreiben und zurückschicken – ein Foto genügt.\n"
+        "Viele Grüße\n{absender}"),
+    "wa_text_nachfrage": (
+        "Hallo {vorname}, kurze Nachfrage zu meinem Angebot {nummer} für den {leistungsdatum}: "
+        "Gibt es schon eine Entscheidung oder noch Fragen?\n"
+        "Den Termin halte ich bis zum {gueltig_bis} frei.\n"
+        "Viele Grüße\n{absender}"),
+}
+WA_VORLAGEN_EN = {
+    "wa_text_rechnung": "Hi {vorname}, here is invoice {nummer} for {betrag} 🎶\nPayable by {faellig}.\nThanks a lot and best regards\n{absender}",
+    "wa_text_angebot": "Hi {vorname}, here is my quotation {nummer} for {betrag}.\nIt is valid until {gueltig_bis}.\nJust let me know if you have any questions!\nBest regards\n{absender}",
+    "wa_text_mahnung": ("Hi {vorname}, a quick reminder: invoice {nummer} dated {datum} for {betrag} is still open.\n"
+                        "Please transfer by {frist} – if you already have, just ignore this 🙂\nBest regards\n{absender}"),
+    "wa_text_nachfrage": ("Hi {vorname}, a quick follow-up on my quotation {nummer} for {leistungsdatum}: "
+                          "have you decided yet, or do you have any questions?\nI am keeping the date free until {gueltig_bis}.\nBest regards\n{absender}"),
+}
+WA_STORNO = "Hallo {vorname}, hier kommt die Stornorechnung {nummer} zur Rechnung {storno_nummer}.\nViele Grüße\n{absender}"
+WA_STORNO_EN = "Hi {vorname}, here is cancellation invoice {nummer} for invoice {storno_nummer}.\nBest regards\n{absender}"
+
+
+def vorname(name):
+    """„Anna Beispiel“ → „Anna“; Firmen, Paare und Einzelwörter bleiben ganz („Anna & Ben“, „Musik GmbH“)."""
+    name = (name or "").strip()
+    paar = re.fullmatch(r"(\w[\w-]*)\s*(&|\+|und|and)\s*(\w[\w-]*)\s+\w[\w-]*", name)   # „Anna & Ben Muster“ → „Anna & Ben“
+    if paar:
+        return f"{paar.group(1)} {paar.group(2)} {paar.group(3)}"
+    teile = name.split()
+    if len(teile) == 2 and not re.search(r"[&+/]|\b(und|and|gmbh|ug|ag|kg|e\.?\s?v\.?|ohg|gbr|mbh|hotel|gasthof|restaurant)\b",
+                                          name, re.I):
+        return teile[0]
+    return name
+
+
+def wa_nummer(text, land="49"):
+    """Telefonnummer → Ziffern im internationalen Format ohne „+“ (für wa.me). „0170 1234567“ → „491701234567“.
+    Leer, wenn es keine plausible Nummer ist."""
+    t = re.sub(r"[\s/().-]", "", text or "")
+    if not t:
+        return ""
+    if t.startswith("+"):
+        t = t[1:]
+    elif t.startswith("00"):
+        t = t[2:]
+    elif t.startswith("0"):
+        t = land + t[1:]
+    if t.startswith(land + "0"):          # „+49 (0) 170 …“
+        t = land + t[len(land) + 1:]
+    return t if re.fullmatch(r"[1-9]\d{7,14}", t) else ""
+
+
 _PLATZHALTER = re.compile(r"\{(\w+)\}")
 _ADRESSE = re.compile(r"^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$")
 

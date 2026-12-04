@@ -14,7 +14,7 @@ const HANDY_GRUPPEN = {
   angebote: [["Angebote", [["✎", "Neues Angebot", "angebot-neu"], ["❐", "Angebote", "angebote"]]]],
   finanzen: [["Finanzen", [["◔", "Übersicht", "finanzen"], ["↧", "Ausgaben", "ausgaben"], ["➜", "Fahrten", "fahrten"],
     ["▣", "Anschaffungen", "anschaffungen"], ["§", "EÜR & Export", "euer"]]]],
-  mehr: [["Dokumente", [["＋", "Neuer Vertrag", "vertrag-neu"], ["✍", "Verträge", "vertraege"], ["§", "Vertragsvorlage", "vertragsvorlage"]]],
+  mehr: [["Dokumente", [["＋", "Neuer Vertrag", "vertrag-neu"], ["✍", "Verträge", "vertraege"], ["§", "Vertragsvorlage", "vertragsvorlage"], ["📁", "Unterlagen", "unterlagen"]]],
     ["Stammdaten", [["◉", "Kunden", "kunden"], ["♪", "Rechnungsposten", "textbausteine"], ["€", "Zahlungsbedingungen", "zahlungsbedingungen"]]],
     ["App", [["◐", "Hell / Dunkel", ":theme"]]]],
 };

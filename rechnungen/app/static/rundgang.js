@@ -152,7 +152,7 @@
     ["Neue Rechnung", "neu", "＋"], ["Neues Angebot", "angebot-neu", "✎"], ["Rechnungen", "liste", "☰"], ["Angebote", "angebote", "❐"],
     ["Finanzen – Übersicht", "finanzen", "◔"], ["Ausgaben", "ausgaben", "↧"], ["Fahrten", "fahrten", "➜"], ["Anschaffungen", "anschaffungen", "▣"],
     ["EÜR & Export", "euer", "§"], ["Kunden", "kunden", "◉"], ["Rechnungsposten", "textbausteine", "♪"], ["Zahlungsbedingungen", "zahlungsbedingungen", "€"],
-    ["Neuer Vertrag", "vertrag-neu", "✍"], ["Verträge", "vertraege", "✍"], ["Vertragsvorlage", "vertragsvorlage", "§"],
+    ["Neuer Vertrag", "vertrag-neu", "✍"], ["Verträge", "vertraege", "✍"], ["Vertragsvorlage", "vertragsvorlage", "§"], ["Unterlagen (Gewerbeanmeldung, Bescheide …)", "unterlagen", "📁"],
     ["Einstellungen", "einstellungen", "⚙"], ["Datensicherung herunterladen", "sichern", "⇩"], ["Rundgang starten", "rundgang", "?"],
     ["Einrichtung wiederholen", "einrichtung", "✓"],
     ["Handbuch (Anleitung)", "handbuch", "📖"], ["Belege aus dem Postfach", "postfach", "✉"],
@@ -167,9 +167,9 @@
     return i < 0 ? esc(t) : esc(t.slice(0, i)) + "<mark>" + esc(t.slice(i, i + q.split(/\s+/)[0].length)) + "</mark>" + esc(t.slice(i + q.split(/\s+/)[0].length));
   }
   async function laden() {
-    const [rechnungen, angebote, kunden, ausgaben, vertraege] = await Promise.all([api("rechnungen"), api("angebote"), api("kunden").catch(() => []),
-      api("ausgaben").catch(() => []), api("vertraege").catch(() => [])]);
-    daten = { rechnungen, angebote, kunden, ausgaben, vertraege };
+    const [rechnungen, angebote, kunden, ausgaben, vertraege, unterlagen] = await Promise.all([api("rechnungen"), api("angebote"), api("kunden").catch(() => []),
+      api("ausgaben").catch(() => []), api("vertraege").catch(() => []), api("unterlagen").then(d => d.unterlagen).catch(() => [])]);
+    daten = { rechnungen, angebote, kunden, ausgaben, vertraege, unterlagen };
   }
   function suchen(q) {
     const w = norm(q).split(/\s+/).filter(Boolean);
@@ -189,6 +189,7 @@
     const ts = textTreffer.q === q.trim() ? textTreffer.liste.filter(b => !schon.has(b.id)).slice(0, 5) : [];
     const vs = daten.vertraege.filter(v => passt([v.name, v.nummer, v.kunde.name, v.kunde.ort, v.anlass, v.datum, fmtDate(v.datum),
       ...betragTexte(v.gage), "vertrag", v.status])).slice(0, 4);
+    const us = daten.unterlagen.filter(u => passt([u.titel, u.notiz, u.datei_name, u.bereich_name, "unterlage", fmtDate(u.datum)])).slice(0, 4);   // seit 1.20
     const ss = SEITEN.filter(s => passt([s[0]])).slice(0, 4);
     const seiteZuerst = ss.some(x => norm(x[0]).split(/[\s–&-]+/).some(wort => wort.startsWith(w[0])));
     if (seiteZuerst) g.push(["Seiten", ss.map(s => ({ art: "seite", s }))]);
@@ -198,6 +199,7 @@
     if (ks.length) g.push(["Kunden", ks.map(k => ({ art: "kunde", k }))]);
     if (bs.length) g.push(["Belege & Ausgaben", bs.map(b => ({ art: "beleg", b }))]);
     if (ts.length) g.push(["Steht auf dem Beleg", ts.map(b => ({ art: "beleg", b }))]);
+    if (us.length) g.push(["Unterlagen", us.map(u => ({ art: "unterlage", u }))]);
     if (ss.length && !seiteZuerst) g.push(["Seiten", ss.map(s => ({ art: "seite", s }))]);
     return g;
   }
@@ -218,6 +220,9 @@
     if (t.art === "beleg") { const b = t.b;
       return `<span class="sym">${b.ausschnitt ? "🔍" : "↧"}</span><span class="txt"><b>${markiere(b.lieferant || "Beleg", q)}</b><small>${fmtDate(b.belegdatum)} · ${b.ausschnitt ? `„${markiere(b.ausschnitt, q)}“` : esc(b.beschreibung || b.kategorie_name || "")}</small></span>
         <span class="rechts">${fmtEuro(b.betrag || 0)}${b.status === "neu" ? " · zu prüfen" : ""}</span>`; }
+    if (t.art === "unterlage") { const u = t.u;
+      return `<span class="sym">📁</span><span class="txt"><b>${markiere(u.titel, q)}</b><small>${esc(u.bereich_name)}${u.datum ? ` · ${fmtDate(u.datum)}` : ""}</small></span>
+        <span class="rechts">${u.gueltig_bis ? `bis ${fmtDate(u.gueltig_bis)}` : ""}</span>`; }
     return `<span class="sym">${t.s[2]}</span><span class="txt"><b>${markiere(t.s[0], q)}</b><small>Seite öffnen</small></span>`;
   }
   function zeigen() {
@@ -245,6 +250,7 @@
     if (t.art === "kunde") return oeffneAkte(t.k.name);   // seit 1.14: Kundenakte
     if (t.art === "beleg") { showTab("ausgaben"); return setTimeout(() => oeffneBeleg(t.b.id), 300); }
     if (t.art === "vertrag") return oeffneVertrag(t.v.id);
+    if (t.art === "unterlage") return oeffneUnterlage(t.u.id);
     const ziel = t.s[1];
     if (ziel === "neu") return neueRechnung();
     if (ziel === "vertrag-neu") return neuerVertrag();

@@ -33,6 +33,7 @@ ARTEN = {   # Schlüssel → Beschriftung in den Einstellungen
     "belege": "Belege fehlen noch",   # seit 1.19
     "kuendigung": "Abo-Kündigungsfrist naht",
     "garantie": "Garantie läuft ab",
+    "unterlagen": "Frist einer Unterlage naht",   # seit 1.20
 }
 VERTRAG_TAGE = 7          # so lange nach dem Verschicken darf ein Vertrag unterwegs sein
 TAKT = 300                # Hintergrund prüft alle 5 Minuten, ob die Uhrzeit erreicht ist
@@ -139,6 +140,12 @@ def anstehend(heute=None, a=None):
             was = " ".join(x for x in (g["lieferant"], g["beschreibung"]) if x) or "Gerät"
             punkte.append({"art": "garantie", "schluessel": f"garantie|{g['id']}|{g['garantie_bis']}",
                            "text": f"Garantie {was[:60]} endet am {_de(g['garantie_bis'])}"})
+    import unterlagen   # seit 1.20: Unterlagen mit „gültig bis / Frist“
+    for u in unterlagen.fristen(heute):
+        wann = (f"seit {_de(u['gueltig_bis'])} abgelaufen" if u["frist_stand"] == "abgelaufen"
+                else f"gültig bis {_de(u['gueltig_bis'])} (noch {u['frist_tage']} {'Tag' if u['frist_tage'] == 1 else 'Tage'})")
+        punkte.append({"art": "unterlagen", "schluessel": f"unterlage|{u['id']}|{u['gueltig_bis']}",
+                       "text": f"Unterlage „{u['titel'][:60]}“: {wann}"})
     intervall = int(a.get("sicherung_erinnerung_tage", 30) or 0)
     letzte = a.get("_letzte_sicherung")
     if intervall:

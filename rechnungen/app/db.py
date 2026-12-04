@@ -341,6 +341,21 @@ CREATE TABLE IF NOT EXISTS kunden_erinnerung (
     kunde TEXT PRIMARY KEY,                      -- Kundenname, klein geschrieben
     ruhe TEXT NOT NULL                           -- 'nie' oder Datum (JJJJ-MM-TT), bis zu dem nicht erinnert wird
 );
+-- seit 1.20: Unterlagen (Gewerbeanmeldung, Bescheide, Versicherungen …) – Dateien unter unterlagen/
+CREATE TABLE IF NOT EXISTS unterlagen (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    titel TEXT NOT NULL DEFAULT '',
+    bereich TEXT NOT NULL DEFAULT 'sonstiges',   -- gewerbe | finanzamt | versicherung | gema_ksk | vertraege | nachweise | sonstiges
+    datum TEXT,                                  -- Datum des Dokuments
+    gueltig_bis TEXT,                            -- gültig bis / Frist (optional) – 30 Tage vorher erinnert die App
+    frist_erledigt INTEGER NOT NULL DEFAULT 0,   -- 1 = Erinnerung erledigt (bis eine neue Frist eingetragen wird)
+    notiz TEXT NOT NULL DEFAULT '',
+    datei TEXT,                                  -- relativ zu unterlagen/
+    datei_name TEXT,
+    groesse INTEGER,
+    erstellt TEXT DEFAULT CURRENT_TIMESTAMP,
+    geloescht_am TEXT                            -- gesetzt = im Papierkorb
+);
 -- seit 1.8: Kleinunternehmer und Fahrzeug je Jahr (fehlt ein Jahr: aktuelle Einstellungen)
 CREATE TABLE IF NOT EXISTS jahr_einstellungen (
     jahr INTEGER PRIMARY KEY,
@@ -897,6 +912,11 @@ def get_customer(kunde_id):
 def set_customer_email(kunde_id, email):
     with connect() as con:
         con.execute("UPDATE kunden SET email = ? WHERE id = ?", (email, kunde_id))
+
+
+def set_customer_telefon(kunde_id, telefon):
+    with connect() as con:
+        con.execute("UPDATE kunden SET telefon = ? WHERE id = ?", (telefon, kunde_id))
 
 
 # ---------- Datensicherung ----------

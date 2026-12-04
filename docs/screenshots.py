@@ -211,6 +211,25 @@ for datum, lieferant, betrag, kategorie, text, kommt in ((d(-9), "Lichtladen Bei
                                       "notiz": "" if kommt else "Automat, kein Bon", "beleg_erwartet": kommt})
 db.save_settings({"datev_berater": "1234567", "datev_mandant": "10001", "datev_skr": "03", "steuerberater_email": "kanzlei@example.de"})
 
+# seit 1.20: Unterlagen (erfundene Dokumente, ein Frist bald fällig)
+import io  # noqa: E402
+from fpdf import FPDF  # noqa: E402
+
+
+def _pdf(titel):
+    p = FPDF(); p.add_page(); p.set_font("Helvetica", size=16); p.cell(0, 10, titel); return bytes(p.output())
+
+
+for datei, titel, bereich, datum, frist, notiz in (
+        ("Gewerbeanmeldung.pdf", "Gewerbeanmeldung", "gewerbe", "2021-03-01", "", "Gewerbeamt Musterstadt"),
+        ("Steuernummer.pdf", "Steuernummer vom Finanzamt", "finanzamt", "2021-04-12", "", ""),
+        ("Haftpflicht.pdf", "Betriebshaftpflicht", "versicherung", "2026-01-15", d(21), "Vertragsnr. BH-000111"),
+        ("GEMA.pdf", "GEMA-Vertrag", "gema_ksk", "2022-05-10", "", ""),
+        ("KSK.pdf", "Bescheid Künstlersozialkasse", "gema_ksk", "2024-11-02", "", "")):
+    c.post("/api/unterlagen", data={"datei": (io.BytesIO(_pdf(titel.encode("latin-1", "replace").decode("latin-1"))), datei), "titel": titel,
+                                    "bereich": bereich, "datum": datum, "gueltig_bis": frist, "notiz": notiz},
+           content_type="multipart/form-data")
+
 from playwright.sync_api import sync_playwright  # noqa: E402
 from waitress import create_server  # noqa: E402
 
@@ -258,6 +277,12 @@ with sync_playwright() as p:
     page.wait_for_timeout(800)
     page.evaluate("document.activeElement && document.activeElement.blur()")
     page.screenshot(path=str(ZIEL / "versand.png"))
+    page.click('#versand [data-weg="wa"]')   # seit 1.20: per WhatsApp
+    page.fill("#wa-nummer", "0170 1234567")
+    page.dispatch_event("#wa-nummer", "input")
+    page.evaluate("document.activeElement && document.activeElement.blur()")
+    page.screenshot(path=str(ZIEL / "versand-whatsapp.png"))
+    page.click('#versand [data-weg="mail"]')
     page.click("#versand-abbrechen")
 
     # QR-Code zum Bezahlen für Rechnung 041
@@ -443,6 +468,10 @@ with sync_playwright() as p:
     page.wait_for_timeout(900)
     page.evaluate("window.scrollTo(0, 0)")
     page.screenshot(path=str(ZIEL / "vertragsvorlage.png"))
+    page.evaluate("showTab('unterlagen')")   # seit 1.20
+    page.wait_for_timeout(1200)
+    page.evaluate("window.scrollTo(0, 0)")
+    page.screenshot(path=str(ZIEL / "unterlagen.png"), full_page=True)
 
     # Vertrag → Rechnung, Bar bezahlt, Kundenakte (seit 1.14)
     page.evaluate("showTab('start')")

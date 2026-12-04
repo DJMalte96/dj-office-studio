@@ -51,6 +51,7 @@
           <button type="button" data-tab="vertrag-neu"><svg class="nav-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Neuer Vertrag</button>
           <button type="button" data-tab="vertraege"><svg class="nav-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M5 15c2.5-5 4.5-7 6-4s3 3 7-5"/></svg>Verträge</button>
           <button type="button" data-tab="vertragsvorlage"><svg class="nav-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>Vertragsvorlage</button>
+          <button type="button" data-tab="unterlagen"><svg class="nav-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 13h8"/></svg>Unterlagen</button>
         </div>
       </div>
       <div class="menu">
@@ -299,6 +300,22 @@
           <tbody id="vt-body"></tbody></table>
       </div>
       <div class="card papierkorb-dok hidden" id="vt-papierkorb" data-pk="vertraege"></div>
+    </section>
+
+    <!-- ================= Unterlagen (seit 1.20) ================= -->
+    <section id="tab-unterlagen" class="tab">
+      <div class="kopf">
+        <div><h2>Unterlagen</h2><p class="hint">Gewerbeanmeldung, Bescheide, Versicherungen, GEMA &amp; KSK … – alles an einem Ort. Kommt mit in die Datensicherung; an Fristen erinnert die App 30 Tage vorher.</p></div>
+        <div class="knopf-zeile">
+          <input type="search" id="ul-suche" placeholder="Unterlagen durchsuchen …" aria-label="Unterlagen durchsuchen">
+          <button type="button" id="ul-neu">＋ Unterlage hinzufügen</button>
+        </div>
+      </div>
+      <div class="ul-filter" id="ul-filter" role="tablist" aria-label="Bereich"></div>
+      <div id="ul-fristen"></div>
+      <div id="ul-ablage" class="ul-ablage"></div>
+      <div class="card papierkorb-dok hidden" id="ul-papierkorb"></div>
+      <div class="ul-drop" id="ul-drop" hidden><div>Loslassen zum Ablegen</div></div>
     </section>
 
     <section id="tab-vertragsvorlage" class="tab">
@@ -597,6 +614,18 @@
               <div><strong>Nachfrage zum Angebot</strong>
                 <label>Betreff<input name="mail_betreff_nachfrage"></label>
                 <label>Text<textarea name="mail_text_nachfrage" rows="10"></textarea></label></div>
+            </div>
+          </details>
+          <details class="vorlagen">
+            <summary>Textvorlagen für WhatsApp</summary>
+            <p class="hint">Kurze Texte für „Senden → WhatsApp“. Dieselben Platzhalter wie oben, dazu <code>{vorname}</code> (bei „Anna Beispiel“ nur „Anna“).
+              Das PDF hängst du in WhatsApp selbst an – am Handy geht es über „Teilen“ in einem Rutsch. Feld leeren = Standardtext.</p>
+            <div class="grid3">
+              <div><strong>Rechnung</strong><label>Text<textarea name="wa_text_rechnung" rows="6"></textarea></label></div>
+              <div><strong>Angebot</strong><label>Text<textarea name="wa_text_angebot" rows="6"></textarea></label></div>
+              <div><strong>Zahlungserinnerung / Mahnung</strong><label>Text<textarea name="wa_text_mahnung" rows="6"></textarea></label></div>
+              <div><strong>Vertrag</strong><label>Text<textarea name="wa_text_vertrag" rows="6"></textarea></label></div>
+              <div><strong>Nachfrage zum Angebot</strong><label>Text<textarea name="wa_text_nachfrage" rows="6"></textarea></label></div>
             </div>
           </details>
         </div>
@@ -1148,6 +1177,10 @@
   <dialog id="versand" class="dialog">
     <form method="dialog" id="versand-form" autocomplete="off">
       <h2 id="versand-titel">Per E-Mail senden</h2>
+      <div class="versand-weg" role="tablist" aria-label="Versandweg">
+        <button type="button" role="tab" data-weg="mail" class="aktiv" aria-selected="true">✉ E-Mail</button>
+        <button type="button" role="tab" data-weg="wa" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5 5 16a8.5 8.5 0 1 1 3 3z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-2-2l.8-1-1-2z"/></svg> WhatsApp</button>
+      </div>
       <label id="versand-dokument-label" class="hidden">Dokument <select id="versand-dokument"></select></label>
       <p id="versand-nicht-eingerichtet" class="hinweis-box hidden">Der E-Mail-Versand ist noch nicht eingerichtet –
         <a href="#" class="zu-einstellungen" id="versand-zu-einstellungen">unter ⚙ Einstellungen → E-Mail-Versand</a> dein Postfach eintragen.
@@ -1162,16 +1195,55 @@
         <label class="inline" id="versand-kopie-label"><input type="checkbox" id="versand-kopie"> <span>Kopie an mich (<span id="versand-eigene"></span>)</span></label>
         <p id="versand-frueher" class="hint"></p>
       </div>
-      <div class="actions">
+      <div id="versand-wa" class="hidden">
+        <label>Handynummer <span class="opt">(leer lassen = Kontakt in WhatsApp auswählen)</span><input id="wa-nummer" type="tel" inputmode="tel" placeholder="z. B. 0170 1234567"></label>
+        <label class="inline hidden" id="wa-speichern-label"><input type="checkbox" id="wa-speichern" checked> Nummer beim Kunden speichern</label>
+        <label>Text <span class="opt">(Vorlage unter ⚙ Einstellungen → E-Mail-Versand)</span><textarea id="wa-text" rows="6"></textarea></label>
+        <div class="versand-anhaenge" id="wa-anhaenge"></div>
+        <p class="hint" id="wa-hinweis"></p>
+        <div class="wa-bestaetigen hidden" id="wa-bestaetigen">
+          <span><b>Abgeschickt?</b> Dann vermerkt die App den Versand<span id="wa-festschreiben"></span>.</span>
+          <button type="button" id="wa-ja">✓ Ja, verschickt</button>
+          <button type="button" class="secondary" id="wa-nein">Noch nicht</button>
+        </div>
+        <p id="wa-frueher" class="hint"></p>
+      </div>
+      <div class="actions" id="versand-aktionen">
         <button type="button" class="secondary" id="versand-abbrechen">Abbrechen</button>
         <button type="submit" id="versand-senden" value="senden"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></svg> Senden</button>
+        <button type="button" id="wa-teilen" class="hidden">↗ PDF + Text teilen …</button>
+        <button type="button" id="wa-oeffnen" class="hidden">WhatsApp öffnen</button>
       </div>
-      <div class="versand-alternativ">
-        <span>Lieber per WhatsApp, Messenger &amp; Co.?</span>
+      <div class="versand-alternativ" id="versand-alternativ">
+        <span>Lieber per Messenger &amp; Co.?</span>
         <button type="button" class="small secondary" id="versand-download">⇩ PDF herunterladen</button>
         <button type="button" class="small secondary hidden" id="versand-teilen">↗ Teilen …</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="ul-dialog" class="dialog ul-dialog" aria-labelledby="ul-titel">
+    <form method="dialog" id="ul-form" autocomplete="off" novalidate>
+      <h2 id="ul-titel">Unterlage hinzufügen</h2>
+      <label class="ul-datei" id="ul-datei-label"><input type="file" id="ul-datei" accept="application/pdf,.pdf,image/jpeg,image/png,image/heic,image/heif,.heic,.heif">
+        <span class="ul-datei-feld"><b id="ul-datei-name">PDF oder Foto auswählen</b><small>oder hierher ziehen · am Handy geht auch die Kamera · bis 30 MB</small></span></label>
+      <label>Name <input name="titel" id="ul-name" maxlength="200" placeholder="z. B. Gewerbeanmeldung" required></label>
+      <div class="row">
+        <label>Bereich <select name="bereich" id="ul-bereich"></select></label>
+        <label>Datum des Dokuments <span class="opt">(optional)</span><input type="date" name="datum"></label>
+      </div>
+      <label>Gültig bis / Frist <span class="opt">(optional – 30 Tage vorher erinnert die App)</span><input type="date" name="gueltig_bis"></label>
+      <label>Notiz <span class="opt">(optional)</span><textarea name="notiz" rows="3" maxlength="2000" placeholder="z. B. Versicherungsnummer, Ansprechpartner, Kündigungsfrist"></textarea></label>
+      <div class="actions">
+        <button type="button" class="secondary" id="ul-abbrechen">Abbrechen</button>
+        <button type="submit" id="ul-speichern">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="ul-bild" class="dialog ul-bild" aria-label="Unterlage ansehen">
+    <div class="row between"><h2 id="ul-bild-titel"></h2><button type="button" class="icon" id="ul-bild-zu" title="Schließen" aria-label="Schließen">✕</button></div>
+    <img id="ul-bild-img" alt="">
   </dialog>
 
   <dialog id="nachfrage" class="dialog">
@@ -1191,7 +1263,10 @@
         <button type="button" class="secondary" data-nf="zu">Abbrechen</button>
         <button type="submit" id="nachfrage-senden">✉ Senden</button>
       </div>
-      <div class="versand-alternativ"><span>Schon angerufen oder per WhatsApp gefragt?</span>
+      <div class="versand-alternativ"><span>Lieber per WhatsApp fragen?</span>
+        <button type="button" class="small" data-nf="whatsapp">WhatsApp öffnen</button>
+        <button type="button" class="small secondary hidden" data-nf="wa-ja">✓ Per WhatsApp gefragt</button></div>
+      <div class="versand-alternativ"><span>Schon angerufen?</span>
         <button type="button" class="small secondary" data-nf="kopieren">Text kopieren</button>
         <button type="button" class="small secondary" data-nf="erledigt">✓ Als nachgefragt vermerken</button></div>
       <div class="versand-alternativ"><span>Antwort schon da?</span>
@@ -1585,7 +1660,7 @@
   </dialog>
 
   <dialog id="suche" class="suche" aria-label="Schnellsuche">
-    <div class="suche-feld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="suche-eingabe" placeholder="Rechnung, Angebot, Kunde, Beleg oder Seite …" autocomplete="off" spellcheck="false" aria-label="Suchbegriff"><kbd>Esc</kbd></div>
+    <div class="suche-feld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="suche-eingabe" placeholder="Rechnung, Angebot, Kunde, Beleg, Unterlage oder Seite …" autocomplete="off" spellcheck="false" aria-label="Suchbegriff"><kbd>Esc</kbd></div>
     <div class="suche-liste" id="suche-liste" role="listbox"></div>
     <div class="suche-fuss"><span><kbd>↑</kbd> <kbd>↓</kbd> auswählen</span><span><kbd>↵</kbd> öffnen</span><span>z. B. „Müller“, „037“, „Hochzeit“, „950“</span></div>
   </dialog>
@@ -1623,6 +1698,7 @@
   <script src="static/steuerberater.js"></script>
   <script src="static/nachlesen.js"></script>
   <script src="static/design.js"></script>
+  <script src="static/unterlagen.js"></script>
   <script src="static/einrichtung.js"></script>
   <script src="static/rundgang.js"></script>
 </body>
