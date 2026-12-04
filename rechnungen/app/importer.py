@@ -69,6 +69,25 @@ def _add_days(iso, n, einheit):
         return ""
 
 
+AUFZAEHLUNG = re.compile(r"^\s*[-•–*]\s+")
+
+
+def _mit_aufzaehlung(teile):
+    """Seit 1.19.11: Beschreibung aus den Tabellenzeilen – Aufzählungen („- DJ Tisch“) behalten ihre eigene Zeile,
+    die Zeile nach einer Aufzählung beginnt neu; alles andere wird wie bisher zu Fließtext zusammengezogen."""
+    zeilen, vorher_liste = [], False
+    for teil in (_norm(x) for x in teile):
+        if not teil:
+            continue
+        liste = bool(AUFZAEHLUNG.match(teil))
+        if zeilen and not liste and not vorher_liste:
+            zeilen[-1] += " " + teil
+        else:
+            zeilen.append(teil)
+        vorher_liste = liste
+    return "\n".join(zeilen)
+
+
 def parse_document(text):
     """Gibt dict mit art ("rechnung"/"angebot"), nummer, datum, kunde, positionen, zahlungsbedingung,
     gesamt zurück – bei Angeboten zusätzlich gueltig_bis und hinweise."""
@@ -110,6 +129,14 @@ def parse_document(text):
                 kunde["strasse"] = block[-1]
                 kunde["zusatz"] = " ".join(block[1:-1])
         out["kunde"] = kunde
+    else:
+        # Seit 1.19.11: Empfänger nur mit Namen (ohne Anschrift, z. B. Angebot per Mail) – Zeilen nach der Absenderzeile
+        sender_idx = max((i for i, l in enumerate(head) if "|" in l), default=None)
+        block = [l for l in head[sender_idx + 1:]] if sender_idx is not None else []
+        block = [l for l in block if not re.search(r"(Angebot|Rechnung)\b", l, re.I)][:3]
+        if block and len(block[0]) <= 80:
+            out["kunde"] = {"name": block[0], "zusatz": " ".join(block[1:-1]) if len(block) > 2 else "",
+                            "strasse": block[-1] if len(block) >= 2 else "", "plz": "", "ort": ""}
 
     # --- Positionen: zwischen Tabellenkopf und "Gesamt" ---
     rest = lines[idx_nr + 1:]
@@ -135,7 +162,7 @@ def parse_document(text):
         else:
             pending.append(text)
     for row in rows:
-        beschreibung = _norm(" ".join(row["teile"])).strip(" –-")
+        beschreibung = _mit_aufzaehlung(row["teile"]).strip(" –-")
         if beschreibung:
             out["positionen"].append({"beschreibung": beschreibung, "lieferdatum": row["lieferdatum"],
                                       "preis": row["preis"]})

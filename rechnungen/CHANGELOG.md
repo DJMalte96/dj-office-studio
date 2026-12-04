@@ -2,6 +2,12 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.19.11 – 2026-12-04
+
+### Behoben
+- **Import alter Angebote und Rechnungen, deren Empfänger nur mit Namen dasteht** (ohne Straße und Ort, z. B. Angebot per Mail): Bisher wurde die Datei mit „Empfänger oder Positionen nicht erkannt“ abgelehnt. Jetzt übernimmt der Import den Namen; die Anschrift lässt sich später in der Kundenakte ergänzen.
+- Aufzählungen in einer Position („- Abspieltechnik“, „- DJ Tisch“) behalten beim Import ihre Zeilenumbrüche, statt zu einer langen Zeile zusammengezogen zu werden.
+
 ## 1.19.10 – 2026-12-04
 
 ### Neu

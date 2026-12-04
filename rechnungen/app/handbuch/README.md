@@ -338,7 +338,7 @@ Unter **Stammdaten → Rechnungsposten** neue Rechnungsposten (z. B. Hochzeit) a
 
 ### Alte Rechnungen und Angebote importieren
 
-Unter **Rechnungen** (Archiv) auf **Alte Rechnungen importieren** bzw. unter **Angebote** auf **Alte Angebote importieren** klicken und PDFs hineinziehen – gemischt möglich. Danach auswählen, welche Empfänger, Rechnungsposten, Rechnungen und Angebote übernommen werden. Erkannt werden PDFs mit echtem Text, die so aufgebaut sind wie die PDFs der App (Absenderzeile mit „|“, Adresse, „Rechnung Nr.“ bzw. „Angebot“, Tabelle, „Gesamt“ – die Zeile „Gesamt“ darf auch fehlen). Eingescannte Dokumente werden nicht unterstützt.
+Unter **Rechnungen** (Archiv) auf **Alte Rechnungen importieren** bzw. unter **Angebote** auf **Alte Angebote importieren** klicken und PDFs hineinziehen – gemischt möglich. Danach auswählen, welche Empfänger, Rechnungsposten, Rechnungen und Angebote übernommen werden. Erkannt werden PDFs mit echtem Text, die so aufgebaut sind wie die PDFs der App (Absenderzeile mit „|“, Adresse, „Rechnung Nr.“ bzw. „Angebot“, Tabelle, „Gesamt“ – die Zeile „Gesamt“ darf auch fehlen, und beim Empfänger reicht der Name ohne Anschrift). Aufzählungen in einer Position („- DJ Tisch“) behalten ihre Zeilenumbrüche. Eingescannte Dokumente werden nicht unterstützt.
 
 - **Das Original bleibt das Original:** Die App bewahrt jedes importierte PDF unverändert auf. Anzeigen, Herunterladen, „An Paperless“, E-Mail und Export liefern genau diese Datei – nie einen Nachbau.
 - **Vor 1.19.7 importiert?** Damals hat die App nur den Text übernommen und zeigt beim PDF-Knopf einen Nachbau. Das Original hinterlegst du auf zwei Wegen:
