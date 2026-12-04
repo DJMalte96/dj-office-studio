@@ -2349,13 +2349,15 @@ function renderImport() {
 
     ${d.rechnungen.length ? `<div class="import-block">
       <h3>Rechnungen in die Liste übernehmen <span class="badge">${d.rechnungen.length}</span></h3>
-      <p class="hint">Optional: alte Rechnungen als Archiv in der Rechnungsliste anzeigen.
-        Bereits vorhandene Nummern werden übersprungen.</p>
+      <p class="hint">Optional: alte Rechnungen als Archiv in der Rechnungsliste anzeigen. Die App bewahrt dein PDF
+        unverändert auf und zeigt, versendet und exportiert genau dieses Original. Bereits vorhandene Nummern werden
+        übersprungen – fehlt bei einer früher importierten Rechnung das Original, wird es ergänzt.</p>
       <table class="list"><tbody>
-        ${d.rechnungen.map((r, i) => `<tr><td class="chk">${check("rechnungen", i, !r.nummer_vorhanden)}</td>
+        ${d.rechnungen.map((r, i) => `<tr><td class="chk">${check("rechnungen", i, !r.nummer_vorhanden || r.original_nachtragen)}</td>
           <td>${esc(r.nummer)}</td><td>${fmtDate(r.datum)}</td>
           <td>${esc(r.kunde.name)}<br><small>${esc(r.datei)}</small></td>
-          <td class="num">${fmtEuro(r.gesamt)}${r.nummer_vorhanden ? `<br><span class="tag">Nr. vorhanden</span>` : ""}</td></tr>`).join("")}
+          <td class="num">${fmtEuro(r.gesamt)}${r.original_nachtragen ? `<br><span class="tag neu">Original ergänzen</span>`
+            : r.nummer_vorhanden ? `<br><span class="tag">Nr. vorhanden</span>` : ""}</td></tr>`).join("")}
       </tbody></table>
       <label class="inline"><input type="checkbox" id="import-bezahlt" checked> als bezahlt markieren</label>
     </div>` : ""}
@@ -2406,7 +2408,8 @@ async function uebernehmeImport() {
   };
   try {
     const r = await api("import/uebernehmen", { method: "POST", body });
-    toast(`Übernommen: ${r.kunden} Empfänger, ${r.textbausteine} Rechnungsposten, ${r.rechnungen} Rechnungen, ${r.angebote} Angebote`);
+    toast(`Übernommen: ${r.kunden} Empfänger, ${r.textbausteine} Rechnungsposten, ${r.rechnungen} Rechnungen, ${r.angebote} Angebote`
+      + (r.originale ? ` · bei ${r.originale} früher importierten Rechnung${r.originale === 1 ? "" : "en"} das Original-PDF ergänzt` : ""));
     imp.daten = null;
     $("#import-ergebnis").innerHTML = "";
     $("#import-status").textContent = "";

@@ -2,6 +2,13 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.19.7 – 2026-12-04
+
+### Behoben
+- **Importierte Rechnungen bleiben das Original**: Die App bewahrt das hochgeladene PDF jetzt unverändert auf und liefert es beim Anzeigen, Herunterladen, Senden an Paperless, per E-Mail und im Export aus. Bisher baute sie aus dem ausgelesenen Text ein neues PDF – bei Vorlagen ohne „Gesamt“-Zeile sogar mit Bankverbindung und Gruß in der Beschreibung.
+- Früher importierte Rechnungen ohne Original werden nicht mehr an Paperless gesendet. Dieselben PDFs noch einmal importieren ergänzt das Original („Original ergänzen“), ohne etwas doppelt anzulegen.
+- Import: Rechnungen ohne „Gesamt“-Zeile werden richtig gelesen – die Tabelle endet bei der Zahlungsbedingung bzw. beim Gruß, Fußzeilen mit Bank und Steuernummer landen nicht mehr in der Beschreibung.
+
 ## 1.19.6 – 2026-12-04
 
 ### Neu

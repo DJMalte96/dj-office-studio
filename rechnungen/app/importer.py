@@ -26,6 +26,9 @@ GUELTIG_DAUER = re.compile(r"(\d+)\s*(Tage|Wochen|Monate)", re.I)
 TABELLENKOPF = re.compile(r"(Beschreibung|Leistung|Position|Bezeichnung).*(Preis|Betrag)", re.I)
 SCHLUSS = re.compile(r"^(Vielen Dank|Mit freundlichen|Ich freue mich|Wir freuen uns|Für Rückfragen|"
                      r"Bei Fragen|Über eine (positive )?Rückmeldung)", re.I)
+# Tabelle ohne „Gesamt“-Zeile: endet spätestens bei Zahlungsbedingung, Gruß oder Fußzeile (Bank, Steuernummer)
+TABELLENENDE = re.compile(r"^(Bitte\b|Zahlbar\b|Zahlungsziel|Der Betrag|Bankverbindung|IBAN\b|Steuernummer|"
+                          r"Vielen Dank|Mit freundlichen|Ich freue mich|Wir freuen uns)", re.I)
 PRICE_PAREN = re.compile(r"\s*\([^)]*\d\s*€[^)]*\)")  # "(750€ für 6 Stunden, …)"
 TIMES = re.compile(r"(\d{1,2}[:.]\d{2})(\s*Uhr\s*(?:bis|-|–)\s*)(\d{1,2}[:.]\d{2})(\s*Uhr)?")
 
@@ -113,7 +116,8 @@ def parse_document(text):
     h = next((i for i, l in enumerate(rest) if TABELLENKOPF.search(l)), None)
     if h is None:
         h = next((i for i, l in enumerate(rest) if re.search(r"in Rechnung|Anfrage|anbieten|Angebot", l)), -1)
-    g = next((i for i, l in enumerate(rest) if i > h and re.match(r"^Gesamt\b", l, re.I)), len(rest))
+    g = next((i for i, l in enumerate(rest) if i > h and (re.match(r"^Gesamt\b", l, re.I) or TABELLENENDE.match(l))), len(rest))
+    ab = g + 1 if g < len(rest) and re.match(r"^Gesamt\b", rest[g], re.I) else g   # Text danach (Zahlungsbedingung …)
     # Tabellenzeilen: Eine Zeile mit Preis beginnt eine neue Position (Datum + Preis stehen oben
     # in der Zeile), Zeilen ohne Preis setzen die Beschreibung fort. Zeilen vor dem ersten Preis
     # (Preis vertikal weiter unten) werden der ersten Position vorangestellt.
@@ -139,7 +143,7 @@ def parse_document(text):
 
     # --- Text nach der "Gesamt"-Zeile bis zum Schluss ("Vielen Dank", "Mit freundlichen" …) ---
     nach = []
-    for l in rest[g + 1:]:
+    for l in rest[ab:]:
         if SCHLUSS.match(l):
             break
         nach.append(l)

@@ -156,6 +156,12 @@ CREATE TABLE IF NOT EXISTS logos (
     sha TEXT PRIMARY KEY,
     png BLOB NOT NULL
 );
+-- Seit 1.19.7: Original-PDFs importierter Rechnungen und Angebote – werden unverändert ausgeliefert
+CREATE TABLE IF NOT EXISTS originale (
+    sha TEXT PRIMARY KEY,
+    pdf BLOB NOT NULL,
+    erstellt TEXT DEFAULT (datetime('now'))
+);
 CREATE TABLE IF NOT EXISTS gelernt (
     art TEXT,
     schluessel TEXT,
@@ -488,6 +494,9 @@ def init():
                 con.execute(f"ALTER TABLE rechnungen ADD COLUMN {spalte} {typ}")
         if "paperless_am" not in {r["name"] for r in con.execute("PRAGMA table_info(angebote)")}:
             con.execute("ALTER TABLE angebote ADD COLUMN paperless_am TEXT")   # seit 0.8.4
+        for tabelle in ("rechnungen", "angebote"):   # seit 1.19.7: Original-PDF beim Import
+            if "original_sha" not in {r["name"] for r in con.execute(f"PRAGMA table_info({tabelle})")}:
+                con.execute(f"ALTER TABLE {tabelle} ADD COLUMN original_sha TEXT")
         # seit 1.1: Veranstaltungsort (Rechnung/Angebot) und „Fahrt erfassen“ (Rechnung)
         # seit 1.11: Anzahlungs-/Schlussrechnung, Herkunft aus einem Angebot, Nachfrage zum Angebot
         for tabelle, felder in (("rechnungen", (("veranstaltungsort_json", "TEXT"), ("fahrt_erfassen", "INTEGER DEFAULT 1"),
@@ -1148,6 +1157,42 @@ def logo_speichern(png):
     with connect() as con:
         con.execute("INSERT OR IGNORE INTO logos (sha, png) VALUES (?, ?)", (sha, png))
     return sha
+
+
+def original_speichern(pdf):
+    """Seit 1.19.7: Original-PDF eines Imports ablegen → Prüfsumme."""
+    import hashlib
+    sha = hashlib.sha256(pdf).hexdigest()[:32]
+    with connect() as con:
+        con.execute("INSERT OR IGNORE INTO originale (sha, pdf) VALUES (?, ?)", (sha, pdf))
+    return sha
+
+
+def original_lesen(sha):
+    if not sha:
+        return None
+    with connect() as con:
+        r = con.execute("SELECT pdf FROM originale WHERE sha = ?", (sha,)).fetchone()
+    return bytes(r["pdf"]) if r else None
+
+
+def original_vorhanden(sha):
+    with connect() as con:
+        return bool(sha) and con.execute("SELECT 1 FROM originale WHERE sha = ?", (sha,)).fetchone() is not None
+
+
+def original_setzen(table, beleg_id, sha):
+    assert table in ("rechnungen", "angebote")
+    with connect() as con:
+        con.execute(f"UPDATE {table} SET original_sha = ? WHERE id = ?", (sha, beleg_id))
+
+
+def originale_aufraeumen():
+    """Originale aus nicht übernommenen Import-Vorschauen (älter als ein Tag) entfernen."""
+    with connect() as con:
+        con.execute("DELETE FROM originale WHERE erstellt < datetime('now', '-1 day')"
+                    " AND sha NOT IN (SELECT original_sha FROM rechnungen WHERE original_sha IS NOT NULL)"
+                    " AND sha NOT IN (SELECT original_sha FROM angebote WHERE original_sha IS NOT NULL)")
 
 
 def logo_lesen(sha):

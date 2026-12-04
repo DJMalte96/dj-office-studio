@@ -913,7 +913,11 @@ def _steuer(netto, a=None):
 
 
 def beleg_pdf(b, a):
-    """PDF einer Rechnung bzw. eines Angebots; bei einer E-Rechnung (seit 1.15) mit eingebettetem ZUGFeRD-XML."""
+    """PDF einer Rechnung bzw. eines Angebots; bei einer E-Rechnung (seit 1.15) mit eingebettetem ZUGFeRD-XML.
+    Seit 1.19.7: Importierte Belege kommen als unverändertes Original-PDF."""
+    original = db.original_lesen(b.get("original_sha"))
+    if original:
+        return original
     pdf = build_invoice_pdf(b, a)
     if not b.get("erechnung") or b.get("art") == "angebot":
         return pdf
@@ -1784,6 +1788,11 @@ def invoices_to_paperless():
         if not inv:
             continue
         name = pdf_filename(inv)
+        if _import_ohne_original(inv):
+            fehler.append({"id": inv_id, "name": name, "error": f"{name} wurde importiert, das Original-PDF fehlt – "
+                           "nicht gesendet (sonst käme ein Nachbau statt des Originals an). Original unter "
+                           "Import noch einmal hochladen."})
+            continue
         try:
             _in_eingangsordner(ordner, name, beleg_pdf(inv, absender_fuer(inv, a)))
         except OSError as e:
@@ -1825,6 +1834,9 @@ def offers_get(offer_id):
 def _save_offer(offer_id=None):
     a = _validate_invoice(_daten(), offer_id, art="angebot")
     a["kunde_id"] = db.upsert_customer({**a["kunde"], "id": a["kunde_id"]})
+    alt = db.get_offer(offer_id) if offer_id else None
+    if alt and alt.get("original_sha") and any(alt.get(k) != a.get(k) for k in ("nummer", "datum", "kunde", "positionen", "gesamt")):
+        db.original_setzen("angebote", offer_id, None)   # geändert → das importierte Original passt nicht mehr
     offer_id = db.save_offer(a, offer_id)
     return {"id": offer_id, "datei": _write_pdf_file(a)}
 
@@ -1900,21 +1912,37 @@ def _norm_key(s):
     return " ".join((s or "").lower().split())
 
 
+def _import_ohne_original(inv):
+    """Importierte Rechnung, deren Original-PDF die App nicht hat (Import vor 1.19.7)."""
+    return (inv.get("absender") or {}).get("quelle") == "import" and not db.original_vorhanden(inv.get("original_sha"))
+
+
+def _importierte_ohne_original(nummer):
+    for inv in db.list_invoices():
+        if inv["nummer"] == nummer and _import_ohne_original(inv):
+            return inv
+    return None
+
+
 @app.post("/api/import/analyse")
 def import_analyse():
-    """PDFs (Rechnungen und Angebote gemischt) auslesen und Vorschläge liefern – speichert noch nichts."""
+    """PDFs (Rechnungen und Angebote gemischt) auslesen und Vorschläge liefern. Gespeichert wird nur das
+    Original-PDF (seit 1.19.7) – übernommen wird erst mit /api/import/uebernehmen."""
     rechnungen, angebote, fehler = [], [], []
     for f in request.files.getlist("dateien"):
         try:
-            doc = importer.parse_document(importer.pdf_text(f.read()))
+            daten = f.read()
+            doc = importer.parse_document(importer.pdf_text(daten))
             if not doc["kunde"].get("name") or not doc["positionen"]:
                 raise ValueError("Empfänger oder Positionen nicht erkannt")
             doc["datei"] = f.filename
+            doc["original"] = db.original_speichern(daten)
             if doc["art"] == "angebot":
                 doc["nummer_vorhanden"] = bool(doc["nummer"]) and db.number_taken(doc["nummer"], table="angebote")
                 angebote.append(doc)
             else:
                 doc["nummer_vorhanden"] = db.number_taken(doc["nummer"])
+                doc["original_nachtragen"] = doc["nummer_vorhanden"] and _importierte_ohne_original(doc["nummer"]) is not None
                 rechnungen.append(doc)
         except ValueError as e:
             fehler.append({"datei": f.filename, "fehler": str(e)})
@@ -1964,12 +1992,20 @@ def import_uebernehmen():
             db.save_item("textbausteine", {"titel": (t.get("titel") or t["text"][:40]).strip(),
                                            "text": t["text"].strip()})
             n_tb += 1
+    n_orig = 0
     for inv in data.get("rechnungen") or []:
         nummer = (inv.get("nummer") or "").strip()
-        if not nummer or db.number_taken(nummer) or not inv.get("positionen"):
+        original = inv.get("original") if isinstance(inv.get("original"), str) and db.original_vorhanden(inv.get("original")) else None
+        if nummer and db.number_taken(nummer):
+            alt = _importierte_ohne_original(nummer)    # früher importiert, Original fehlt → jetzt ergänzen
+            if alt and original:
+                db.original_setzen("rechnungen", alt["id"], original)
+                n_orig += 1
+            continue
+        if not nummer or not inv.get("positionen"):
             continue
         kunde = {k: (inv["kunde"].get(k) or "").strip() for k in db.TABLES["kunden"]}
-        db.save_invoice({
+        inv_id = db.save_invoice({
             "nummer": nummer, "datum": inv.get("datum") or date.today().isoformat(),
             "kunde": kunde, "kunde_id": db.upsert_customer(kunde),
             "positionen": inv["positionen"], "zahlungsbedingung": inv.get("zahlungsbedingung") or "",
@@ -1979,6 +2015,8 @@ def import_uebernehmen():
             "festgeschrieben": True,   # alte, bereits verschickte Rechnungen
             "absender": absender_jetzt("import"),   # den damaligen kennt die App nicht – Original ist die importierte PDF
         })
+        if original:
+            db.original_setzen("rechnungen", inv_id, original)
         n_rech += 1
     status = data.get("angebot_status") if data.get("angebot_status") in db.STATUS else "offen"
     for a in data.get("angebote") or []:
@@ -1993,10 +2031,13 @@ def import_uebernehmen():
             "positionen": a["positionen"], "zahlungsbedingung": "", "hinweise": a.get("hinweise") or "",
             "gesamt": round(sum(float(p.get("preis") or 0) for p in a["positionen"]), 2),
         })
+        if isinstance(a.get("original"), str) and db.original_vorhanden(a["original"]):
+            db.original_setzen("angebote", offer_id, a["original"])
         if status != "offen":
             db.set_offer_status(offer_id, status)
         n_ang += 1
-    return jsonify({"kunden": n_kunden, "textbausteine": n_tb, "rechnungen": n_rech, "angebote": n_ang})
+    db.originale_aufraeumen()
+    return jsonify({"kunden": n_kunden, "textbausteine": n_tb, "rechnungen": n_rech, "angebote": n_ang, "originale": n_orig})
 
 
 if __name__ == "__main__":
