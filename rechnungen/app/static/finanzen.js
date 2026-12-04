@@ -352,7 +352,10 @@ async function oeffneBeleg(id) {
   f.elements.kurs_datum.value = w.kurs_datum || "";
   fin.fxEuro = w.waehrung && w.betrag != null ? f.elements.betrag.value : null;
   fxZeigen();
-  if (w.waehrung && w.betrag_original != null && w.betrag == null && !(a && a.gesperrt)) fxUmrechnen();   // seit 1.19.6: Euro fehlt noch
+  if (w.waehrung && w.betrag_original != null && w.betrag == null && !(a && a.gesperrt)) {   // seit 1.19.6: Euro fehlt noch
+    fxLokal();          // seit 1.19.9: sofort mit dem bekannten Kurs – ohne auf den Server zu warten
+    fxUmrechnen();
+  }
   teileZuruecksetzen(a);
   const ohneBeleg = !a || !a.beleg_datei;
   $("#beleg-erwartet-label").classList.toggle("hidden", !ohneBeleg || a?.status === "neu");   // seit 1.19
@@ -441,6 +444,7 @@ $("#beleg-form").elements.beleg_erwartet.addEventListener("change", notizHinweis
 $("#beleg-form").addEventListener("submit", async e => {
   e.preventDefault();
   const f = e.target;
+  if (!f.elements.betrag.value) fxLokal();
   const d = Object.fromEntries(["lieferant", "belegdatum", "bezahlt_am", "beschreibung", "kategorie", "notiz", "privatanteil",
     "betrag", "ust_satz", "rechnung_id", "waehrung", "betrag_original", "kurs", "kurs_datum", "garantie_bis"].map(k => [k, f.elements[k].value]));
   if (!$("#beleg-erwartet-label").classList.contains("hidden")) d.beleg_erwartet = f.elements.beleg_erwartet.checked;
@@ -1144,6 +1148,8 @@ function zeigeErkennung(a, neu) {
     : "Text wird gelesen … – du kannst die Werte auch schon eintragen.";
   $("#ocr-starten").hidden = laeuft || !neu || !a || a.betrag != null || !!e.erechnung || !["bild", "pdf"].includes(a.beleg_typ);
   $("#beleg-hinweise").innerHTML = laeuft ? "" : [...(neu && a?.doppelt_verdacht ? [doppeltText(a.doppelt_verdacht)] : []), ...(e.hinweise || [])].map(h => `<li class="gelb">${esc(h)}</li>`).join("");
+  const fe = $("#beleg-form").elements;
+  if (fe.waehrung.value && fe.betrag.value) fxHinweiseWeg();   // Euro-Betrag schon ausgerechnet (seit 1.19.9)
   // nur, solange das Feld noch den erkannten Wert hat – nicht unter selbst Getipptem
   $("#erkannt-lieferant").textContent = neu && a && e.lieferant && $("#beleg-form").elements.lieferant.value === e.lieferant ? (e.erechnung && e.lieferant === e.erechnung.verkaeufer ? "Verkäufer laut E-Rechnung"
     : a.beleg_typ === "mail" || a.beleg_typ === "msg" ? "erkannt am Absender der Mail" : "aus dem Briefkopf übernommen – bitte prüfen") : "";
@@ -1957,6 +1963,8 @@ function fxNeben(a, umbruch = false) {
 
 function fxZeigen(text) {
   const f = $("#beleg-form").elements, w = f.waehrung.value;
+  // seit 1.19.9: kein „Feld ausfüllen“ für den Euro-Betrag, wenn er aus dem Betrag auf dem Beleg berechnet wird
+  f.betrag.required = !(w && Number(String(f.betrag_original.value).replace(/\./g, "").replace(",", ".")) > 0);
   $(".fx-original").classList.toggle("hidden", !w);
   $("#fx-info").classList.toggle("fehler", false);
   if (!w) { $("#fx-info").textContent = ""; return; }
@@ -1966,6 +1974,28 @@ function fxZeigen(text) {
     ? `Umgerechnet mit dem EZB-Kurs vom ${esc(fmtDate(f.kurs_datum.value))}: 1 € = ${esc(String(k).replace(".", ","))} ${esc(w)}. `
       + "Steht auf dem Kontoauszug ein anderer Euro-Betrag (z. B. mit Auslandsgebühr), trag ihn oben bei „Betrag brutto“ ein."
     : "Betrag auf dem Beleg eintragen – der Euro-Betrag wird zum Kurs vom Zahltag ausgerechnet.";
+}
+
+/* Seit 1.19.9: Euro-Betrag sofort im Browser ausrechnen, wenn der Kurs schon bekannt ist (Originalbetrag ÷ Kurs).
+   Überschreibt nie einen selbst eingetragenen Betrag (z. B. vom Kontoauszug). */
+function fxLokal() {
+  const f = $("#beleg-form").elements;
+  const original = Number(String(f.betrag_original.value).replace(/\./g, "").replace(",", "."));
+  const k = Number(f.kurs.value);
+  if (!f.waehrung.value || !(original > 0) || !(k > 0)) return false;
+  if (f.betrag.value && f.betrag.value !== fin.fxEuro) return false;
+  const euro = (Math.round(original / k * 100) / 100).toFixed(2).replace(".", ",");
+  f.betrag.value = euro;
+  fin.fxEuro = euro;
+  fxHinweiseWeg();
+  return true;
+}
+
+// „Gesamtbetrag nicht gefunden“ stimmt nicht mehr, sobald der Euro-Betrag ausgerechnet ist (seit 1.19.6)
+function fxHinweiseWeg() {
+  for (const li of document.querySelectorAll("#beleg-hinweise li")) {
+    if (/Gesamtbetrag nicht gefunden|keinen Gesamtbetrag gefunden|bitte Betrag eintragen/.test(li.textContent)) li.hidden = true;
+  }
 }
 
 let fxUhr = null;
@@ -1986,17 +2016,18 @@ function fxUmrechnen() {
       f.kurs.value = u.kurs;
       f.kurs_datum.value = u.kurs_datum;
       fxZeigen();
-      // seit 1.19.6: „Gesamtbetrag nicht gefunden“ stimmt nicht mehr, sobald der Euro-Betrag ausgerechnet ist
-      for (const li of document.querySelectorAll("#beleg-hinweise li")) {
-        if (/Gesamtbetrag nicht gefunden|keinen Gesamtbetrag gefunden|bitte Betrag eintragen/.test(li.textContent)) li.hidden = true;
-      }
+      fxHinweiseWeg();
     } catch (e) {
       fxZeigen(`${esc(e.message)} – bitte den abgebuchten Euro-Betrag oben eintragen.`);
       $("#fx-info").classList.add("fehler");
     }
   }, 350);
 }
-$("#beleg-form").addEventListener("input", e => { if (e.target.name === "betrag_original") fxUmrechnen(); });
+$("#beleg-form").addEventListener("input", e => {
+  if (e.target.name !== "betrag_original") return;
+  fxLokal();          // sofort (bekannter Kurs) …
+  fxUmrechnen();      // … und danach mit dem Kurs vom Zahltag aus dem Server
+});
 $("#beleg-form").addEventListener("change", e => {
   if (e.target.name === "waehrung") {
     if (!e.target.value) { e.target.form.elements.betrag_original.value = ""; e.target.form.elements.kurs.value = ""; fxZeigen(); return; }

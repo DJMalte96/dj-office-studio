@@ -7,6 +7,7 @@ Alle Änderungen an DJ Office Studio. Neueste Version oben.
 ### Behoben
 - **Archiv zu breit**: Der Knopf „Original“ machte die Zeilen breiter als die Karte („Stornieren“ abgeschnitten). Jetzt steht unter der Nummer ein Schildchen wie bei „Paperless ✓“: **Original hochladen** bei alten Rechnungen ohne Original, **Original ✓** mit Original – ein Klick darauf entfernt es wieder (z. B. falsche Datei).
 - Erneuter Import hängt kein Original mehr an Rechnungen, die die App selbst ausgestellt hat – nur noch an importierte und solche aus der Zeit vor 1.7.2.
+- **Dollar-Betrag eintippen füllt das Euro-Feld jetzt sofort**: Ist der Kurs schon bekannt, rechnet das Formular direkt im Browser um, statt auf den Kursabruf des Servers zu warten – auch wenn dieser hängt oder scheitert. Ein leeres Euro-Feld blockiert das Speichern nicht mehr („Feld ausfüllen“); die App rechnet den Betrag dann selbst aus. Ein selbst eingetragener Betrag vom Kontoauszug wird nie überschrieben.
 
 ## 1.19.8 – 2026-12-04
 
