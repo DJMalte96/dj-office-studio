@@ -32,12 +32,17 @@ def lauf(pg, URL, ok, ENGINE, B, DATEIEN):
     ok("kein „Original ergänzen“", pg.locator("#import-ergebnis .tag", has_text="Original ergänzen").count() == 0)
     pg.click("#import-abbrechen"); pg.wait_for_timeout(300)
 
-    # Seit 1.19.8: Knopf „Original“ direkt in der Zeile der Rechnung (Datei-Dialog, Rückfrage beim Ersetzen)
+    # Seit 1.19.9: Schildchen unter der Nummer statt eigenem Knopf (Zeile bleibt schmal)
     pg.evaluate("showTab('liste')"); pg.wait_for_timeout(1200)
     zeile = pg.locator(f'#liste-body tr[data-id="{inv["id"]}"]')
-    ok("Zeile zeigt „Original“", zeile.locator(".tag", has_text="Original").count() == 1)
+    ok("Schildchen „Original ✓“", zeile.locator('button[data-act="orig-weg"]').count() == 1)
+    ok("kein zusätzlicher Knopf in der Knopfleiste", zeile.locator('td.btns button[data-act="original"]').count() == 0)
+    breit = pg.evaluate("(() => { const t = document.querySelector('#liste-body').closest('table'); return t.scrollWidth <= t.parentElement.clientWidth + 1; })()")
+    ok("Tabelle passt in die Karte", breit)
+    zeile.locator('button[data-act="orig-weg"]').click(); pg.wait_for_timeout(1200)   # Rückfrage wird bestätigt
+    ok("Original entfernt → „Original hochladen“", zeile.locator('button[data-act="original"]').count() == 1)
     with pg.expect_file_chooser() as fc:
         zeile.locator('button[data-act="original"]').click()
     fc.value.set_files(pfad); pg.wait_for_timeout(1500)
     ok("Hinweis nach dem Hochladen", "Original bei" in (pg.text_content("#toast") or ""))
-    ok("PDF ist weiter das Original", pg.request.get(URL + f"api/rechnungen/{inv['id']}/pdf").body() == original)
+    ok("PDF ist wieder das Original", pg.request.get(URL + f"api/rechnungen/{inv['id']}/pdf").body() == original)

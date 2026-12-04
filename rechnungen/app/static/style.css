@@ -294,6 +294,8 @@ button.pl-chip { display: inline-block; margin-left: 6px; padding: 1px 7px; bord
   color: var(--muted); background: none; border: 1px solid var(--border); box-shadow: none; white-space: nowrap;
   vertical-align: middle; cursor: pointer; transition: color .15s, border-color .15s, background .15s; }
 button.pl-chip .pl-x { display: none; }
+button.pl-chip.orig-fehlt { border-style: dashed; }
+button.pl-chip.orig-fehlt:hover { color: var(--neon); border-color: currentColor; background: transparent; }
 button.pl-chip:hover { color: var(--danger); border-color: var(--danger); background: var(--danger-soft); }
 button.pl-chip:hover .pl-ok { display: none; }
 button.pl-chip:hover .pl-x { display: inline; }

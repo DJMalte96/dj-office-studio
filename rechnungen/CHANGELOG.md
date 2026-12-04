@@ -2,6 +2,12 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.19.9 – 2026-12-04
+
+### Behoben
+- **Archiv zu breit**: Der Knopf „Original“ machte die Zeilen breiter als die Karte („Stornieren“ abgeschnitten). Jetzt steht unter der Nummer ein Schildchen wie bei „Paperless ✓“: **Original hochladen** bei alten Rechnungen ohne Original, **Original ✓** mit Original – ein Klick darauf entfernt es wieder (z. B. falsche Datei).
+- Erneuter Import hängt kein Original mehr an Rechnungen, die die App selbst ausgestellt hat – nur noch an importierte und solche aus der Zeit vor 1.7.2.
+
 ## 1.19.8 – 2026-12-04
 
 ### Neu

@@ -342,8 +342,8 @@ Unter **Rechnungen** (Archiv) auf **Alte Rechnungen importieren** bzw. unter **A
 
 - **Das Original bleibt das Original:** Die App bewahrt jedes importierte PDF unverändert auf. Anzeigen, Herunterladen, „An Paperless“, E-Mail und Export liefern genau diese Datei – nie einen Nachbau.
 - **Vor 1.19.7 importiert?** Damals hat die App nur den Text übernommen und zeigt beim PDF-Knopf einen Nachbau. Das Original hinterlegst du auf zwei Wegen:
-  - **Einzeln:** Im Archiv bei der Rechnung auf **Original** klicken (der Knopf erscheint nur bei importierten Rechnungen und solchen aus der Zeit vor 1.7.2) und die PDF auswählen. Danach steht „Original“ neben der Nummer, und der PDF-Knopf zeigt genau diese Datei. Passt die Rechnungsnummer in der PDF nicht, lehnt die App die Datei ab.
-  - **Viele auf einmal:** Die alten PDFs noch einmal importieren. Bei vorhandenen Nummern steht dann „Original ergänzen“ (bei Importen von vor 1.7.2 nur, wenn auch Betrag und Empfänger übereinstimmen), und die App hängt das Original an die bestehende Rechnung – nichts wird doppelt angelegt.
+  - **Einzeln:** Im Archiv unter der Nummer auf **Original hochladen** klicken (steht nur bei importierten Rechnungen und solchen aus der Zeit vor 1.7.2) und die PDF auswählen. Danach steht dort „Original ✓“, und der PDF-Knopf zeigt genau diese Datei. Passt die Rechnungsnummer in der PDF nicht, lehnt die App die Datei ab. Ein Klick auf „Original ✓“ entfernt das Original wieder (z. B. bei einer falschen Datei).
+  - **Viele auf einmal:** Die alten PDFs noch einmal importieren. Bei vorhandenen Nummern steht dann „Original ergänzen“ (bei Rechnungen aus der Zeit vor 1.7.2 nur, wenn auch Betrag und Empfänger übereinstimmen; Rechnungen, die die App selbst ausgestellt hat, bekommen nie ein fremdes Original), und die App hängt das Original an die bestehende Rechnung – nichts wird doppelt angelegt.
 - Ein importiertes Angebot, das du danach änderst, passt nicht mehr zum Original – dann erzeugt die App das PDF wieder selbst.
 
 ### Absender ändern (Umzug, neues Konto)

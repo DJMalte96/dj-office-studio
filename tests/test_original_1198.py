@@ -64,3 +64,19 @@ def test_erneuter_import_haengt_nichts_an_fremde_rechnung_gleicher_nummer(client
     assert d["rechnungen"][0]["nummer_vorhanden"] and not d["rechnungen"][0]["original_nachtragen"]
     e = client.post("/api/import/uebernehmen", json={"rechnungen": d["rechnungen"]}).get_json()
     assert e["originale"] == 0
+
+
+def test_eigene_rechnung_der_app_bekommt_beim_import_kein_original(client):
+    """Seit 1.19.9: Nummer, Betrag und Empfänger gleich, aber von der App selbst ausgestellt → nichts anhängen."""
+    from conftest import neue_rechnung
+    inv_id = neue_rechnung(client, nummer="400", bezahlt=True)
+    d = analyse(client, client.get(f"/api/rechnungen/{inv_id}/pdf").data)
+    assert not d["rechnungen"][0]["original_nachtragen"]
+
+
+def test_original_entfernen(client):
+    inv_id = alter_import(client)
+    hochladen(client, inv_id, word_rechnung("101"))
+    assert client.delete(f"/api/rechnungen/{inv_id}/original").status_code == 204
+    assert client.get(f"/api/rechnungen/{inv_id}").get_json()["original_sha"] is None
+    assert client.get(f"/api/rechnungen/{inv_id}/pdf").data != word_rechnung("101")

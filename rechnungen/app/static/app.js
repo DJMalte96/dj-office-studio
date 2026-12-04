@@ -1364,7 +1364,6 @@ function betragZelle(r) {
 }   // wie im Server: „Bar erhalten“, „Bereits bezahlt“
 const aktionen = (...welche) => welche.map(a => ({
   pdf: `<button class="small secondary" data-act="pdf">PDF</button>`,
-  original: `<button class="small secondary" data-act="original" title="Original-PDF dieser Rechnung hochladen – der PDF-Knopf zeigt dann genau diese Datei">Original</button>`,
   edit: `<button class="small secondary" data-act="edit">Bearbeiten</button>`,
   del: `<button class="small danger" data-act="del">Löschen</button>`,
   storno: `<button class="small danger" data-act="storno" title="Stornorechnung erstellen">Stornieren</button>`,
@@ -1506,11 +1505,13 @@ async function anPaperless({ btn, ids, art, belege, name, neuLaden }) {
 
 /* Seit 1.19.8: Original-PDF einer alten Rechnung hinterlegen – nur bei Rechnungen, deren PDF die App nicht selbst
    ausgestellt hat (importiert oder aus der Zeit vor 1.7.2) oder die schon ein Original haben */
-const altesPdf = r => r.festgeschrieben && !r.storno_von
-  && (!!r.original_sha || ["import", "nachgetragen"].includes((r.absender || {}).quelle));
+const altesPdf = r => r.festgeschrieben && !r.storno_von && ["import", "nachgetragen"].includes((r.absender || {}).quelle);
+/* Schildchen unter der Nummer (wie „Paperless ✓“) statt eines eigenen Knopfs – die Zeile bleibt so schmal wie bisher */
+const origChip = r => r.original_sha
+  ? ` <button type="button" class="pl-chip" data-act="orig-weg" title="Der PDF-Knopf zeigt das hochgeladene Original – klicken zum Entfernen"><span class="pl-ok">Original ✓</span><span class="pl-x">Original ✕</span></button>`
+  : altesPdf(r) ? ` <button type="button" class="pl-chip orig-fehlt" data-act="original" title="Original-PDF dieser alten Rechnung hochladen – der PDF-Knopf zeigt dann genau diese Datei">Original hochladen</button>` : "";
 /* Seit 1.19.8: Original-PDF einer alten Rechnung hinterlegen */
 function originalHochladen(inv) {
-  if (inv.original_sha && !confirm(`${rechnungsName(inv)} hat schon ein Original. Durch eine andere Datei ersetzen?`)) return;
   const feld = document.createElement("input");
   feld.type = "file";
   feld.accept = ".pdf,application/pdf";
@@ -1548,14 +1549,14 @@ function renderListe() {
     <tr data-id="${r.id}"${auswahl.has(r.id) ? ' class="markiert"' : ""}>
       <td class="auswahl-spalte"><input type="checkbox" class="auswahl"${auswahl.has(r.id) ? " checked" : ""} title="Markieren (Herunterladen / Paperless)"></td>
       <td>${esc(r.nummer)}${artChip(r)}${schloss(r)}${stornoChip(r)}${versandChip(r)}${r.paperless_am
-        ? plChip(r) : ""}${r.original_sha ? ` <span class="tag" title="Der PDF-Knopf zeigt das hochgeladene Original">Original</span>` : ""}${r.gesperrt ? ` <span class="lock" title="Einnahme in einem abgeschlossenen Jahr">🔒 ${(r.storno_von ? r.datum : r.bezahlt_am || "").slice(0, 4)}</span>` : ""}</td>
+        ? plChip(r) : ""}${origChip(r)}${r.gesperrt ? ` <span class="lock" title="Einnahme in einem abgeschlossenen Jahr">🔒 ${(r.storno_von ? r.datum : r.bezahlt_am || "").slice(0, 4)}</span>` : ""}</td>
       <td>${fmtDate(r.datum)}</td>
       <td><span class="mit-avatar">${avatar(r.kunde.name)}<span><button type="button" class="kunde-link" data-akte="${esc(r.kunde.name)}" title="Kundenakte öffnen">${esc(r.kunde.name)}</button><br><small>${esc(r.kunde.ort)}</small></span></span></td>
       <td class="num">${fmtEuro(r.gesamt)}</td>
       <td>${r.storno_von || r.storniert_durch ? `<span class="frist neutral">${r.storno_von ? "Storno" : "storniert"}</span>`
         : `<span class="status-pill ok">Bezahlt</span><input type="checkbox" class="bezahlt" checked${r.gesperrt ? ` disabled title="Bezahlt in einem abgeschlossenen Jahr – zum Ändern das Jahr wieder öffnen"`
           : ` title="Haken entfernen = zurück zu den offenen Rechnungen"`}>`}</td>
-      <td class="btns">${aktionen("pdf", ...(altesPdf(r) ? ["original"] : []), "senden", ...(r.storno_von ? [] : ["kopie"]), ...(!r.festgeschrieben ? ["edit", "del"]
+      <td class="btns">${aktionen("pdf", "senden", ...(r.storno_von ? [] : ["kopie"]), ...(!r.festgeschrieben ? ["edit", "del"]
         : r.storno_von || r.storniert_durch ? [] : ["storno"]))}</td>
     </tr>`).join("") ||
     (q ? `<tr><td colspan="7" class="hint">Keine Treffer im Archiv.</td></tr>`
@@ -1654,6 +1655,12 @@ $("#tab-liste").addEventListener("click", async e => {
   try {
     if (btn.dataset.act === "pdf") zeigePdf(`api/rechnungen/${id}/pdf`);
     if (btn.dataset.act === "original") originalHochladen(inv);
+    if (btn.dataset.act === "orig-weg" && confirm(`Original bei ${rechnungsName(inv)} entfernen?\n\n`
+        + "Der PDF-Knopf zeigt dann wieder das von der App erzeugte PDF. Du kannst danach eine andere Datei hochladen.")) {
+      await api(`rechnungen/${id}/original`, { method: "DELETE" });
+      await loadListe();
+      toast(`Original bei ${rechnungsName(inv)} entfernt`);
+    }
     if (btn.dataset.act === "senden") oeffneVersand("rechnung", inv);
     if (btn.dataset.act === "qr") await oeffneQr(inv);
     if (btn.dataset.act === "kopie") await kopiere("rechnung", inv);

@@ -1926,6 +1926,8 @@ def _importierte_ohne_original(nummer, gesamt=None, kunde_name=None):
             continue
         if _import_ohne_original(inv):
             return inv
+        if (inv.get("absender") or {}).get("quelle") != "nachgetragen":
+            continue        # seit 1.19.9: von der App selbst ausgestellt – deren PDF ist schon das Original
         try:
             gleich = abs(float(gesamt) - float(inv["gesamt"])) < 0.005 \
                 and _norm_key(kunde_name) == _norm_key(inv["kunde"].get("name")) != ""
@@ -1961,6 +1963,14 @@ def invoices_original(inv_id):
         return _fehler(f"Diese PDF ist Rechnung Nr. {m.group(2)}, nicht Nr. {inv['nummer']} – bitte die passende Datei wählen.", 409)
     db.original_setzen("rechnungen", inv_id, db.original_speichern(daten))
     return jsonify({"ok": True})
+
+
+@app.delete("/api/rechnungen/<int:inv_id>/original")
+def invoices_original_weg(inv_id):
+    """Seit 1.19.9: hinterlegtes Original wieder entfernen (z. B. falsche Datei) – die Datei selbst bleibt gespeichert."""
+    db.get_invoice(inv_id) or abort(404)
+    db.original_setzen("rechnungen", inv_id, None)
+    return "", 204
 
 
 @app.post("/api/import/analyse")
