@@ -31,3 +31,13 @@ def lauf(pg, URL, ok, ENGINE, B, DATEIEN):
     ok("zweiter Import: nicht angehakt", not pg.locator('#import-ergebnis input[data-grp="rechnungen"]').first.is_checked())
     ok("kein „Original ergänzen“", pg.locator("#import-ergebnis .tag", has_text="Original ergänzen").count() == 0)
     pg.click("#import-abbrechen"); pg.wait_for_timeout(300)
+
+    # Seit 1.19.8: Knopf „Original“ direkt in der Zeile der Rechnung (Datei-Dialog, Rückfrage beim Ersetzen)
+    pg.evaluate("showTab('liste')"); pg.wait_for_timeout(1200)
+    zeile = pg.locator(f'#liste-body tr[data-id="{inv["id"]}"]')
+    ok("Zeile zeigt „Original“", zeile.locator(".tag", has_text="Original").count() == 1)
+    with pg.expect_file_chooser() as fc:
+        zeile.locator('button[data-act="original"]').click()
+    fc.value.set_files(pfad); pg.wait_for_timeout(1500)
+    ok("Hinweis nach dem Hochladen", "Original bei" in (pg.text_content("#toast") or ""))
+    ok("PDF ist weiter das Original", pg.request.get(URL + f"api/rechnungen/{inv['id']}/pdf").body() == original)

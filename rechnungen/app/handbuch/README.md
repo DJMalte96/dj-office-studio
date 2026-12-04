@@ -341,7 +341,9 @@ Unter **Stammdaten → Rechnungsposten** neue Rechnungsposten (z. B. Hochzeit) a
 Unter **Rechnungen** (Archiv) auf **Alte Rechnungen importieren** bzw. unter **Angebote** auf **Alte Angebote importieren** klicken und PDFs hineinziehen – gemischt möglich. Danach auswählen, welche Empfänger, Rechnungsposten, Rechnungen und Angebote übernommen werden. Erkannt werden PDFs mit echtem Text, die so aufgebaut sind wie die PDFs der App (Absenderzeile mit „|“, Adresse, „Rechnung Nr.“ bzw. „Angebot“, Tabelle, „Gesamt“ – die Zeile „Gesamt“ darf auch fehlen). Eingescannte Dokumente werden nicht unterstützt.
 
 - **Das Original bleibt das Original:** Die App bewahrt jedes importierte PDF unverändert auf. Anzeigen, Herunterladen, „An Paperless“, E-Mail und Export liefern genau diese Datei – nie einen Nachbau.
-- **Vor 1.19.7 importiert?** Damals hat die App nur den Text übernommen. Solche Rechnungen sendet sie nicht an Paperless. Die alten PDFs einfach noch einmal importieren: Bei vorhandenen Nummern steht dann „Original ergänzen“, und die App hängt das Original an die bestehende Rechnung (nichts wird doppelt angelegt).
+- **Vor 1.19.7 importiert?** Damals hat die App nur den Text übernommen und zeigt beim PDF-Knopf einen Nachbau. Das Original hinterlegst du auf zwei Wegen:
+  - **Einzeln:** Im Archiv bei der Rechnung auf **Original** klicken (der Knopf erscheint nur bei importierten Rechnungen und solchen aus der Zeit vor 1.7.2) und die PDF auswählen. Danach steht „Original“ neben der Nummer, und der PDF-Knopf zeigt genau diese Datei. Passt die Rechnungsnummer in der PDF nicht, lehnt die App die Datei ab.
+  - **Viele auf einmal:** Die alten PDFs noch einmal importieren. Bei vorhandenen Nummern steht dann „Original ergänzen“ (bei Importen von vor 1.7.2 nur, wenn auch Betrag und Empfänger übereinstimmen), und die App hängt das Original an die bestehende Rechnung – nichts wird doppelt angelegt.
 - Ein importiertes Angebot, das du danach änderst, passt nicht mehr zum Original – dann erzeugt die App das PDF wieder selbst.
 
 ### Absender ändern (Umzug, neues Konto)

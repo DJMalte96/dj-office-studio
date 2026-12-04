@@ -1917,11 +1917,50 @@ def _import_ohne_original(inv):
     return (inv.get("absender") or {}).get("quelle") == "import" and not db.original_vorhanden(inv.get("original_sha"))
 
 
-def _importierte_ohne_original(nummer):
+def _importierte_ohne_original(nummer, gesamt=None, kunde_name=None):
+    """Vorhandene Rechnung, an die das Original eines erneuten Imports gehört. Seit 1.19.8 auch Importe von vor
+    1.7.2 (damals nicht als Import gekennzeichnet): dann müssen Nummer, Betrag und Empfänger übereinstimmen."""
     for inv in db.list_invoices():
-        if inv["nummer"] == nummer and _import_ohne_original(inv):
+        if inv["nummer"] != nummer or inv.get("storno_von") or not inv["festgeschrieben"] \
+                or db.original_vorhanden(inv.get("original_sha")):
+            continue
+        if _import_ohne_original(inv):
+            return inv
+        try:
+            gleich = abs(float(gesamt) - float(inv["gesamt"])) < 0.005 \
+                and _norm_key(kunde_name) == _norm_key(inv["kunde"].get("name")) != ""
+        except (TypeError, ValueError):
+            gleich = False
+        if gleich:
             return inv
     return None
+
+
+def _nummer_kern(n):
+    return (n or "").strip().lstrip("0").lower()
+
+
+@app.post("/api/rechnungen/<int:inv_id>/original")
+def invoices_original(inv_id):
+    """Seit 1.19.8: Original-PDF einer alten (festgeschriebenen) Rechnung hinterlegen – der PDF-Knopf zeigt dann genau diese Datei."""
+    inv = db.get_invoice(inv_id) or abort(404)
+    if not inv["festgeschrieben"] or inv.get("storno_von"):
+        return _fehler("Ein Original lässt sich nur bei festgeschriebenen Rechnungen hinterlegen (nicht bei Entwürfen und Stornorechnungen).")
+    f = request.files.get("datei")
+    daten = f.read(20 * 1024 * 1024 + 1) if f else b""
+    if daten[:5] != b"%PDF-":
+        return _fehler("Bitte eine PDF-Datei auswählen.")
+    if len(daten) > 20 * 1024 * 1024:
+        return _fehler("Die PDF ist größer als 20 MB.")
+    try:
+        text = importer.pdf_text(daten)
+    except Exception:  # noqa: BLE001 – defekt oder geschützt
+        return _fehler("Die PDF konnte nicht gelesen werden (defekt oder geschützt).")
+    m = importer.NUMMER.search(text or "")
+    if m and m.group(1).lower() == "rechnung" and _nummer_kern(m.group(2)) != _nummer_kern(inv["nummer"]):
+        return _fehler(f"Diese PDF ist Rechnung Nr. {m.group(2)}, nicht Nr. {inv['nummer']} – bitte die passende Datei wählen.", 409)
+    db.original_setzen("rechnungen", inv_id, db.original_speichern(daten))
+    return jsonify({"ok": True})
 
 
 @app.post("/api/import/analyse")
@@ -1942,7 +1981,8 @@ def import_analyse():
                 angebote.append(doc)
             else:
                 doc["nummer_vorhanden"] = db.number_taken(doc["nummer"])
-                doc["original_nachtragen"] = doc["nummer_vorhanden"] and _importierte_ohne_original(doc["nummer"]) is not None
+                doc["original_nachtragen"] = doc["nummer_vorhanden"] and _importierte_ohne_original(
+                    doc["nummer"], doc["gesamt"], doc["kunde"].get("name")) is not None
                 rechnungen.append(doc)
         except ValueError as e:
             fehler.append({"datei": f.filename, "fehler": str(e)})
@@ -1997,7 +2037,7 @@ def import_uebernehmen():
         nummer = (inv.get("nummer") or "").strip()
         original = inv.get("original") if isinstance(inv.get("original"), str) and db.original_vorhanden(inv.get("original")) else None
         if nummer and db.number_taken(nummer):
-            alt = _importierte_ohne_original(nummer)    # früher importiert, Original fehlt → jetzt ergänzen
+            alt = _importierte_ohne_original(nummer, inv.get("gesamt"), (inv.get("kunde") or {}).get("name"))   # Original ergänzen
             if alt and original:
                 db.original_setzen("rechnungen", alt["id"], original)
                 n_orig += 1

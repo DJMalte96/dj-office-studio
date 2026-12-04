@@ -2,6 +2,14 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.19.8 – 2026-12-04
+
+### Neu
+- **Original-PDF direkt an der Rechnung hinterlegen**: Im Archiv haben importierte Rechnungen und solche aus der Zeit vor 1.7.2 den Knopf **Original**. Die gewählte PDF zeigt die App danach beim PDF-Knopf, beim Senden und im Export – unverändert. Eine PDF mit anderer Rechnungsnummer wird abgelehnt.
+
+### Behoben
+- „Original ergänzen“ beim erneuten Import erkannte Rechnungen nicht, die vor Version 1.7.2 importiert wurden (damals nicht als Import gekennzeichnet). Jetzt reicht es, wenn Nummer, Betrag und Empfänger übereinstimmen.
+
 ## 1.19.7 – 2026-12-04
 
 ### Behoben
