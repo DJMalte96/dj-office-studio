@@ -17,6 +17,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - [Was die App kann](#funktionen)
 - [Installation: Home Assistant](#in-home-assistant)
 - [Installation: Windows / Mac](#ohne-home-assistant-windows--mac)
+- [Einrichtung beim ersten Start](#einrichtung-beim-ersten-start)
 - [Rundgang](#rundgang)
 - [Startseite](#start)
 - [Schnellsuche](#schnellsuche)
@@ -155,7 +156,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - **Stammdaten** für Kunden, Rechnungsposten und Zahlungsbedingungen.
 - **Handbuch in der App** (⚙ Einstellungen → Über die App): diese Anleitung mit Bildern und Suche – auch ohne Internet. Kleine **„i“** neben vielen Funktionen erklären kurz, was sie tun, und springen auf Wunsch an die passende Stelle im Handbuch.
 - **Benachrichtigungen**: einmal am Tag eine kurze Meldung mit dem, was neu ansteht – überfällige Rechnungen, Verträge, die nicht unterschrieben zurück sind, Angebote zum Nachfragen, fehlende Belege, Kündigungsfristen von Abos, ablaufende Garantien, fällige Sicherung; neue Belege aus dem Postfach sofort. In Home Assistant an der Glocke in der Seitenleiste, in der Desktop-Version als Mitteilung von Windows bzw. macOS – bewusst nicht aufs Handy.
-- **Schnellsuche** (Lupe oder Strg/⌘ + K) über Rechnungen, Angebote, Kunden, Belege und Seiten – auch über den Text auf den Belegen (z. B. eine Seriennummer) – und ein **Rundgang** durch die App für den Einstieg (beim ersten Start, jederzeit wiederholbar).
+- **Schnellsuche** (Lupe oder Strg/⌘ + K) über Rechnungen, Angebote, Kunden, Belege und Seiten – auch über den Text auf den Belegen (z. B. eine Seriennummer) – – für den Einstieg ein **Einrichtungs-Assistent**, der beim ersten Öffnen Absender, Steuer, Bank, Nummern und Aussehen abfragt, und ein **Rundgang** durch die App (beides jederzeit wiederholbar).
 - **Verschlüsselte Sicherungen**: Mit einem Sicherungs-Passwort sind alle Sicherungen verschlüsselt – auch die automatische Tagessicherung der Desktop-Version, ohne dass man dafür etwas eingibt. Auf Wunsch landet jeden Tag eine verschlüsselte Komplettsicherung in einem Cloud-Ordner (Nextcloud, iCloud Drive, OneDrive, NAS).
 - Helles und dunkles Design (folgt der Geräteeinstellung, umschaltbar unten in der Seitenleiste bzw. oben rechts) mit wählbarer Akzentfarbe (Neon-Grün, Gold, Violett, Blau unter ⚙ Einstellungen → Über die App); die Menüleiste links lässt sich mit dem Knopf neben dem Logo ein- und ausklappen (sonst je nach Fensterbreite), nutzbar am Computer, Tablet und Handy – auf dem Handy mit Menüleiste unten in Daumenreichweite.
 
@@ -168,9 +169,27 @@ Auf dem **Handy** wandert das Menü nach unten in Daumenreichweite: **Start, Rec
 <p><img src="docs/bilder/handy-start.png" alt="Screenshot: Startseite auf dem Handy" width="260"> <img src="docs/bilder/handy-menue.png" alt="Screenshot: Menü auf dem Handy" width="260"></p>
 
 
+### Einrichtung beim ersten Start
+
+Nach der Installation führt beim ersten Öffnen ein kurzer Assistent durch die wichtigsten Einstellungen – ein Schritt nach dem anderen, gespeichert wird jeweils beim **Weiter**:
+
+1. **Willkommen** mit dem Hinweis „Nutzung ohne Gewähr“ zum Bestätigen
+2. **Absender**: Name, Anschrift, Telefon, Ort vor dem Datum (wird aus PLZ und Ort vorgeschlagen)
+3. **Steuer**: Kleinunternehmer oder mit Umsatzsteuer, Steuernummer bzw. USt-IdNr.
+4. **Bank**: IBAN (wird sofort geprüft), BIC, GiroCode
+5. **Nummern**: nächste Rechnungs- und Angebotsnummer – wer schon Rechnungen geschrieben hat, zählt einfach weiter –, Präfix und Jahr mit Vorschau, Gültigkeit von Angeboten
+6. **Aussehen** der PDFs mit Vorschau
+7. **Fahrten**: Fahrzeug, Kilometersatz, Startadresse
+8. **Ablage**: Ordner für PDF-Kopien, Paperless
+9. **Zusammenfassung** – danach auf Wunsch gleich der Rundgang
+
+Jeder Schritt lässt sich überspringen, ✕ oder Esc schließt den Assistenten; was bis dahin eingetragen ist, bleibt gespeichert. Fehlt noch etwas für vollständige Rechnungen, sagt es die Zusammenfassung (und weiter der Hinweis oben auf der Startseite). Bestehende Installationen sehen den Assistenten nach einem Update nicht. Wiederholen: ⚙ Einstellungen → Über die App → **Einrichtung wiederholen** – die gespeicherten Werte sind dann schon eingetragen. E-Mail-Versand, Postfach und Cloud-Sicherung richtet man bei Bedarf direkt in den Einstellungen ein.
+
+![Screenshot: Einrichtungs-Assistent](docs/bilder/einrichtung.png)
+
 ### Rundgang
 
-Beim allerersten Start bietet die App einen kurzen Rundgang an (ca. zwei Minuten, 13 Schritte). Der jeweilige Bereich wird hervorgehoben, die App wechselt selbst auf die passende Seite; Weiter/Zurück per Knopf oder Pfeiltasten, Esc beendet. Wiederholen: ⚙ Einstellungen → ganz unten **Rundgang starten**.
+Beim allerersten Start (nach der Einrichtung) bietet die App einen kurzen Rundgang an (ca. zwei Minuten, 13 Schritte). Der jeweilige Bereich wird hervorgehoben, die App wechselt selbst auf die passende Seite; Weiter/Zurück per Knopf oder Pfeiltasten, Esc beendet. Wiederholen: ⚙ Einstellungen → ganz unten **Rundgang starten**.
 
 ![Screenshot: Rundgang](docs/bilder/rundgang.png)
 
@@ -661,7 +680,7 @@ DJ Office Studio läuft entweder als App in Home Assistant oder eigenständig un
    ```
 3. **DJ Office Studio** im App-Store auswählen und **Installieren**. Beim ersten Mal wird das Image gebaut – das dauert ein paar Minuten.
 4. **Starten** und „In Seitenleiste anzeigen“ aktivieren.
-5. In der App oben rechts auf **⚙** klicken und Absenderdaten, Bankverbindung usw. eintragen (siehe [Einstellungen](#einstellungen)).
+5. Beim ersten Öffnen führt der [Einrichtungs-Assistent](#einrichtung-beim-ersten-start) durch Absender, Steuer, Bankverbindung und Nummern; alles Weitere unter **⚙** (siehe [Einstellungen](#einstellungen)).
 
 > Das Repository hieß früher `ha-rechnungen`. Wer es unter der alten Adresse schon in Home Assistant eingetragen hat, lässt es einfach so – GitHub leitet weiter, Updates kommen weiterhin an. Bitte **nicht** entfernen und neu hinzufügen: Home Assistant würde die App sonst als neue App behandeln.
 
@@ -829,7 +848,7 @@ rechnungen/
     formate.py           Gemeinsame Schreibweisen: Datum, Euro, Betrag mit Komma
     pdf_stile.py         PDF-Stile Klassisch, Kräftig, Farbig (Akzentfarbe, Logo) für Rechnungen, Angebote, Mahnungen
     static/              Oberfläche (HTML, CSS, JavaScript; vertraege.js = Dokumente, kundenakte.js = Kundenakte und Vertrag → Rechnung,
-                         rundgang.js = Rundgang und Schnellsuche, sicherung.js = Sicherungs-Passwort, handy.js = Menüleiste unten,
+                         rundgang.js = Rundgang und Schnellsuche, einrichtung.js = Einrichtungs-Assistent, sicherung.js = Sicherungs-Passwort, handy.js = Menüleiste unten,
                          einstellungen.js = Einstellungen nach Themen, Postfach, Handbuch, stundenlohn.js = Stundenlohn und DATEV,
                          steuerberater.js = An den Steuerberater senden und Garantien, design.js = Seitenkopf, Akzentfarbe,
                          design.css = Aussehen seit 1.19.4, fonts/ = Schriften Inter und Libre Baskerville,

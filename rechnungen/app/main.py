@@ -637,6 +637,7 @@ def get_absender():
                       "sicherung": _sicherung_status(a),
                       "hinweis_bestaetigt": db.get_settings().get("_hinweis_bestaetigt", 0) >= HINWEIS_VERSION,
                       "rundgang_anbieten": bool(db.get_settings().get("_rundgang_anbieten")),
+                      "einrichtung_anbieten": bool(db.get_settings().get("_einrichtung_anbieten")),   # seit 1.19.12
                       "fahrt_standard": bool(a.get("fahrt_standard")), "kartendienst": bool(a.get("kartendienst")),
                       "fahrzeug": a.get("fahrzeug"), "km_satz": a.get("km_satz"),
                       "basiszins": a.get("basiszins"),   # seit 1.17
@@ -659,6 +660,13 @@ HINWEIS_VERSION = 1
 def tour_offered():
     """Frage nach dem Rundgang beantwortet (Los geht's oder Später) – nicht noch einmal anbieten."""
     db.save_settings({"_rundgang_anbieten": False})
+    return "", 204
+
+
+@app.post("/api/einrichtung")
+def setup_done():
+    """Seit 1.19.12: Einrichtungs-Assistent beendet oder abgebrochen – nicht noch einmal von selbst öffnen."""
+    db.save_settings({"_einrichtung_anbieten": False})
     return "", 204
 
 

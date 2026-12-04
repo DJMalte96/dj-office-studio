@@ -540,7 +540,7 @@ async function ladeAbsender() {
   updateTotal();
   $$(".pl-button").forEach(b => b.classList.toggle("hidden", !abs.paperless));   // nur mit „Paperless installiert“
   $("#paperless-abholen")?.classList.toggle("hidden", !abs.paperless_belege);      // nur wenn Abholen eingerichtet
-  if (!abs.hinweis_bestaetigt) zeigeHinweis(true);
+  if (!abs.hinweis_bestaetigt && !abs.einrichtung_anbieten) zeigeHinweis(true);   // seit 1.19.12 sonst im Einrichtungs-Assistenten
   return abs;
 }
 
@@ -2759,6 +2759,7 @@ $("#start").addEventListener("click", async e => {
     await loadLookups();
     await resetForm();
     await renderStart();
+    if (typeof einrichtungAnbieten === "function" && einrichtungAnbieten()) return;   // seit 1.19.12: zuerst einrichten (einrichtung.js)
     if (typeof rundgangAnbieten === "function") rundgangAnbieten();   // nur bei neuer Installation (rundgang.js)
   } catch (e) {
     toast("Laden fehlgeschlagen: " + e.message, true);

@@ -687,6 +687,7 @@
             <span id="update-status" class="nur-desktop"></span></div>
           <span class="info-links">
             <button type="button" class="small" id="handbuch-oeffnen">📖 Handbuch</button>
+            <button type="button" class="small secondary" id="einrichtung-starten">Einrichtung wiederholen</button>
             <button type="button" class="small secondary" id="rundgang-starten">Rundgang starten</button>
             <a href="#" id="hinweis-zeigen" class="mehr">Hinweise &amp; Lizenz</a>
             <a href="https://github.com/DJMalte96/dj-office-studio/blob/main/rechnungen/CHANGELOG.md" target="_blank" rel="noopener" class="mehr">Was ist neu? (Changelog) ↗</a>
@@ -1446,6 +1447,134 @@
     </form>
   </dialog>
 
+  <dialog id="einrichtung" class="dialog einrichtung" aria-labelledby="ein-titel">
+    <div class="ein-kopf">
+      <span class="ein-zaehler" id="ein-zaehler"></span>
+      <div class="ein-punkte" id="ein-punkte" aria-hidden="true"></div>
+      <button type="button" class="icon ein-zu" data-ein="zu" title="Später einrichten" aria-label="Später einrichten">✕</button>
+    </div>
+    <form id="ein-form" autocomplete="off" novalidate>
+      <section data-schritt="willkommen">
+        <h2 id="ein-titel">Willkommen bei DJ Office Studio 👋</h2>
+        <p>In ein paar kurzen Schritten trägst du alles ein, was auf deine Rechnungen und Angebote gehört: Absender, Steuer, Bankverbindung, Nummern und Aussehen. Jeder Schritt wird beim „Weiter“ gleich in den Einstellungen gespeichert.</p>
+        <p class="hint">Nichts davon ist endgültig – alles lässt sich später unter ⚙ Einstellungen ändern. Einen Schritt, für den du gerade keine Angaben hast, kannst du überspringen.</p>
+        <div class="ein-gewaehr" id="ein-gewaehr">
+          <strong>Bitte beachten</strong>
+          <p>DJ Office Studio ist ein kostenloses Hilfsmittel. Die App prüft wichtige Pflichtangaben, garantiert aber nicht, dass jede Rechnung allen steuerlichen und rechtlichen Anforderungen entspricht. <b>Für den Inhalt deiner Rechnungen bist du selbst verantwortlich</b>; im Zweifel frag deinen Steuerberater.</p>
+          <p class="nur-desktop">Deine Daten liegen nur auf diesem Computer – lade regelmäßig eine Sicherung herunter.</p>
+          <p class="hint">Nutzung ohne Gewähr, <a href="https://github.com/DJMalte96/dj-office-studio/blob/main/LICENSE" target="_blank" rel="noopener">MIT-Lizenz ↗</a>. Mit „Verstanden“ bestätigst du diesen Hinweis.</p>
+        </div>
+      </section>
+
+      <section data-schritt="absender" hidden>
+        <h2>Du als Absender</h2>
+        <p class="hint">Steht oben auf jeder Rechnung und jedem Angebot – Name und Anschrift sind Pflichtangaben.</p>
+        <label>Name oder Firma<input name="name" placeholder="Max Beispiel" autocomplete="name"></label>
+        <label>Straße und Hausnummer<input name="strasse" placeholder="Musterweg 1"></label>
+        <div class="row">
+          <label>PLZ und Ort<input name="plz_ort" placeholder="12345 Musterstadt"></label>
+          <label>Telefon <span class="opt">(optional)</span><input name="telefon" placeholder="0170/1234567"></label>
+        </div>
+        <label>Ort vor dem Datum <span class="opt">(„Musterstadt, den …“)</span><input name="ort_fuer_datum" placeholder="Musterstadt"></label>
+      </section>
+
+      <section data-schritt="steuer" hidden>
+        <h2>Steuer</h2>
+        <div class="ein-wahl" role="radiogroup" aria-label="Umsatzsteuer">
+          <label><input type="radio" name="kleinunternehmer" value="ja"><b>Kleinunternehmer</b><small>§ 19 UStG – keine Umsatzsteuer, die App druckt den Hinweis auf die Befreiung</small></label>
+          <label><input type="radio" name="kleinunternehmer" value="nein"><b>Mit Umsatzsteuer</b><small>Preise sind netto, auf der Rechnung stehen Netto, Umsatzsteuer und Gesamt</small></label>
+        </div>
+        <label>Steuernummer <span class="opt" id="ein-stnr-opt">(optional)</span><input name="steuernummer" placeholder="12/345/67890"></label>
+        <div class="row" id="ein-ust">
+          <label>Umsatzsteuersatz
+            <select name="ust_satz"><option value="19">19 % (Regelsatz)</option><option value="7">7 % (ermäßigt)</option></select></label>
+          <label>USt-IdNr. <span class="opt">(optional)</span><input name="ust_idnr" placeholder="DE123456789"></label>
+        </div>
+        <p class="hint" id="ein-ust-hint">Mit Umsatzsteuer muss die Steuernummer oder die USt-IdNr. auf jeder Rechnung stehen.</p>
+        <p class="hint">Unsicher? Dein Steuerberater oder der Bescheid vom Finanzamt sagt dir, was für dich gilt.</p>
+      </section>
+
+      <section data-schritt="bank" hidden>
+        <h2>Bankverbindung</h2>
+        <p class="hint">Damit deine Kunden wissen, wohin sie überweisen.</p>
+        <label>Bank <span class="opt">(optional)</span><input name="bank_name" placeholder="Sparkasse Musterstadt"></label>
+        <label>IBAN<input name="iban" placeholder="DE00 0000 0000 0000 0000 00" autocomplete="off" spellcheck="false"></label>
+        <p class="ein-pruef" id="ein-iban-pruef" aria-live="polite"></p>
+        <label>BIC <span class="opt">(optional)</span><input name="bic" placeholder="ABCDEFGHXXX" spellcheck="false"></label>
+        <label class="inline"><input type="checkbox" name="girocode"> QR-Code zum Bezahlen (GiroCode) auf Rechnungen drucken – der Kunde scannt ihn mit der Banking-App</label>
+      </section>
+
+      <section data-schritt="nummern" hidden>
+        <h2>Rechnungs- und Angebotsnummern</h2>
+        <p class="hint">Hast du schon Rechnungen geschrieben (z. B. bis Nr. 37), trag hier die nächste ein (38) – dann zählt die App einfach weiter.</p>
+        <div class="row">
+          <label>Nächste Rechnung bekommt Nr.<input name="startnummer" type="number" min="1" step="1"></label>
+          <label>Nächstes Angebot bekommt Nr.<input name="angebot_startnummer" type="number" min="1" step="1"></label>
+        </div>
+        <div class="row ein-format">
+          <label>Präfix <span class="opt">(optional)</span><input name="nummer_praefix" maxlength="10" placeholder="z. B. RE-"></label>
+          <label class="inline"><input type="checkbox" name="nummer_jahr"> Jahr davor</label>
+          <label class="inline"><input type="checkbox" name="nummer_jaehrlich"> jedes Jahr ab 1</label>
+        </div>
+        <p class="ein-bsp">Deine nächste Rechnung: <b id="ein-nr-bsp"></b></p>
+        <label>Angebote gültig für <span class="opt">(Tage)</span><input name="angebot_gueltigkeit_tage" type="number" min="1" step="1"></label>
+      </section>
+
+      <section data-schritt="aussehen" hidden>
+        <h2>Aussehen deiner PDFs</h2>
+        <p class="hint">Gilt für Rechnungen, Angebote und Mahnungen. Farbe und Logo kannst du später unter ⚙ Einstellungen → Belege ergänzen.</p>
+        <input type="hidden" name="pdf_stil">
+        <div class="ein-stile" role="radiogroup" aria-label="Stil der PDFs">
+          <button type="button" role="radio" data-stil="bisher"><img src="static/pdfstile/bisher.png" alt=""><b>Schlicht</b><small>mit Tabelle</small></button>
+          <button type="button" role="radio" data-stil="klassisch"><img src="static/pdfstile/klassisch.png" alt=""><b>Klassisch</b><small>Serifenschrift</small></button>
+          <button type="button" role="radio" data-stil="kraeftig"><img src="static/pdfstile/kraeftig.png" alt=""><b>Kräftig</b><small>dunkler Balken</small></button>
+          <button type="button" role="radio" data-stil="farbig"><img src="static/pdfstile/farbig.png" alt=""><b>Farbig</b><small>Farbstreifen</small></button>
+        </div>
+        <div class="actions links"><button type="button" class="secondary" data-ein="vorschau">Vorschau mit deinen Angaben</button></div>
+      </section>
+
+      <section data-schritt="fahrten" hidden>
+        <h2>Fahrten zu den Auftritten</h2>
+        <p class="hint">Für die Fahrtkosten in der Einnahmen-Überschuss-Rechnung (Finanzen → Fahrten).</p>
+        <label>Fahrzeug
+          <select name="fahrzeug">
+            <option value="privat">Privatfahrzeug – Kilometerpauschale je gefahrenem km</option>
+            <option value="betrieb">Betriebsfahrzeug – tatsächliche Kosten (Tanken, Werkstatt …)</option>
+          </select></label>
+        <div class="row">
+          <label>Kilometersatz <span class="opt">(€ je km)</span><input name="km_satz" inputmode="decimal"></label>
+          <label>Startadresse <span class="opt">(leer = deine Anschrift)</span><input name="startadresse" placeholder="z. B. Lager, Musterweg 5, 12345 Musterstadt"></label>
+        </div>
+      </section>
+
+      <section data-schritt="ablage" hidden>
+        <h2>Ablage</h2>
+        <p class="hint">Von jeder fertigen Rechnung legt die App eine PDF-Kopie in diesem Ordner ab.</p>
+        <div class="row">
+          <label>Ordner für PDF-Kopien <span class="opt nur-ha">(unter /share oder /media)</span><input name="pdf_ordner" placeholder="/share/rechnungen"></label>
+          <button type="button" class="secondary nur-app-fenster" data-ein="ordner">Ordner wählen …</button>
+        </div>
+        <label class="inline"><input type="checkbox" name="paperless_installiert"> Ich nutze Paperless-ngx – Knopf „an Paperless senden“ anzeigen</label>
+        <label id="ein-paperless">Paperless-Eingangsordner (consume) <span class="opt nur-desktop">(z. B. Netzlaufwerk von Paperless)</span><input name="paperless_eingangsordner" placeholder="/share/paperless/consume"></label>
+        <p class="hint">E-Mail-Versand, Belege aus dem Postfach und Datensicherung in die Cloud richtest du später unter ⚙ Einstellungen ein, wenn du sie brauchst.</p>
+      </section>
+
+      <section data-schritt="fertig" hidden>
+        <h2>Fertig eingerichtet 🎉</h2>
+        <div class="ein-brief" id="ein-brief"></div>
+        <p class="ein-offen hidden" id="ein-offen"></p>
+        <p class="hint">Alles lässt sich unter ⚙ Einstellungen ändern; dort findest du auch „Einrichtung wiederholen“. Lust auf einen kurzen Rundgang durch die App?</p>
+      </section>
+    </form>
+    <div class="actions ein-fuss">
+      <button type="button" class="secondary" data-ein="zurueck">Zurück</button>
+      <span class="ein-platz"></span>
+      <button type="button" class="link" data-ein="ueberspringen">Überspringen</button>
+      <button type="button" class="secondary hidden" data-ein="ohne">Ohne Rundgang loslegen</button>
+      <button type="button" data-ein="weiter">Weiter</button>
+    </div>
+  </dialog>
+
   <dialog id="tour-frage" class="dialog tour-frage">
     <form method="dialog">
       <h2>Kurzer Rundgang?</h2>
@@ -1494,6 +1623,7 @@
   <script src="static/steuerberater.js"></script>
   <script src="static/nachlesen.js"></script>
   <script src="static/design.js"></script>
+  <script src="static/einrichtung.js"></script>
   <script src="static/rundgang.js"></script>
 </body>
 </html>

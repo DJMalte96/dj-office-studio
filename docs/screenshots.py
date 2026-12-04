@@ -40,7 +40,7 @@ finanzen._ordner_dateien = lambda o, *a, **k: iter(()) if o == "/share/belege" e
 
 db.init()
 db.save_settings({
-    "_uebernommen": True, "_hinweis_bestaetigt": 1, "name": "Max Beispiel", "strasse": "Musterweg 1", "plz_ort": "12345 Musterstadt",
+    "_uebernommen": True, "_hinweis_bestaetigt": 1, "_einrichtung_anbieten": False, "name": "Max Beispiel", "strasse": "Musterweg 1", "plz_ort": "12345 Musterstadt",
     "telefon": "0170/1234567", "ort_fuer_datum": "Musterstadt", "bank_name": "Sparkasse Musterstadt",
     "iban": "DE00 0000 0000 0000 0000 00", "bic": "ABCDEFGHXXX", "steuernummer": "12/345/67890",
     "kleinunternehmer": True, "startnummer": 37, "angebot_startnummer": 10, "angebot_gueltigkeit_tage": 30,
@@ -541,9 +541,18 @@ with sync_playwright() as p:
     hp.screenshot(path=str(ZIEL / "handy-menue.png"))
     handy.close()
 
-    # Rundgang und Schnellsuche (seit 1.12)
+    # Einrichtungs-Assistent (seit 1.19.12) – Schritt „Absender“ mit den Beispieldaten
     page.evaluate("showTab('start')")
     page.wait_for_timeout(800)
+    page.evaluate("einrichtungStarten()")
+    page.wait_for_timeout(900)
+    page.click("#einrichtung [data-ein=weiter]")
+    page.wait_for_timeout(800)
+    page.screenshot(path=str(ZIEL / "einrichtung.png"))
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(1200)
+
+    # Rundgang und Schnellsuche (seit 1.12)
     page.evaluate("document.querySelector('#tour-frage').showModal()")
     page.wait_for_timeout(300)
     page.locator("#tour-frage").screenshot(path=str(ZIEL / "rundgang-frage.png"))

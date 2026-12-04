@@ -31,7 +31,7 @@ d = lambda n: (h + timedelta(days=n)).isoformat()  # noqa: E731
 def basis():
     """Absender, Rechnungen 2024–2026, Ausgaben, eine Kauf-Mail, Fahrten."""
     global KUNDEN
-    db.save_settings({"_uebernommen": True, "_hinweis_bestaetigt": 99, "name": "Max Beispiel", "strasse": "Musterweg 1",
+    db.save_settings({"_uebernommen": True, "_hinweis_bestaetigt": 99, "_einrichtung_anbieten": False, "name": "Max Beispiel", "strasse": "Musterweg 1",
                       "plz_ort": "12345 Musterstadt", "ort_fuer_datum": "Musterstadt", "iban": "DE02120300000000202051", "bic": "BYLADEM1001",
                       "kleinunternehmer": True, "_letzte_sicherung": "2026-11-20T10:00:00",
                       "pdf_ordner": os.path.join(tmp, "pdf"), "belege_ordner": os.path.join(tmp, "eingang")})
@@ -368,7 +368,7 @@ def szenario_xss():
     h = date.today()
     d = lambda n: (h + timedelta(days=n)).isoformat()
     ok = lambda r, n="": (r.status_code < 300) or print("SEED-FEHLER", n, r.status_code, r.get_data(as_text=True)[:200])
-    db.save_settings({"_uebernommen": True, "_hinweis_bestaetigt": 99, "_rundgang_anbieten": False,
+    db.save_settings({"_uebernommen": True, "_hinweis_bestaetigt": 99, "_rundgang_anbieten": False, "_einrichtung_anbieten": False,
                       "name": X("einst_name"), "strasse": X("einst_strasse"), "plz_ort": "12345 " + X("einst_ort"), "telefon": X("einst_telefon"),
                       "iban": "DE02120300000000202051", "bic": "BYLADEM1001", "bank_name": X("einst_bank"), "kontoinhaber": X("einst_inhaber"),
                       "ort_fuer_datum": X("einst_ortdatum"), "steuernummer": X("einst_stnr"), "kleinunternehmer": True,

@@ -123,8 +123,12 @@
     api("rundgang", { method: "POST" }).catch(() => {});
   };
   window.rundgangAnbieten = () => {
-    if (state.absender?.rundgang_anbieten && !$("#hinweis-dialog").open && !$("#tour-frage").open) $("#tour-frage").showModal();
+    if (state.absender?.rundgang_anbieten && !state.absender?.einrichtung_anbieten && !$("#einrichtung")?.open
+        && !$("#hinweis-dialog").open && !$("#tour-frage").open) $("#tour-frage").showModal();
   };
+  // seit 1.19.12: Schluss des Einrichtungs-Assistenten – Rundgang starten bzw. ablehnen (Frage gilt als beantwortet)
+  window.rundgangStarten = () => { if (state.absender?.rundgang_anbieten) frageBeantwortet(); startTour(); };
+  window.rundgangAblehnen = frageBeantwortet;
   $("#hinweis-dialog").addEventListener("close", () => setTimeout(window.rundgangAnbieten, 200));
   $("#tour-frage").addEventListener("click", e => {
     const b = e.target.closest("[data-frage]"); if (!b) return;
@@ -150,6 +154,7 @@
     ["EÜR & Export", "euer", "§"], ["Kunden", "kunden", "◉"], ["Rechnungsposten", "textbausteine", "♪"], ["Zahlungsbedingungen", "zahlungsbedingungen", "€"],
     ["Neuer Vertrag", "vertrag-neu", "✍"], ["Verträge", "vertraege", "✍"], ["Vertragsvorlage", "vertragsvorlage", "§"],
     ["Einstellungen", "einstellungen", "⚙"], ["Datensicherung herunterladen", "sichern", "⇩"], ["Rundgang starten", "rundgang", "?"],
+    ["Einrichtung wiederholen", "einrichtung", "✓"],
     ["Handbuch (Anleitung)", "handbuch", "📖"], ["Belege aus dem Postfach", "postfach", "✉"],
   ];
   let daten = null, treffer = [], aktiv = 0, textTreffer = { q: "", liste: [] }, textUhr = null;
@@ -246,6 +251,7 @@
     if (ziel === "angebot-neu") return neuesAngebot();
     if (ziel === "sichern") return sicherungHerunterladen();
     if (ziel === "rundgang") return startTour();
+    if (ziel === "einrichtung") return window.einrichtungStarten?.();
     if (ziel === "einstellungen") return $("#einstellungen-btn").click();
     if (ziel === "handbuch") return handbuch();
     if (ziel === "postfach") { einstellungenThema("mail"); $("#einstellungen-btn").click(); return setTimeout(() => $("#pf-karte").scrollIntoView(), 500); }

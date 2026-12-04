@@ -2,6 +2,11 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.19.12 – 2026-12-04
+
+### Neu
+- **Einrichtungs-Assistent beim ersten Öffnen**: Nach der Installation fragt die App Schritt für Schritt alles Wesentliche ab – Absender, Steuer (Kleinunternehmer oder mit Umsatzsteuer), Bankverbindung mit IBAN-Prüfung, nächste Rechnungs- und Angebotsnummer mit Vorschau, Aussehen der PDFs, Fahrten und Ablage – und trägt es direkt in die Einstellungen ein. Jeder Schritt lässt sich überspringen, am Ende zeigt eine Zusammenfassung, was noch fehlt, danach geht es auf Wunsch in den Rundgang. Der Hinweis „ohne Gewähr“ ist der erste Schritt (kein eigenes Fenster mehr davor). Bestehende Installationen sehen den Assistenten nicht; wiederholen unter ⚙ Einstellungen → Über die App → „Einrichtung wiederholen“ oder über die Suche.
+
 ## 1.19.11 – 2026-12-04
 
 ### Behoben

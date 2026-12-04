@@ -35,6 +35,7 @@ const INFOS = [
 function infoAnbringen() {
   for (const [sel, text, anker] of INFOS) {
     for (const ziel of $$(sel)) {
+      if (ziel.closest(".ein-wahl")) continue;   // seit 1.19.12: Auswahlkarten im Einrichtungs-Assistenten erklären sich selbst
       if (ziel.matches("button") ? ziel.nextElementSibling?.matches(".info-i")
         : (ziel.matches("input, select") ? ziel.closest("label") : ziel).querySelector(".info-i")) continue;   // schon da
       const b = document.createElement("button");
