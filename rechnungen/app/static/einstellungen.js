@@ -228,3 +228,70 @@ $("#hb-suche").addEventListener("input", e => {
 });
 
 postfachLaden();   // Knopf „Aus dem Postfach“ bei den Ausgaben gleich richtig zeigen
+
+// ======================= Aussehen der PDFs (seit 1.19.6) =======================
+
+const PDF_STANDARD_AKZENT = { klassisch: "#8a6d3b", kraeftig: "#c9a227", farbig: "#2f7d6d" };
+
+function pdfStilZeigen() {
+  const f = $("#einstellungen").elements, stil = f.pdf_stil.value || "bisher";
+  for (const b of document.querySelectorAll(".pdf-stile button")) b.setAttribute("aria-checked", String(b.dataset.stil === stil));
+  $("#pdf-stil-karte").classList.toggle("ohne-akzent", stil === "bisher");
+  $("#pdf-akzent-wahl").value = f.pdf_akzent.value || PDF_STANDARD_AKZENT[stil] || "#8a6d3b";
+  $("#pdf-akzent-standard").disabled = !f.pdf_akzent.value;
+}
+
+function pdfLogoZeigen(sha) {
+  const bild = $("#pdf-logo-bild");
+  bild.classList.toggle("hidden", !sha);
+  if (sha) bild.src = `api/einstellungen/logo?v=${encodeURIComponent(sha)}`;
+  $("#pdf-logo-weg").classList.toggle("hidden", !sha);
+  $("#pdf-logo-hoch").textContent = sha ? "Anderes Logo" : "Logo hochladen";
+}
+
+/* aus ladeEinstellungen (app.js) */
+function pdfStilLaden(werte) {
+  pdfStilZeigen();
+  pdfLogoZeigen(werte.pdf_logo);
+}
+
+$(".pdf-stile").addEventListener("click", e => {
+  const b = e.target.closest("button[data-stil]");
+  if (!b) return;
+  $("#einstellungen").elements.pdf_stil.value = b.dataset.stil;
+  pdfStilZeigen();
+});
+$("#pdf-akzent-wahl").addEventListener("input", e => {
+  $("#einstellungen").elements.pdf_akzent.value = e.target.value;
+  $("#pdf-akzent-standard").disabled = false;
+});
+$("#pdf-akzent-standard").addEventListener("click", () => {
+  $("#einstellungen").elements.pdf_akzent.value = "";
+  pdfStilZeigen();
+});
+$("#pdf-vorschau").addEventListener("click", () => {
+  const f = $("#einstellungen").elements;
+  zeigePdf(`api/einstellungen/pdf-vorschau?${new URLSearchParams({ stil: f.pdf_stil.value || "bisher", akzent: f.pdf_akzent.value })}`);
+});
+$("#pdf-logo-hoch").addEventListener("click", () => $("#pdf-logo-datei").click());
+$("#pdf-logo-datei").addEventListener("change", async e => {
+  const datei = e.target.files[0];
+  e.target.value = "";
+  if (!datei) return;
+  const fd = new FormData();
+  fd.append("datei", datei);
+  try {
+    const res = await fetch("api/einstellungen/logo", { method: "POST", headers: SCHUTZ, body: fd });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(d.error || `Fehler ${res.status}`);
+    pdfLogoZeigen(d.pdf_logo);
+    toast("Logo gespeichert – es erscheint in den Stilen Klassisch, Kräftig und Farbig.");
+  } catch (err) { toast(err.message, true); }
+});
+$("#pdf-logo-weg").addEventListener("click", async () => {
+  try {
+    await api("einstellungen/logo", { method: "DELETE" });
+    pdfLogoZeigen("");
+    toast("Logo entfernt – schon ausgestellte Rechnungen behalten es.");
+  } catch (err) { toast(err.message, true); }
+});

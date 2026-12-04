@@ -352,6 +352,7 @@ async function oeffneBeleg(id) {
   f.elements.kurs_datum.value = w.kurs_datum || "";
   fin.fxEuro = w.waehrung && w.betrag != null ? f.elements.betrag.value : null;
   fxZeigen();
+  if (w.waehrung && w.betrag_original != null && w.betrag == null && !(a && a.gesperrt)) fxUmrechnen();   // seit 1.19.6: Euro fehlt noch
   teileZuruecksetzen(a);
   const ohneBeleg = !a || !a.beleg_datei;
   $("#beleg-erwartet-label").classList.toggle("hidden", !ohneBeleg || a?.status === "neu");   // seit 1.19
@@ -1985,6 +1986,10 @@ function fxUmrechnen() {
       f.kurs.value = u.kurs;
       f.kurs_datum.value = u.kurs_datum;
       fxZeigen();
+      // seit 1.19.6: „Gesamtbetrag nicht gefunden“ stimmt nicht mehr, sobald der Euro-Betrag ausgerechnet ist
+      for (const li of document.querySelectorAll("#beleg-hinweise li")) {
+        if (/Gesamtbetrag nicht gefunden|keinen Gesamtbetrag gefunden|bitte Betrag eintragen/.test(li.textContent)) li.hidden = true;
+      }
     } catch (e) {
       fxZeigen(`${esc(e.message)} – bitte den abgebuchten Euro-Betrag oben eintragen.`);
       $("#fx-info").classList.add("fehler");

@@ -2,6 +2,19 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.19.6 – 2026-12-04
+
+### Neu
+- **Aussehen der PDFs wählbar** (⚙ Einstellungen → Rechnungen & Angebote): neben dem bisherigen Layout die Stile **Klassisch** (Serifenschrift, feine Linien), **Kräftig** (dunkler Balken oben) und **Farbig** (Farbstreifen am Rand) – für Rechnungen, Angebote und Mahnungen, mit allen Belegarten, Englisch, GiroCode, E-Rechnung und mehreren Seiten.
+- **Akzentfarbe per Farbwähler** und **Logo** (freiwillig) für die neuen Stile; zu helle Farben werden für Schrift automatisch abgedunkelt.
+- **Vorschau als PDF** mit dem eigenen Absender und einem ausgedachten Kunden – schon vor dem Speichern.
+- Ausgestellte Rechnungen und Mahnungen behalten ihr Aussehen; das bisherige Layout bleibt Standard.
+
+### Behoben
+- **Kein QR-Code mehr auf alten Rechnungen, die nie einen hatten**: Importierte Rechnungen und Rechnungen, die vor dem QR-Code zum Bezahlen (Version 0.15.0) angelegt wurden, bekamen beim erneuten Herunterladen einen QR-Code – jetzt sehen sie wieder aus wie damals.
+- **An Paperless senden** mit gemischter Auswahl (z. B. alle markiert): schon übertragene Rechnungen und Angebote werden übersprungen, statt sie als zweites Dokument erneut anzulegen. Erneut senden geht weiterhin, wenn nur schon übertragene markiert sind.
+- Belege in Dollar, Pfund oder Franken: Fehlt der Euro-Betrag, obwohl Betrag und Kurs bekannt sind, rechnet die App ihn beim Öffnen bzw. Speichern aus; der Hinweis „Gesamtbetrag nicht gefunden“ verschwindet dann.
+
 ## 1.19.5 – 2026-12-03
 
 ### Neu

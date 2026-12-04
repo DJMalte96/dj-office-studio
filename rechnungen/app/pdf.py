@@ -291,10 +291,26 @@ def _qr_rechts(pdf, daten, y):
     return y + QR + 8   # unterkante inkl. Beschriftung
 
 
+def _neuer_stil(absender):
+    """Seit 1.19.6: klassisch / kraeftig / farbig → pdf_stile; „bisher“ (und alles Unbekannte) → dieses Modul."""
+    return (absender or {}).get("pdf_stil") in ("klassisch", "kraeftig", "farbig")
+
+
+def _logo(absender):
+    import db
+    try:
+        return db.logo_lesen(absender.get("pdf_logo"))
+    except Exception:   # noqa: BLE001 – ohne Logo geht es immer
+        return None
+
+
 def build_invoice_pdf(inv, absender):
     """inv: dict mit nummer, datum, kunde{...}, positionen[{beschreibung, lieferdatum, preis}],
     zahlungsbedingung. Mit art="angebot" (+ gueltig_bis, hinweise) entsteht ein Angebot,
     mit storno_zu={nummer, datum} eine Stornorechnung. Gibt PDF als bytes zurück."""
+    if _neuer_stil(absender):
+        import pdf_stile
+        return pdf_stile.rechnung(inv, absender, _logo(absender))
     angebot = inv.get("art") == "angebot"
     storno = inv.get("storno_zu")
     s = sprache_von(inv)
@@ -444,6 +460,9 @@ MAHN_EINLEITUNG_EN = {
 def build_mahnung_pdf(inv, mahnung, absender, faellig_iso=None):
     """Zahlungserinnerung (Stufe 1) bzw. 1./2. Mahnung (Stufe 2/3) zu einer Rechnung – seit 1.17 auf Wunsch mit
     Verzugszinsen und Pauschale, auf Englisch, wenn die Rechnung englisch ist."""
+    if _neuer_stil(absender):
+        import pdf_stile
+        return pdf_stile.mahnung(inv, mahnung, absender, faellig_iso, _logo(absender))
     stufe = mahnung["stufe"]
     s = sprache_von(inv)
     en = s == "en"

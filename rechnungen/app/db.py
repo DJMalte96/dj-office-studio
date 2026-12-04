@@ -152,6 +152,10 @@ CREATE TABLE IF NOT EXISTS belege_nachgelesen (
     erledigt INTEGER DEFAULT 0                   -- 1 = angesehen bzw. rückgängig gemacht
 );
 -- Seit 1.19.5: was die Belegerkennung aus Korrekturen gelernt hat (art: name = Schreibweise des Lieferanten, wort = Kategorie)
+CREATE TABLE IF NOT EXISTS logos (
+    sha TEXT PRIMARY KEY,
+    png BLOB NOT NULL
+);
 CREATE TABLE IF NOT EXISTS gelernt (
     art TEXT,
     schluessel TEXT,
@@ -1135,6 +1139,23 @@ def nummer_im_papierkorb(nummer, table):
 def get_settings():
     with connect() as con:
         return {r["schluessel"]: json.loads(r["wert"]) for r in con.execute("SELECT * FROM einstellungen")}
+
+
+def logo_speichern(png):
+    """Seit 1.19.6: Logo für die PDFs (geprüftes PNG) → Prüfsumme. Alte Logos bleiben, ausgestellte Belege brauchen sie."""
+    import hashlib
+    sha = hashlib.sha256(png).hexdigest()[:32]
+    with connect() as con:
+        con.execute("INSERT OR IGNORE INTO logos (sha, png) VALUES (?, ?)", (sha, png))
+    return sha
+
+
+def logo_lesen(sha):
+    if not sha:
+        return None
+    with connect() as con:
+        r = con.execute("SELECT png FROM logos WHERE sha = ?", (sha,)).fetchone()
+    return bytes(r["png"]) if r else None
 
 
 def save_settings(werte):

@@ -434,3 +434,23 @@ button:where(.akzent-wahl button) { display: flex; align-items: center; gap: 10p
   .start-kopf { padding: 24px 20px; }
   .start-kopf h2 { font-size: 28px; }
 }
+
+/* ---------- Aussehen der PDFs (seit 1.19.6) ---------- */
+.pdf-stil-karte { grid-column: 1 / -1; }
+.pdf-stile { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 10px 0 14px; }
+.pdf-stile button { display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 8px 8px 10px; text-align: left;
+  background: var(--card); color: var(--text); border: 1px solid var(--border-stark); border-radius: 12px; box-shadow: var(--zweit-schatten); }
+.pdf-stile button:hover { background: var(--card); border-color: color-mix(in srgb, var(--text) 35%, transparent); box-shadow: var(--zweit-schatten); }
+.pdf-stile button[aria-checked="true"] { border-color: var(--akzent-stark); box-shadow: 0 0 0 2px var(--akzent-stark) inset, var(--zweit-schatten); }
+.pdf-stile img { width: 100%; aspect-ratio: 160 / 141; object-fit: cover; object-position: top; border-radius: 7px; background: #fff;
+  border: 1px solid rgba(0, 0, 0, .08); margin-bottom: 5px; }
+.pdf-stile b { font-size: 14px; }
+.pdf-stile small { color: var(--muted); font-weight: 400; font-size: 12px; }
+.pdf-stil-optionen { display: flex; flex-wrap: wrap; gap: 14px 34px; align-items: center; }
+.pdf-akzent-zeile, .pdf-logo-zeile { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pdf-stil-optionen .label-text { font-weight: 600; font-size: 14px; }
+#pdf-akzent-wahl { width: 46px; height: 34px; padding: 2px; border-radius: 9px; border: 1px solid var(--border-stark); background: var(--card); cursor: pointer; }
+#pdf-logo-bild { max-height: 38px; max-width: 120px; border-radius: 6px; background: #fff; padding: 3px; border: 1px solid var(--border-stark); }
+.pdf-stil-karte .actions.links { justify-content: flex-start; margin-top: 14px; }
+.pdf-stil-karte.ohne-akzent .pdf-akzent-zeile, .pdf-stil-karte.ohne-akzent .pdf-logo-zeile { opacity: .45; pointer-events: none; }
+.pdf-stil-karte button.klein { padding: 6px 12px; font-size: 13px; }

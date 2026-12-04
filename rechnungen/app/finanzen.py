@@ -288,6 +288,9 @@ HINWEIS_13B = ("Rechnung einer Firma außerhalb der EU ohne deutsche Umsatzsteue
                "Musikpool) kann auch für Kleinunternehmer Umsatzsteuer nach § 13b UStG anfallen – im Zweifel den Steuerberater fragen.")
 
 
+BETRAG_FEHLT = re.compile(r"Gesamtbetrag nicht gefunden|keinen Gesamtbetrag gefunden|bitte Betrag eintragen")
+
+
 def _fremdwaehrung(v):
     """Seit 1.18: Beleg in Dollar, Pfund oder Franken → Euro-Betrag zum EZB-Kurs vom Belegdatum in das Betragsfeld.
     Steht auf dem Kontoauszug ein anderer Betrag, trägt man den ein. Rückgabe: Spalten für die Ausgabe."""
@@ -308,6 +311,7 @@ def _fremdwaehrung(v):
         return fx
     v["betrag"] = u["euro"]
     fx |= {"kurs": u["kurs"], "kurs_datum": u["kurs_datum"]}
+    v["hinweise"] = [h for h in v["hinweise"] if not BETRAG_FEHLT.search(h)]   # seit 1.19.6: der Betrag ist ja da
     v["fundstellen"]["betrag"] = (f"{v['fundstellen'].get('betrag') or waehrung.geld(original, w)} → {_euro(u['euro'])} "
                                   f"(EZB-Kurs vom {date.fromisoformat(u['kurs_datum']):%d.%m.%Y}: 1 € = {str(u['kurs']).replace('.', ',')} {w})")
     v["hinweise"].append(f"Beleg in {waehrung.NAMEN[w]}: umgerechnet mit dem Kurs der Europäischen Zentralbank. "
@@ -457,6 +461,8 @@ def _pruefen(d, ohne_beleg=False):
         w["kurs_datum"] = w["kurs_datum"] if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(w["kurs_datum"] or "")) else None
     if "waehrung" in w and not w["waehrung"]:   # zurück auf Euro: Fremdwährungsangaben weg
         w.update(betrag_original=None, kurs=None, kurs_datum=None)
+    if w.get("waehrung") and w.get("betrag") is None and w.get("betrag_original") and w.get("kurs"):
+        w["betrag"] = round(w["betrag_original"] / w["kurs"], 2)   # seit 1.19.6: Euro-Feld leer gelassen → zum Kurs umrechnen
     return w, fehler
 
 

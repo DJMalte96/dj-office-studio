@@ -35,6 +35,14 @@ def lauf(pg, URL, ok, ENGINE, B, DATEIEN):
     ok(f"gespeichert: {a['betrag']} € / {a['betrag_original']} {a['waehrung']}", a["status"] == "ok" and a["betrag"] == 92.10
        and a["waehrung"] == "USD" and a["betrag_original"] == 49 and a["kurs"] == 1.0957)
 
+    # ---------- seit 1.19.6: Dollar und Kurs da, Euro fehlt → wird beim Öffnen ausgerechnet ----------
+    s = next(x for x in api("ausgaben") if x["lieferant"] == "Software Probe")
+    pg.evaluate("showTab('ausgaben')"); pg.wait_for_timeout(1200)
+    pg.locator(f"#ausgaben-neu [data-id='{s['id']}'] button[data-act=pruefen]").click(); pg.wait_for_timeout(1800)
+    ok(f"Euro-Betrag nachgerechnet: {f.locator('[name=betrag]').input_value()}", f.locator("[name=betrag]").input_value() == "140,10")
+    ok("Hinweis „Gesamtbetrag nicht gefunden“ weg", "Gesamtbetrag nicht gefunden" not in pg.inner_text("#beleg-hinweise"))
+    pg.click("#beleg-schliessen"); pg.wait_for_timeout(800)
+
     # ---------- Pfund, dann zurück auf Euro ----------
     f = oeffnen("Cable Shop UK")
     ok("Pfund erkannt und umgerechnet", f.locator("[name=waehrung]").input_value() == "GBP"

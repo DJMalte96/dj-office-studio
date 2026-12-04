@@ -305,6 +305,7 @@ async function ladeEinstellungen() {
   if (typeof postfachLaden === "function") { postfachLaden(); einstellungenMarkieren(); }   // einstellungen.js
   if (typeof meldungenLaden === "function") meldungenLaden();   // meldungen.js (seit 1.17)
   if (typeof stundenEinstellungen === "function") stundenEinstellungen(werte);   // stundenlohn.js (seit 1.19)
+  if (typeof pdfStilLaden === "function") pdfStilLaden(werte);   // einstellungen.js (seit 1.19.6)
   form.elements.km_satz.value = Number(werte.km_satz || 0.3).toFixed(2).replace(".", ",");
   form.elements.anfahrt_satz.value = Number(werte.anfahrt_satz || 0.5).toFixed(2).replace(".", ",");
   if (typeof nrBeispiel === "function") nrBeispiel();   // einstellungen.js
@@ -1472,7 +1473,14 @@ async function anPaperless({ btn, ids, art, belege, name, neuLaden }) {
   if (!ids.length) return [];
   const wort = art === "angebot" ? ["Angebot", "Angebote"] : ["Rechnung", "Rechnungen"];
   const schon = belege.filter(r => ids.includes(r.id) && r.paperless_am);
-  if (schon.length && !confirm(`${schon.length === 1 ? `${name(schon[0])} wurde` : `${schon.length} der ${wort[1]} wurden`}`
+  if (schon.length && schon.length < ids.length) {
+    // Seit 1.19.6: gemischte Auswahl → schon übertragene überspringen (sonst Duplikate in Paperless)
+    const offen = ids.filter(id => !schon.some(r => r.id === id));
+    if (!confirm(`${schon.length === 1 ? `${name(schon[0])} wurde` : `${schon.length} der ${wort[1]} wurden`} bereits an Paperless`
+        + ` übertragen und ${schon.length === 1 ? "wird" : "werden"} übersprungen. Nur ${offen.length === 1 ? `die 1 neue ${wort[0]}`
+        : `die ${offen.length} neuen ${wort[1]}`} senden?`)) return [];
+    ids = offen;
+  } else if (schon.length && !confirm(`${schon.length === 1 ? `${name(schon[0])} wurde` : `Alle ${schon.length} ${wort[1]} wurden`}`
       + " bereits an Paperless übertragen. Trotzdem erneut senden? (Paperless legt dann ein zweites Dokument an.)")) return [];
   btn.disabled = true;
   btn.textContent = `Sende ${ids.length} …`;

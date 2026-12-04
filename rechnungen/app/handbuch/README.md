@@ -74,6 +74,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 <b>Einstellungen & Daten</b>
 
 - [Einstellungen](#einstellungen)
+- [Aussehen der PDFs](#aussehen-der-pdfs)
 - [Handbuch in der App](#handbuch-in-der-app)
 - [E-Mail-Versand](#e-mail-versand)
 - [Paperless-ngx](#paperless-ngx)
@@ -422,6 +423,7 @@ Bei Ausgaben der Kategorien Technik und Anschaffung gibt es das Feld **Garantie 
 Steht auf einem Beleg ein Betrag in **US-Dollar** ($, USD), **Britischen Pfund** (£, GBP) oder **Schweizer Franken** (CHF) und kein Euro, erkennt die App die Währung – bei PDFs, Kauf-Mails und E-Rechnungen. Unter dem Betrag steht dann die Zeile **Währung** mit dem Betrag auf dem Beleg; daraus rechnet die App den Euro-Betrag zum **Referenzkurs der Europäischen Zentralbank** vom Zahltag aus (am Wochenende oder Feiertag der letzte Kurs davor) und trägt ihn bei **Betrag brutto** ein. Ändert man Betrag, Währung oder Datum, rechnet sie neu.
 
 - In der EÜR zählt, was tatsächlich abgebucht wurde. Steht auf dem Kontoauszug ein anderer Euro-Betrag (z. B. mit Auslandsgebühr), trägt man ihn bei **Betrag brutto** ein – die App überschreibt ihn danach nicht mehr.
+- Den Euro-Betrag trägt die App auch nach, wenn er bei einem Beleg in Fremdwährung noch fehlt – beim Öffnen des Belegs bzw. beim Speichern mit leerem Euro-Feld (zum gespeicherten Kurs).
 - Für den Kurs schickt die App nur Währung und Datum an die EZB (data-api.ecb.europa.eu), sonst nichts; abgerufene Kurse merkt sie sich. Ohne Internet bleibt das Feld leer und man trägt den Euro-Betrag selbst ein.
 - Ausländische Steuer ist keine deutsche Umsatzsteuer – der Steuersatz bleibt leer. Bei Firmen außerhalb der EU (z. B. Software, Musikpool) weist die App auf § 13b UStG hin.
 - In der Liste steht der Originalbetrag klein unter dem Euro-Betrag; der Export für den Steuerberater enthält Originalbetrag, Währung und Kurs.
@@ -563,6 +565,7 @@ Alle Einstellungen werden **in der App** gemacht: oben rechts auf **⚙** klicke
 | Absender | Name (Absender, Gruß, Kontoinhaber), Straße, PLZ und Ort, Telefon, Ort vor dem Datum („Musterstadt, den …“) |
 | Bankverbindung | Bank, abweichender Kontoinhaber, IBAN, BIC, QR-Code zum Bezahlen (GiroCode) drucken |
 | Steuer | Steuernummer, Kleinunternehmer (§ 19 UStG) – Hinweis auf die Steuerbefreiung (ab Belegdatum 18.11.2026: „Steuerbefreiung nach § 19 UStG (Kleinunternehmerregelung)“, ältere Belege behalten ihre ursprüngliche Formulierung); ohne Kleinunternehmerregelung: Umsatzsteuersatz (19 % / 7 %) und optional USt-IdNr. |
+| Aussehen der PDFs | Stil der Rechnungen, Angebote und Mahnungen (Bisher, Klassisch, Kräftig, Farbig), Akzentfarbe per Farbwähler, Logo (freiwillig), Vorschau als PDF – siehe [Aussehen der PDFs](#aussehen-der-pdfs) |
 | Nummern & Fristen | Rechnungen ab Nr., Angebote ab Nr. (danach wird automatisch hochgezählt), Gültigkeit neuer Angebote in Tagen; **Nummernformat** je Rechnungen und Angebote: Präfix (z. B. „RE-“), Jahr davor („RE-2026-038“) und auf Wunsch jedes Jahr wieder ab 1 – ohne Neubeginn wird einfach weitergezählt, schon geschriebene Nummern bleiben |
 | Ablage & Paperless | Ordner für PDF-Kopien (Standard `/share/rechnungen`), **Belege-Ordner** (Standard `/share/belege`, wird automatisch eingelesen) mit „Eingelesene Dateien verschieben“, „Paperless-ngx ist installiert“, Paperless-Eingangsordner; **Belege aus Paperless** |
 | Finanzen & Fahrten | Fahrzeug (Privatfahrzeug mit Kilometerpauschale / Betriebsfahrzeug), Kilometersatz, Startadresse (Standard: eigene Adresse), Kartendienst OpenStreetMap ein/aus, „Fahrt erfassen“ bei neuen Rechnungen; **Rücklage fürs Finanzamt** in % vom Gewinn (Standard 25 %, 0 = aus); **Zeitaufwand je Auftritt** (Vorbereitung, Aufbau, Abbau – für den Stundenlohn); **Steuerberater & DATEV**: Mailadresse des Steuerberaters, Berater- und Mandantennummer, Kontenrahmen (SKR 03/04), eigene Konten |
@@ -574,6 +577,23 @@ Die Angaben erscheinen in Absenderzeile, Gruß und Fußzeile jeder Rechnung und 
 
 > **Umstieg von älteren Versionen:** Bis Version 0.8 wurden diese Werte in Home Assistant unter *Einstellungen → Apps → DJ Office Studio → Konfiguration* eingetragen. Version 0.9.0 übernimmt sie beim ersten Öffnen der App automatisch in die eigenen Einstellungen; ab 0.9.1 gibt es die Felder in Home Assistant nicht mehr. Wer direkt von 0.8 oder älter auf 0.9.1 oder neuer aktualisiert, trägt die Werte einmal unter ⚙ neu ein.
 
+
+### Aussehen der PDFs
+
+Unter **⚙ Einstellungen → Rechnungen & Angebote → Aussehen der PDFs** wählst du, wie Rechnungen, Angebote und Mahnungen aussehen:
+
+- **Bisher** – das gewohnte Layout mit Tabelle (Standard, ändert sich nicht).
+- **Klassisch** – Serifenschrift, feine Doppellinie, doppelt unterstrichener Gesamtbetrag.
+- **Kräftig** – dunkler Balken oben mit Titel und Nummer, Gesamtbetrag in einem dunklen Block.
+- **Farbig** – Farbstreifen am Rand, Titel und Betrag in der Akzentfarbe, Eckdaten in Kacheln.
+
+Für die drei neuen Stile gibt es eine **Akzentfarbe** (Farbwähler; „Farbe des Stils“ setzt sie zurück) und ein **Logo** (PNG, JPG oder WebP – freiwillig, ohne Logo sieht der Kopf genauso fertig aus). Sehr helle Farben dunkelt die App für Schrift automatisch ab, damit alles lesbar bleibt. **Vorschau als PDF** zeigt eine Beispielrechnung mit deinem Absender und einem ausgedachten Kunden – auch vor dem Speichern.
+
+- Der Stil gilt für neue Belege und Entwürfe. **Schon ausgestellte Rechnungen und Mahnungen behalten ihr Aussehen** (Stil, Farbe und Logo werden beim Ausstellen mit festgehalten) – auch beim erneuten Herunterladen.
+- Alle Stile können alles, was das bisherige Layout kann: Anzahlungs-, Schluss- und Stornorechnungen, Umsatzsteuer, Englisch, Veranstaltungsort, GiroCode, E-Rechnung und mehrere Seiten (dann mit Seitenzahlen).
+- Das Logo liegt in der Datenbank und ist damit in jeder Sicherung enthalten.
+
+![Beispiel: die Stile Klassisch, Kräftig und Farbig](docs/bilder/pdf-stile.png)
 
 ### Handbuch in der App
 
@@ -708,7 +728,7 @@ Die App zeigt diesen Hinweis beim ersten Start einmal an; danach steht er unter 
 
 DJ Office Studio steht unter der [MIT-Lizenz](LICENSE): Nutzen, Weitergeben und Verändern sind ausdrücklich erlaubt.
 
-Die Texterkennung verwendet [RapidOCR](https://github.com/RapidAI/RapidOCR) (© RapidOCR Authors) mit Modellen aus [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) (© Baidu bzw. PaddleOCR Authors), beides unter der Apache-Lizenz 2.0, dazu ONNX Runtime (MIT), OpenCV (Apache 2.0) und PDFium über pypdfium2 (BSD-3-Clause/Apache 2.0). Die Schrift ist [Inter](https://github.com/rsms/inter) (© The Inter Project Authors, SIL Open Font License 1.1, Lizenztext in `static/fonts/`).
+Die Texterkennung verwendet [RapidOCR](https://github.com/RapidAI/RapidOCR) (© RapidOCR Authors) mit Modellen aus [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) (© Baidu bzw. PaddleOCR Authors), beides unter der Apache-Lizenz 2.0, dazu ONNX Runtime (MIT), OpenCV (Apache 2.0) und PDFium über pypdfium2 (BSD-3-Clause/Apache 2.0). Die Schrift ist [Inter](https://github.com/rsms/inter) (© The Inter Project Authors, SIL Open Font License 1.1, Lizenztext in `static/fonts/`); der PDF-Stil „Klassisch“ nutzt zusätzlich [Libre Baskerville](https://github.com/impallari/Libre-Baskerville) (© The Libre Baskerville Project Authors, SIL Open Font License 1.1, Lizenztext in `static/fonts/`).
 
 ## Lokale Entwicklung
 
@@ -800,11 +820,13 @@ rechnungen/
     datev.py             DATEV-Export: Buchungsstapel (EXTF 700, SKR 03/04), Vorschau, ZIP mit Belegen
     stundenlohn.py       Echter Stundenlohn je Auftritt (Spielzeit, Fahrzeit, Zeitaufwand)
     formate.py           Gemeinsame Schreibweisen: Datum, Euro, Betrag mit Komma
+    pdf_stile.py         PDF-Stile Klassisch, Kräftig, Farbig (Akzentfarbe, Logo) für Rechnungen, Angebote, Mahnungen
     static/              Oberfläche (HTML, CSS, JavaScript; vertraege.js = Dokumente, kundenakte.js = Kundenakte und Vertrag → Rechnung,
                          rundgang.js = Rundgang und Schnellsuche, sicherung.js = Sicherungs-Passwort, handy.js = Menüleiste unten,
                          einstellungen.js = Einstellungen nach Themen, Postfach, Handbuch, stundenlohn.js = Stundenlohn und DATEV,
                          steuerberater.js = An den Steuerberater senden und Garantien, design.js = Seitenkopf, Akzentfarbe,
-                         design.css = Aussehen seit 1.19.4, fonts/ = Schrift Inter)
+                         design.css = Aussehen seit 1.19.4, fonts/ = Schriften Inter und Libre Baskerville,
+                         pdfstile/ = Vorschaubilder der PDF-Stile, erzeugt von docs/pdfstil_bilder.py)
 desktop/
   start.py               Starter der Desktop-Version (Server + eigenes App-Fenster mit pywebview, Daten im Dokumente-Ordner)
   requirements.txt       Zusätzliche Pakete nur für die Desktop-Version (pywebview)

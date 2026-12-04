@@ -374,6 +374,32 @@
           </div>
         </div>
         <div class="grid2">
+          <div class="card pdf-stil-karte" data-thema="belege-re" id="pdf-stil-karte">
+            <h2>Aussehen der PDFs <span class="h2-sub">Rechnungen, Angebote und Mahnungen</span></h2>
+            <input type="hidden" name="pdf_stil"><input type="hidden" name="pdf_akzent">
+            <div class="pdf-stile" role="radiogroup" aria-label="Stil der PDFs">
+              <button type="button" role="radio" data-stil="bisher"><img src="static/pdfstile/bisher.png" alt=""><b>Bisher</b><small>schlicht mit Tabelle</small></button>
+              <button type="button" role="radio" data-stil="klassisch"><img src="static/pdfstile/klassisch.png" alt=""><b>Klassisch</b><small>Serifenschrift, feine Linien</small></button>
+              <button type="button" role="radio" data-stil="kraeftig"><img src="static/pdfstile/kraeftig.png" alt=""><b>Kräftig</b><small>dunkler Balken oben</small></button>
+              <button type="button" role="radio" data-stil="farbig"><img src="static/pdfstile/farbig.png" alt=""><b>Farbig</b><small>Farbstreifen am Rand</small></button>
+            </div>
+            <div class="pdf-stil-optionen">
+              <div class="pdf-akzent-zeile">
+                <span class="label-text">Akzentfarbe</span>
+                <input type="color" id="pdf-akzent-wahl" aria-label="Akzentfarbe der PDFs">
+                <button type="button" class="secondary klein" id="pdf-akzent-standard">Farbe des Stils</button>
+              </div>
+              <div class="pdf-logo-zeile">
+                <span class="label-text">Logo <span class="opt">(freiwillig)</span></span>
+                <img id="pdf-logo-bild" alt="Dein Logo" class="hidden">
+                <button type="button" class="secondary klein" id="pdf-logo-hoch">Logo hochladen</button>
+                <button type="button" class="secondary klein hidden" id="pdf-logo-weg">Entfernen</button>
+                <input type="file" id="pdf-logo-datei" accept="image/png,image/jpeg,image/webp" hidden>
+              </div>
+            </div>
+            <div class="actions links"><button type="button" class="secondary" id="pdf-vorschau">Vorschau als PDF</button></div>
+            <p class="hint" id="pdf-stil-hinweis">Gilt für neue Belege und Entwürfe. Schon ausgestellte Rechnungen und Mahnungen behalten ihr Aussehen. Die Vorschau zeigt deinen Absender mit einem ausgedachten Kunden – auch vor dem Speichern.</p>
+          </div>
           <div class="card" data-thema="belege-re">
             <h2>Nummern &amp; Fristen</h2>
             <div class="row">

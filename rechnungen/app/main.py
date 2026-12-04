@@ -39,6 +39,7 @@ import finanzen
 import importer
 import mail
 import pdf as pdfmod
+import pdf_stile  # noqa: E402 – seit 1.19.6
 from pdf import MAHNSTUFEN, build_invoice_pdf, girocode_fuer_rechnung, girocode_svg, build_mahnung_pdf, fmt_euro, mahnung_filename, pdf_filename
 
 OPTIONS_PATH = os.environ.get("OPTIONS_PATH", "/data/options.json")
@@ -159,6 +160,9 @@ FELDER = {
     "steuernummer": (str, ""), "kleinunternehmer": (bool, True),
     "ust_satz": (int, 19),            # nur ohne Kleinunternehmerregelung: Umsatzsteuersatz in %
     "ust_idnr": (str, ""),            # Umsatzsteuer-Identifikationsnummer (optional)
+    # seit 1.19.6: Aussehen der PDFs – Stil (bisher | klassisch | kraeftig | farbig), Akzentfarbe (#rrggbb, leer = wie der Stil),
+    # Logo (Prüfsumme in der Tabelle logos; wird nur über /api/einstellungen/logo gesetzt)
+    "pdf_stil": (str, "bisher"), "pdf_akzent": (str, ""), "pdf_logo": (str, ""),
     # Finanzen: Fahrten
     "fahrzeug": (str, "privat"),      # privat (0,30 €/km) | betrieb (tatsächliche Kosten)
     "km_satz": (float, 0.30),
@@ -260,6 +264,10 @@ def absender():
 ABSENDER_FRAGE = ("name", "strasse", "plz_ort", "ort_fuer_datum", "telefon", "bank_name", "kontoinhaber", "iban", "bic",
                   "girocode", "steuernummer", "ust_idnr")
 ABSENDER_FELDER = ABSENDER_FRAGE + ("kleinunternehmer",)    # nur für ältere Belege ohne eigene Steuerangabe
+ABSENDER_FELDER += ("pdf_stil", "pdf_akzent", "pdf_logo")   # seit 1.19.6: ausgestellte Belege behalten ihr Aussehen
+
+
+GIROCODE_SEIT = "2026-11-17"     # Version 0.15.0: erste Rechnungen mit QR-Code zum Bezahlen
 
 
 def absender_jetzt(quelle="festgeschrieben", a=None):
@@ -273,6 +281,12 @@ def absender_jetzt(quelle="festgeschrieben", a=None):
 def absender_fuer(beleg, a=None):
     """Einstellungen für das PDF dieses Belegs."""
     a, fest = a or absender(), beleg.get("absender") or {}
+    if fest and "pdf_stil" not in fest:     # vor 1.19.6 ausgestellt: sieht weiter aus wie damals
+        fest = fest | {"pdf_stil": "bisher", "pdf_akzent": "", "pdf_logo": ""}
+    # seit 1.19.6: kein QR-Code auf Rechnungen, die nie einen hatten – importierte (Original ohne QR) und solche von vor
+    # dem GiroCode (0.15.0 – angelegt vorher), deren Absender erst später nachgetragen wurde (mit den damals aktuellen Einstellungen)
+    if fest.get("quelle") == "import" or (fest.get("quelle") == "nachgetragen" and (beleg.get("erstellt") or "9999") < GIROCODE_SEIT):
+        fest = fest | {"girocode": False}
     return a | {k: fest[k] for k in ABSENDER_FELDER if k in fest}
 
 
@@ -313,6 +327,98 @@ def static_files(name):
 
 
 # ---------- Einstellungen ----------
+
+# ---------- Aussehen der PDFs (seit 1.19.6): Logo und Vorschau ----------
+
+LOGO_MAX_BYTES = 5 * 1024 * 1024
+LOGO_MAX_PIXEL = 40_000_000
+
+
+def logo_pruefen(daten):
+    """Hochgeladenes Bild → sauberes PNG (höchstens 1200 × 600 Pixel). Nur echte PNG/JPEG/WebP; alles wird neu
+    gezeichnet, damit nichts Fremdes aus der Datei ins PDF gelangt. ValueError mit Text für den Nutzer."""
+    from PIL import Image
+    if not daten:
+        raise ValueError("Keine Datei")
+    if len(daten) > LOGO_MAX_BYTES:
+        raise ValueError("Das Logo ist zu groß (höchstens 5 MB).")
+    Image.MAX_IMAGE_PIXELS = LOGO_MAX_PIXEL
+    try:
+        with Image.open(io.BytesIO(daten)) as b:
+            if b.format not in ("PNG", "JPEG", "WEBP"):
+                raise ValueError("Bitte ein Logo als PNG, JPG oder WebP hochladen.")
+            if b.width * b.height > LOGO_MAX_PIXEL:
+                raise ValueError("Das Bild hat zu viele Pixel.")
+            b.load()
+            bild = b.convert("RGBA")
+    except ValueError:
+        raise
+    except Exception as e:   # noqa: BLE001 – kaputtes oder unbekanntes Bild
+        raise ValueError("Das Bild lässt sich nicht öffnen.") from e
+    box = bild.getbbox()      # durchsichtigen Rand abschneiden
+    if box:
+        bild = bild.crop(box)
+    bild.thumbnail((1200, 600))
+    if min(bild.size) < 1:
+        raise ValueError("Das Bild ist leer.")
+    aus = io.BytesIO()
+    bild.save(aus, "PNG", optimize=True)
+    return aus.getvalue()
+
+
+@app.post("/api/einstellungen/logo")
+def logo_hochladen():
+    datei = request.files.get("datei") or abort(400)
+    try:
+        png = logo_pruefen(datei.read(LOGO_MAX_BYTES + 1))
+    except ValueError as e:
+        return _fehler(str(e))
+    db.save_settings({"pdf_logo": db.logo_speichern(png)})
+    return jsonify({"ok": True, "pdf_logo": db.get_settings()["pdf_logo"]})
+
+
+@app.delete("/api/einstellungen/logo")
+def logo_entfernen():
+    db.save_settings({"pdf_logo": ""})      # das Bild selbst bleibt – ausgestellte Belege zeigen es weiter
+    return "", 204
+
+
+@app.get("/api/einstellungen/logo")
+def logo_bild():
+    png = db.logo_lesen(absender().get("pdf_logo")) or abort(404)
+    return Response(png, mimetype="image/png", headers={"Cache-Control": "no-cache"})
+
+
+VORSCHAU_KUNDE = {"name": "Laura & Tim Muster", "strasse": "Lindenallee 12", "plz": "54321", "ort": "Beispielstadt"}
+
+
+@app.get("/api/einstellungen/pdf-vorschau")
+def pdf_vorschau():
+    """Beispielrechnung mit dem eigenen Absender im gewählten Stil (noch ohne zu speichern) – ausgedachter Kunde."""
+    a = absender()
+    stil = request.args.get("stil", a.get("pdf_stil"))
+    akzent = request.args.get("akzent", a.get("pdf_akzent")) or ""
+    if stil not in pdf_stile.STILE or (akzent and not re.fullmatch(r"#[0-9a-fA-F]{6}", akzent)):
+        return _fehler("Unbekannter Stil oder keine Farbe")
+    a = a | {"pdf_stil": stil, "pdf_akzent": akzent}
+    for k, v in (("name", "Max Beispiel"), ("strasse", "Plattenweg 7"), ("plz_ort", "12345 Musterstadt")):
+        a[k] = a.get(k) or v
+    heute = date.today()
+    tag = (heute + timedelta(days=60)).isoformat()
+    inv = {"nummer": "Beispiel", "datum": heute.isoformat(), "kunde": VORSCHAU_KUNDE, "art": request.args.get("art") or "rechnung",
+           "gueltig_bis": (heute + timedelta(days=30)).isoformat(),
+           "positionen": [{"beschreibung": "DJ – Hochzeit – 17:00 Uhr bis 2:00 Uhr", "lieferdatum": tag, "preis": 1150},
+                          {"beschreibung": "Licht-Paket – 8 Akku-Uplights, Farbe passend zur Deko", "lieferdatum": tag, "preis": 180},
+                          {"beschreibung": "Anfahrt – 48 km", "lieferdatum": tag, "preis": 40}],
+           "zahlungsbedingung": "Bitte überweisen Sie den Betrag innerhalb von 14 Tagen auf das unten genannte Konto.",
+           "kleinunternehmer": a.get("kleinunternehmer")}
+    st = _steuer(1370, a)
+    inv |= {"ust_satz": st["ust_satz"], "gesamt": st["gesamt"]}
+    if inv["art"] != "angebot":
+        inv.pop("art")
+    return Response(build_invoice_pdf(inv, a), mimetype="application/pdf",
+                    headers={"Content-Disposition": 'inline; filename="Vorschau.pdf"', "Cache-Control": "no-store"})
+
 
 @app.get("/api/einstellungen")
 def settings_get():
@@ -386,6 +492,11 @@ def settings_put():
                 werte[k] = pruefen(werte[k])
             except ValueError as e:
                 fehler.append(str(e))
+    werte.pop("pdf_logo", None)       # seit 1.19.6: nur über /api/einstellungen/logo
+    if werte.get("pdf_stil", "bisher") not in pdf_stile.STILE:
+        fehler.append("Unbekannter Stil für die PDFs")
+    if werte.get("pdf_akzent") and not re.fullmatch(r"#[0-9a-fA-F]{6}", werte["pdf_akzent"]):
+        fehler.append("Akzentfarbe: bitte eine Farbe wählen")
     for k in ("nummer_praefix", "angebot_praefix"):   # seit 1.17: kommt in Dateinamen – nur einfache Zeichen
         if werte.get(k) and not re.fullmatch(r"[A-Za-z0-9._-]{1,10}", werte[k]):
             fehler.append("Präfix: höchstens 10 Zeichen, nur Buchstaben, Ziffern, Punkt, Binde- und Unterstrich")

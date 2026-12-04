@@ -266,6 +266,13 @@ def szenario_118():
     ]
     r = c.post("/api/ausgaben/belege", data={"dateien": [(io.BytesIO(d), n) for n, d in dateien]}, content_type="multipart/form-data")
     assert r.status_code == 200 and len(r.get_json()["neu"]) == 4, r.get_json()
+    # seit 1.19.6: Dollar-Beleg mit Kurs, aber ohne Euro-Betrag (wie aus älteren Versionen) – das Formular rechnet beim Öffnen nach
+    s = c.post("/api/ausgaben", json={"belegdatum": (h - timedelta(days=4)).isoformat(), "lieferant": "Software Probe",
+                                      "betrag": 1, "kategorie": "musik", "notiz": "Probe"}).get_json()["id"]
+    with db.connect() as con:
+        con.execute("UPDATE ausgaben SET status = 'neu', betrag = NULL, waehrung = 'USD', betrag_original = 153.51, kurs = 1.0957,"
+                    " kurs_datum = belegdatum, erkannt_json = ? WHERE id = ?",
+                    (json.dumps({"hinweise": ["Gesamtbetrag nicht gefunden – bitte eintragen"]}), s))
 
 
 def szenario_119():
