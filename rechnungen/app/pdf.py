@@ -299,7 +299,14 @@ def _neuer_stil(absender):
 def _logo(absender):
     import db
     try:
-        return db.logo_lesen(absender.get("pdf_logo"))
+        png = db.logo_lesen(absender.get("pdf_logo"))
+        if png:   # seit 1.19.13: kaputtes Logo (z. B. aus einer fremden Sicherung) → PDF ohne Logo statt gar keiner
+            from PIL import Image
+            with Image.open(io.BytesIO(png)) as b:
+                if b.format != "PNG" or b.width * b.height > 40_000_000 or min(b.size) < 1:
+                    return None
+                b.verify()
+        return png
     except Exception:   # noqa: BLE001 – ohne Logo geht es immer
         return None
 

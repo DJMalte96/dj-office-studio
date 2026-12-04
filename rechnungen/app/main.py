@@ -3,6 +3,7 @@
 Läuft als Home-Assistant-App (Ingress) oder als Desktop-App (desktop/start.py setzt DJOS_DESKTOP=1).
 """
 import csv
+import glob
 import hashlib
 import io
 import shutil
@@ -502,6 +503,11 @@ def settings_put():
             fehler.append("Präfix: höchstens 10 Zeichen, nur Buchstaben, Ziffern, Punkt, Binde- und Unterstrich")
     if werte.get("postfach_ab") and not _ist_datum(werte["postfach_ab"]):
         fehler.append("„Mails ab“ ist kein gültiges Datum")
+    if werte.get("belege_ordner") and not glob.has_magic(werte["belege_ordner"]):   # seit 1.19.13: nicht zu weit gefasst
+        verschieben = werte.get("belege_ordner_verschieben", absender().get("belege_ordner_verschieben", True))
+        grund = finanzen._ordner_zu_weit(werte["belege_ordner"], verschieben)
+        if grund:
+            fehler.append(grund)
     if werte.get("fahrzeug", "privat") not in ("privat", "betrieb"):
         fehler.append("Fahrzeug muss „privat“ oder „betrieb“ sein")
     if werte.get("smtp_sicherheit", "starttls") not in mail.SICHERHEIT:
@@ -1922,6 +1928,16 @@ def _norm_key(s):
     return " ".join((s or "").lower().split())
 
 
+ORIGINAL_NUR_ALT = ("Ein Original lässt sich nur bei importierten bzw. nachgetragenen Rechnungen hinterlegen – "
+                    "bei Rechnungen aus der App ist deren PDF schon das Original.")
+
+
+def _altes_original_erlaubt(inv):
+    """Seit 1.19.13: Original hochladen bzw. Datum übernehmen nur bei importierten oder nachgetragenen Rechnungen
+    (wie in der Oberfläche) – sonst lieferten PDF-Knopf, Mail und Paperless eine fremde Datei statt der Rechnung."""
+    return (inv.get("absender") or {}).get("quelle") in ("import", "nachgetragen")
+
+
 def _import_ohne_original(inv):
     """Importierte Rechnung, deren Original-PDF die App nicht hat (Import vor 1.19.7)."""
     return (inv.get("absender") or {}).get("quelle") == "import" and not db.original_vorhanden(inv.get("original_sha"))
@@ -2024,15 +2040,19 @@ def _original_nummer_abweichend(inv):
 def invoices_original_datum(inv_id):
     """Seit 1.19.9: Rechnungsdatum (mit Bezahlt- und Lieferdatum) aus dem hinterlegten Original übernehmen."""
     inv = db.get_invoice(inv_id) or abort(404)
+    if not _altes_original_erlaubt(inv):
+        return _fehler(ORIGINAL_NUR_ALT, 409)
     neu_datum = _original_datum_abweichend(inv)
     if not neu_datum:
         return _fehler("Das Datum stimmt schon mit dem Original überein.")
+    if not _ist_datum(neu_datum):
+        return _fehler("Im Original steht kein gültiges Datum.")
     d = _original_daten(inv["original_sha"])
     positionen = [dict(p) for p in inv["positionen"]]
     lief = d.get("lieferdaten") or []
     if len(lief) == len(positionen):
         for p, l in zip(positionen, lief):
-            if l:
+            if l and isinstance(l, str) and _ist_datum(l):
                 p["lieferdatum"] = l
     # Bezahlt-Datum war beim Import das Rechnungsdatum (Zahlung unbekannt) → mitziehen; ein echtes Zahldatum bleibt
     bezahlt_am = neu_datum if inv.get("bezahlt_am") == inv["datum"] else inv.get("bezahlt_am")
@@ -2049,6 +2069,8 @@ def invoices_original(inv_id):
     inv = db.get_invoice(inv_id) or abort(404)
     if not inv["festgeschrieben"] or inv.get("storno_von"):
         return _fehler("Ein Original lässt sich nur bei festgeschriebenen Rechnungen hinterlegen (nicht bei Entwürfen und Stornorechnungen).")
+    if not _altes_original_erlaubt(inv):
+        return _fehler(ORIGINAL_NUR_ALT, 409)
     f = request.files.get("datei")
     daten = f.read(20 * 1024 * 1024 + 1) if f else b""
     if daten[:5] != b"%PDF-":
@@ -2078,6 +2100,7 @@ def invoices_original_weg(inv_id):
 def import_analyse():
     """PDFs (Rechnungen und Angebote gemischt) auslesen und Vorschläge liefern. Gespeichert wird nur das
     Original-PDF (seit 1.19.7) – übernommen wird erst mit /api/import/uebernehmen."""
+    db.originale_aufraeumen()   # seit 1.19.13: Originale früherer, nicht übernommener Vorschauen
     rechnungen, angebote, fehler = [], [], []
     for f in request.files.getlist("dateien"):
         try:

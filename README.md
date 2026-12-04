@@ -665,6 +665,8 @@ Unter *Erweitert* lassen sich Adresse und API-Token auch von Hand eintragen – 
 
 **Belege-Ordner allgemein:** Was im Belege-Ordner landet, liest die App jede Minute und beim Öffnen der Ausgaben ein; erkannte Belege erscheinen unter „Neu – bitte prüfen“. Ist „Eingelesene Dateien verschieben“ an (Standard), wandern sie danach in den Unterordner `übernommen` (unlesbare nach `nicht lesbar`); aus = nur lesen, die App merkt sich, was sie schon kennt. Dateien, die gerade noch geschrieben werden, wartet sie kurz ab. Doppelte Belege werden erkannt.
 
+**Was nie eingelesen wird:** der Ordner für PDF-Kopien und der Paperless-Eingangsordner der App (sonst kämen die eigenen Rechnungen als Ausgaben zurück) und – solange „verschieben“ an ist – die Ablage von Paperless (`…/documents/originals`, `…/archive`). Ein zu allgemeiner Belege-Ordner wie `/share`, `/media` oder der Benutzerordner wird abgelehnt, ebenso die Ablage von Paperless mit „verschieben“ – dafür gibt es das Nur-Lesen.
+
 Beim Abholen über die Schnittstelle kommen alle Dokumente mit dem Tag – auch aus früheren Jahren –, die noch nicht übernommen sind. Die App speichert eine Kopie (PDFs, XML und Mails im Original, damit E-Rechnungen vollständig bleiben; Scans und Fotos als PDF mit Texterkennung aus Paperless), damit Export und Sicherung auch ohne laufendes Paperless funktionieren. Lieferant (Korrespondent) und Datum kommen aus Paperless, der Betrag wird aus dem Text gelesen; die Belege stehen dann unter **Neu – bitte prüfen**. Wurde ein Beleg schon von Hand hochgeladen, wird er nur verknüpft und nicht doppelt angelegt. In Paperless wird nichts verändert. Der API-Token wird wie das E-Mail-Passwort nur lokal gespeichert und ist nicht in der Sicherung enthalten.
 
 ## Installation
@@ -735,6 +737,7 @@ Unter **⚙ Einstellungen → Datensicherung & Export → Passwort festlegen** w
 - Die **automatische Tagessicherung** der Desktop-Version wird ebenfalls verschlüsselt, ohne dass man etwas eingeben muss: Zum Verschlüsseln braucht die App nur einen öffentlichen Schlüssel, öffnen lässt sich die Sicherung nur mit dem Passwort.
 - Das Passwort wird **nirgends gespeichert**. Ist es vergessen, lässt sich keine verschlüsselte Sicherung mehr öffnen – am besten im Passwort-Manager notieren. Nach **Passwort ändern** nutzen neue Sicherungen das neue Passwort; ältere öffnen sich weiter mit dem bisherigen.
 - Ältere Sicherungen ohne Passwort (`.zip`, `.db`) lassen sich wie bisher einspielen.
+- Die **Ordner** (PDF-Kopien, Belege-Ordner mit „verschieben“, Paperless-Eingang, Cloud-Kopie) gehören zum Gerät: Beim Einspielen bleiben die Ordner dieses Geräts eingestellt, die Sicherung bringt keine eigenen mit.
 
 **Kopie in die Cloud (Desktop):** Unter demselben Punkt einen Ordner wählen, z. B. den Nextcloud-, iCloud-Drive- oder OneDrive-Ordner oder ein NAS. Die App legt dort einmal am Tag beim Start eine verschlüsselte **Komplettsicherung** mit allen Belegen ab; die letzten 7 bleiben liegen. **Jetzt kopieren** probiert es sofort aus.
 

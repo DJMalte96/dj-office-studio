@@ -2239,10 +2239,41 @@ def _gesehen_merken(pfad):
                     (pfad, s.st_size, s.st_mtime))
 
 
-def _ordner_dateien(ordner, ruhe=5, gemeldet=None):
+PAPERLESS_ABLAGE = ("originals", "archive", "thumbnails")   # <media>/documents/… – Paperless' eigene Dateien
+
+
+def _ist_paperless_ablage(pfad):
+    """Seit 1.19.13: Ordner gehört zur Ablage von Paperless (…/documents/originals, …/documents/archive …)?"""
+    teile = os.path.realpath(pfad).split(os.sep)
+    return any(a == "documents" and b in PAPERLESS_ABLAGE for a, b in zip(teile, teile[1:]))
+
+
+def _geschuetzte_ordner(a):
+    """Seit 1.19.13: Ordner, aus denen nie etwas als Beleg geholt wird – die PDF-Kopien und der Paperless-Eingang der App."""
+    import main
+    return {os.path.realpath(p) for p in (a.get("pdf_ordner"), main._paperless_ordner(a)) if (p or "").strip()}
+
+
+def _ordner_zu_weit(ordner, verschieben):
+    """Seit 1.19.13: Grund, warum dieser Belege-Ordner nicht eingelesen wird – oder None.
+    Ein zu weit gefasster Ordner (z. B. „/share“ statt „/share/belege“) würde sonst fremde Dateien einlesen und
+    verschieben, etwa die Ablage von Paperless."""
+    echt = os.path.realpath(ordner)
+    wurzeln = {os.path.realpath(p) for p in ("/", "/share", "/media", "/config", "/homeassistant", os.path.expanduser("~"))}
+    if echt in wurzeln:
+        return (f"Der Belege-Ordner {ordner} ist zu allgemein – bitte einen eigenen Unterordner wählen "
+                "(z. B. /share/belege), sonst würden fremde Dateien eingelesen")
+    if verschieben and _ist_paperless_ablage(echt):
+        return ("Der Belege-Ordner ist die Ablage von Paperless – dort darf nichts verschoben werden. "
+                "Bitte „Dateien nach dem Einlesen verschieben“ ausschalten (nur lesen)")
+    return None
+
+
+def _ordner_dateien(ordner, ruhe=5, gemeldet=None, auslassen=(), ablage_schuetzen=False):
     """Belegdateien im Ordner (auch in Unterordnern), ohne „übernommen“/„nicht lesbar“, versteckte Dateien und
     Dateien, die gerade noch geschrieben werden (in den letzten Sekunden geändert).
-    gemeldet: Liste, in die alles kommt, was liegen bleibt → (pfad, grund)."""
+    gemeldet: Liste, in die alles kommt, was liegen bleibt → (pfad, grund).
+    auslassen: Ordner (echte Pfade), die nie gelesen werden; ablage_schuetzen: Paperless-Ablagen überspringen (seit 1.19.13)."""
     jetzt = time.time()
 
     def gesperrt(e):
@@ -2251,7 +2282,9 @@ def _ordner_dateien(ordner, ruhe=5, gemeldet=None):
 
     for wurzel, ordner_namen, namen in os.walk(ordner, onerror=gesperrt):
         ordner_namen[:] = [o for o in ordner_namen if not o.startswith(".") and
-                           not (wurzel == ordner and o in (UEBERNOMMEN, NICHT_LESBAR))]
+                           not (wurzel == ordner and o in (UEBERNOMMEN, NICHT_LESBAR))
+                           and os.path.realpath(os.path.join(wurzel, o)) not in auslassen
+                           and not (ablage_schuetzen and o in PAPERLESS_ABLAGE and os.path.basename(wurzel) == "documents")]
         for n in sorted(namen):
             pfad = os.path.join(wurzel, n)
             if n.startswith("."):
@@ -2470,7 +2503,16 @@ def ordner_einlesen(ruhe=5):
         if not ordner_liste:
             st["problem"] = f"Belege-Ordner {muster} wurde nicht gefunden"
             return st
-        for ordner, pfad in [(o, p) for o in ordner_liste for p in _ordner_dateien(o, ruhe, gemeldet)]:
+        geschuetzt = _geschuetzte_ordner(a)
+        for o in ordner_liste:
+            grund = _ordner_zu_weit(o, verschieben)
+            if not grund and os.path.realpath(o) in geschuetzt:
+                grund = "Der Belege-Ordner ist der PDF-Ordner bzw. der Paperless-Eingang der App – bitte einen anderen Ordner wählen"
+            if grund:
+                st["problem"] = grund
+                return st
+        for ordner, pfad in [(o, p) for o in ordner_liste
+                             for p in _ordner_dateien(o, ruhe, gemeldet, geschuetzt, ablage_schuetzen=verschieben)]:
             try:
                 if not verschieben and _schon_gesehen(pfad):
                     continue
@@ -2875,7 +2917,8 @@ def nachgelesen_zurueck(nid):
             return _fehler("Diese Änderung gibt es nicht mehr.", 404)
         a = con.execute("SELECT * FROM ausgaben WHERE id = ?", (n["ausgabe_id"],)).fetchone()
         alt, neu = json.loads(n["alt_json"] or "{}"), json.loads(n["neu_json"] or "{}")
-        w = {k: alt[k] for k in alt if k in ("lieferant", "beschreibung", "kategorie") and a and a[k] == neu.get(k)}
+        w = {k: alt[k] for k in alt if k in ("lieferant", "beschreibung", "kategorie") and a and a[k] == neu.get(k)
+             and isinstance(alt[k], str) and (k != "kategorie" or alt[k] in KATEGORIEN)}   # seit 1.19.13 geprüft
         if a and w:
             erkannt = json.loads(a["erkannt_json"] or "{}")
             vorher = json.loads(n["erkannt_vorher"] or "{}")

@@ -111,14 +111,16 @@
     const daten = werte(section);
     if (!Object.keys(daten).length) return true;
     try {
+      let res;
       try {
-        await api("einstellungen", { method: "PUT", body: daten });
+        res = await api("einstellungen", { method: "PUT", body: daten });
       } catch (err) {
         if (!err.daten?.offene_rechnungen) throw err;   // Absender geändert und es gibt offene Entwürfe (nur beim Wiederholen)
         const verschickt = await frageVerschickt(err.daten.offene_rechnungen);
         if (!verschickt) { toast("Nicht gespeichert – der Absender bleibt, wie er war.", true); return false; }
-        await api("einstellungen", { method: "PUT", body: { ...daten, schon_verschickt: verschickt } });
+        res = await api("einstellungen", { method: "PUT", body: { ...daten, schon_verschickt: verschickt } });
       }
+      if (res?.hinweise?.length) toast(`Gespeichert. Hinweis: ${res.hinweise.join(" ")}`, true);   // seit 1.19.13
       return true;
     } catch (err) { toast(err.message, true); return false; }
   }

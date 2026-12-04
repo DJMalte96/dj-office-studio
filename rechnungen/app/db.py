@@ -948,6 +948,7 @@ def wiederherstellen(pfad):
     Gespeicherte Passwörter bleiben erhalten, wenn die Sicherung keine enthält."""
     vorher = get_settings()
     geheim = {k: v for k, v in vorher.items() if k in GEHEIM and v}
+    ordner = {k: vorher[k] for k in GERAET if k in vorher}
     quelle = sqlite3.connect(pfad)
     ziel = connect()
     try:
@@ -962,7 +963,14 @@ def wiederherstellen(pfad):
     # Seit 1.19.1: Ein Passwort bleibt nur, wenn die Sicherung auf denselben Server (und Benutzer) zeigt. Sonst brächte
     # eine präparierte Sicherung mit fremdem Mailserver bzw. fremder Paperless-Adresse das eigene Passwort dorthin.
     save_settings({k: v for k, v in geheim.items() if not vorhanden.get(k) and _gleicher_server(k, vorher, vorhanden)})
+    # Seit 1.19.13: Ordner bleiben, wie sie auf diesem Gerät eingestellt sind – eine Sicherung (womöglich von woanders)
+    # soll nicht bestimmen, wo die App liest, schreibt und Dateien verschiebt
+    save_settings({k: v for k, v in ordner.items() if vorhanden.get(k) != v})
+    with connect() as con:   # vorher nicht gesetzt (Standardwert) → auch nach dem Einspielen der Standardwert
+        con.executemany("DELETE FROM einstellungen WHERE schluessel = ?", [(k,) for k in GERAET if k not in ordner])
 
+
+GERAET = ("pdf_ordner", "belege_ordner", "belege_ordner_verschieben", "paperless_eingangsordner", "sicherung_kopie_ordner")
 
 _DATUM = "[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*"
 
@@ -1006,6 +1014,8 @@ def _bereinigen(con):
             elif sp.endswith(("datum", "_am", "_bis")) or sp in ("beginn", "ende"):
                 con.execute(f"UPDATE {t} SET {sp} = {'date()' if notnull else 'NULL'}"
                             f" WHERE {sp} IS NOT NULL AND {sp} != '' AND (typeof({sp}) != 'text' OR {sp} NOT GLOB ?)", (_DATUM,))
+    if "originale" in vorhanden and "gelesen_json" in {r[1] for r in con.execute("PRAGMA table_info(originale)")}:
+        con.execute("UPDATE originale SET gelesen_json = NULL")   # seit 1.19.13: wird aus dem PDF neu gelesen
     for (t, sp), (erlaubt, ersatz) in _feste_werte().items():
         if t in vorhanden and sp in {r[1] for r in con.execute(f"PRAGMA table_info({t})")}:
             werte = [w for w in erlaubt if w is not None]

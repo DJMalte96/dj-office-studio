@@ -2,6 +2,18 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.19.13 – 2026-12-04
+
+### Sicherheit
+- **Belege-Ordner liest und verschiebt nichts Fremdes mehr**: War der Belege-Ordner zu weit gefasst (z. B. `/share` statt `/share/belege`), holte die App auch die PDF-Kopien der eigenen Rechnungen, den Paperless-Eingang und sogar die Ablage von Paperless heraus und verschob sie. Jetzt werden PDF-Ordner und Paperless-Eingang nie eingelesen, die Ablage von Paperless nur im Nur-Lesen; `/share`, `/media` und der Benutzerordner werden als Belege-Ordner abgelehnt – schon beim Speichern der Einstellungen.
+- **Sicherung einspielen**: Die Ordner-Einstellungen dieses Geräts bleiben erhalten – eine (womöglich fremde) Sicherung bestimmt nicht mehr, wo die App liest, schreibt und verschiebt. Was die App aus Original-PDFs gelesen hat, wird neu gelesen statt aus der Sicherung übernommen.
+- **Original hochladen und „Datum übernehmen“** nimmt der Server nur noch bei importierten bzw. nachgetragenen Rechnungen an (wie in der Oberfläche); bei Rechnungen aus der App ist deren PDF das Original. Ein Datum aus dem Original wird vor der Übernahme geprüft.
+- Ein unlesbares Logo verhindert keine PDFs mehr (sie entstehen dann ohne Logo). „Rückgängig“ bei neu ausgelesenen Belegen schreibt nur bekannte Kategorien zurück.
+
+### Behoben
+- Der Einrichtungs-Assistent zeigt Hinweise beim Speichern an (z. B. dass Kleinunternehmer ab diesem Jahr gilt).
+- Die Import-Vorschau räumt nicht übernommene Original-PDFs früherer Vorschauen auf, statt sie in der Datenbank (und jeder Sicherung) liegen zu lassen.
+
 ## 1.19.12 – 2026-12-04
 
 ### Neu
