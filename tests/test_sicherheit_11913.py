@@ -156,3 +156,24 @@ def test_rueckgaengig_nur_bekannte_kategorie(client):
     with db.connect() as con:
         row = con.execute("SELECT kategorie, lieferant FROM ausgaben WHERE id = ?", (aid,)).fetchone()
     assert row["kategorie"] == "technik" and row["lieferant"] == "Alter Laden"
+
+
+def test_paperless_ablage_mit_stern_nur_lesen_geht_weiter(app_modul, client, tmp_path):
+    """Aufbau wie in der Praxis: …/documents/originals/DJ/*/Ausgaben, verschieben aus – wird gelesen, nichts bewegt."""
+    import db
+    import finanzen
+    ablage = tmp_path / "share" / "paperless" / "media" / "documents" / "originals" / "DJ"
+    for jahr in ("2025", "2026"):
+        (ablage / jahr / "Ausgaben").mkdir(parents=True)
+        datei = ablage / jahr / "Ausgaben" / f"beleg_{jahr}.pdf"
+        datei.write_bytes(PDF + jahr.encode())
+        os.utime(datei, (1, 1))
+    muster = str(ablage / "*" / "Ausgaben")
+    assert client.put("/api/einstellungen", json={"belege_ordner": muster, "belege_ordner_verschieben": False}).status_code == 200
+    db.save_settings({"pdf_ordner": str(tmp_path / "share" / "rechnungen"),
+                      "paperless_eingangsordner": str(tmp_path / "share" / "paperless" / "consume")})
+    st = finanzen.ordner_einlesen(ruhe=0)
+    assert not st.get("problem"), st.get("problem")
+    assert (ablage / "2025" / "Ausgaben" / "beleg_2025.pdf").exists() and (ablage / "2026" / "Ausgaben" / "beleg_2026.pdf").exists()
+    with db.connect() as con:
+        assert con.execute("SELECT COUNT(*) FROM ausgaben").fetchone()[0] == 2
