@@ -270,7 +270,9 @@ def hilfsskript_starten(art, app, neu, arbeit, pid=None):
     skript.write_text(SKRIPT_WIN, encoding="utf-8-sig")
     flags = 0
     if sys.platform == "win32":
-        flags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW
+        # ohne DETACHED_PROCESS: damit beendet sich PowerShell sofort, ohne das Skript auszuführen (in CI geprüft);
+        # CREATE_NO_WINDOW gibt eine unsichtbare Konsole, der Prozess überlebt das Beenden der App trotzdem
+        flags = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW
     return subprocess.Popen(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", str(skript),
                              "-AltPid", pid, "-App", str(app), "-Neu", str(neu), "-Arbeit", str(arbeit)],
                             creationflags=flags, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
