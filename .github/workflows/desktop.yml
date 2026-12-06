@@ -125,6 +125,9 @@ jobs:
           python tests/sicherung_erechnung_rauchtest.py http://127.0.0.1:8765   # seit 1.15: factur-x + cryptography im Paket
           kill %1 || true
 
+      - name: Selbst-Update – Tausch-Skript auf diesem System probieren (seit 1.21)
+        run: python tests/selbstupdate_probe.py
+
       - name: Packen (macOS)
         if: runner.os == 'macOS'
         run: ditto -c -k --keepParent "dist/DJ Office Studio.app" "DJ-Office-Studio-${VERSION}-${{ matrix.name }}.zip"
@@ -148,10 +151,14 @@ jobs:
         with:
           path: pakete
           merge-multiple: true
+      - name: Prüfsummen (für das Selbst-Update der App, seit 1.21)
+        run: cd pakete && sha256sum *.zip > SHA256SUMS.txt && cat SHA256SUMS.txt
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           name: DJ Office Studio Desktop ${{ github.ref_name }}
-          files: pakete/*.zip
+          files: |
+            pakete/*.zip
+            pakete/SHA256SUMS.txt
           body: |
             DJ Office Studio für Windows und macOS – ohne Home Assistant.
             Installation und Hinweise: siehe README, Abschnitt „Ohne Home Assistant (Windows / Mac)“.

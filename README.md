@@ -17,6 +17,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - [Was die App kann](#funktionen)
 - [Installation: Home Assistant](#in-home-assistant)
 - [Installation: Windows / Mac](#ohne-home-assistant-windows--mac)
+- [Desktop-App aktualisieren](#desktop-app-aktualisieren)
 - [Einrichtung beim ersten Start](#einrichtung-beim-ersten-start)
 - [Rundgang](#rundgang)
 - [Startseite](#start)
@@ -32,6 +33,8 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - [Nachlass](#nachlass)
 - [Anzahlung & Schlussrechnung](#anzahlung)
 - [Offene Rechnungen & Archiv](#rechnungen)
+- [Fällig nach der Feier](#fällig-nach-der-feier)
+- [Änderungsverlauf](#änderungsverlauf)
 - [Per Mail versenden](#versenden)
 - [Per WhatsApp senden](#per-whatsapp-senden)
 - [QR-Code zum Bezahlen](#qr-code-zum-bezahlen)
@@ -70,6 +73,8 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - [Anschaffungen & Abschreibung](#anschaffungen)
 - [EÜR & Export](#eür--export)
 - [Jahr abschließen](#jahr-abschließen)
+- [Aufbewahrungsfristen](#aufbewahrungsfristen)
+- [Alte Kundendaten löschen (DSGVO)](#alte-kundendaten-löschen-dsgvo)
 
 </td>
 <td valign="top" width="33%">
@@ -110,7 +115,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
   - Positionen per **Rechnungsposten** (Hochzeit, Geburtstag, Firmenfeier, …) mit **von/bis-Zeiten** – der Rechnungstext wird daraus erzeugt, z. B. „DJ – Tätigkeit Hochzeit – 17:00 Uhr bis 2:00 Uhr“
   - Freitext-Positionen für alles andere (z. B. Fahrtkosten)
   - Preis wird pro Position individuell eingetragen
-  - Auswählbare Zahlungsbedingungen (Überweisung 8/14 Tage, bar erhalten, …)
+  - Auswählbare Zahlungsbedingungen (Überweisung 8/14 Tage, 7 Tage nach der Feier, bar erhalten, …)
   - Fortlaufende Rechnungsnummer (dreistellig, Startwert einstellbar)
   - Prüft die Pflichtangaben einer Rechnung (vollständige Anschrift des Kunden, Lieferdatum je Position)
   - **Preis-Spickzettel**: unter jeder Position, was du für diesen Rechnungsposten bisher genommen hast (zuletzt, Schnitt, pro Stunde) und was der Kunde zuletzt gezahlt hat – ein Klick übernimmt den Betrag
@@ -118,10 +123,11 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
   - **Nachlass** als eigene Zeile – Prozent oder fester Betrag, z. B. Stammkunden- oder Freitagsrabatt
   - **E-Rechnung (ZUGFeRD)** für Firmen und Vereine: das PDF enthält zusätzlich die maschinenlesbare Rechnung (EN 16931) für deren Buchhaltung – bei Firmen und Vereinen schon vorausgewählt
 - **PDF** im A4-Layout mit Absenderzeile, Adressfeld, Positionstabelle, QR-Code zum Bezahlen und Fußzeile (Bankverbindung, Steuernummer, Kleinunternehmer-Hinweis nach § 19 UStG bzw. Umsatzsteuer). Vorschau vor dem Speichern; beim Speichern wird eine Kopie im PDF-Ordner abgelegt (Home Assistant: `/share/rechnungen`, Desktop: `Dokumente/DJ Office Studio/PDFs`).
-- **Offene Rechnungen** auf einen Blick: eine Summenzeile mit Anzahl, Gesamtbetrag und nächster Frist; darunter je Rechnung Rechnungsname (z. B. `Rechnung_037_311026`), Betrag, verbleibende Zeit („noch 5 Tage“, „3 Tage überfällig“), ein Haken zum Abhaken, wenn bezahlt wurde, und Buttons für **Zahlungserinnerung / Mahnung**, QR-Code zum Bezahlen, Senden per E-Mail, Kopieren, Festschreiben (🔒) und Löschen bzw. Stornieren (✕). Das Zahlungsziel wird aus der Zahlungsbedingung gelesen (z. B. „innerhalb der nächsten 8 Tage“) und ab dem Rechnungsdatum gerechnet.
+- **Offene Rechnungen** auf einen Blick: eine Summenzeile mit Anzahl, Gesamtbetrag und nächster Frist; darunter je Rechnung Rechnungsname (z. B. `Rechnung_037_311026`), Betrag, verbleibende Zeit („noch 5 Tage“, „3 Tage überfällig“), ein Haken zum Abhaken, wenn bezahlt wurde, und Buttons für **Zahlungserinnerung / Mahnung**, QR-Code zum Bezahlen, Senden per E-Mail, Kopieren, Festschreiben (🔒) und Löschen bzw. Stornieren (✕). Das Zahlungsziel wird aus der Zahlungsbedingung gelesen (z. B. „innerhalb der nächsten 8 Tage“) und ab dem Rechnungsdatum gerechnet – bei „… 7 Tage nach der Veranstaltung“ ab dem Tag der Feier.
 - **Archiv** für bezahlte und stornierte Rechnungen: Wird eine offene Rechnung abgehakt, wandert sie ins Archiv – mit Suche und Sortierung nach Nummer, Datum, Betrag oder Kunde. Bezahlte Rechnungen lassen sich wieder auf „offen“ setzen. Mehrere Rechnungen markieren und **als ZIP herunterladen** oder **an Paperless-ngx senden**.
 - **Festschreiben & Storno**: Eine Rechnung lässt sich nur ändern oder löschen, solange sie nicht festgeschrieben ist. Festgeschrieben wird sie automatisch, sobald sie bezahlt, gemahnt oder an Paperless gesendet wird – oder per 🔒 von Hand (z. B. nach dem Versenden). Danach wird korrigiert, wie es steuerlich sein soll: per **Stornorechnung** mit eigener Nummer und negativen Beträgen. Beim Festschreiben wird auch der **Absender** festgehalten (Anschrift, Bank, Steuerangaben) – die Rechnung bleibt nach einem Umzug, wie sie war.
-- **Zahlungserinnerung und Mahnungen**: Zu offenen Rechnungen per Klick eine Zahlungserinnerung, dann 1. und 2. Mahnung als PDF – mit Bezug auf die Rechnung, Fälligkeitsdatum und neuer Zahlungsfrist (Standard 7 Tage).
+- **Zahlungserinnerung und Mahnungen**: Zu offenen Rechnungen per Klick eine Zahlungserinnerung, dann 1. und 2. Mahnung als PDF – mit Bezug auf die Rechnung, Fälligkeitsdatum und neuer Zahlungsfrist (Standard 7 Tage). Überfällige Rechnungen erinnert man auch direkt von der Startseite **per WhatsApp**.
+- **Änderungsverlauf je Rechnung**: wann sie angelegt, geändert (z. B. „Preis 900 → 950 €“), festgeschrieben, verschickt, gemahnt, bezahlt oder storniert wurde – zum Nachlesen, nicht änderbar.
 - **E-Mail-Versand**: Rechnungen, Angebote, Zahlungserinnerungen und Mahnungen direkt aus der App per E-Mail verschicken – über das eigene Postfach, egal bei welchem Anbieter (Vorlagen für WEB.DE, GMX, Gmail, iCloud, T-Online & Co., aber auch jeder andere Anbieter oder eigene Mailserver). Empfänger kommt aus den Kundendaten, Betreff und Text aus anpassbaren Vorlagen, das PDF hängt automatisch an. Verschickte Belege tragen einen Vermerk „✉ Datum“, Rechnungen werden dabei festgeschrieben. **Per WhatsApp**: im selben Dialog umschalten – kurzer fertiger Text mit Vornamen, WhatsApp öffnet sich mit dem Text (am Handy samt PDF über „Teilen“), danach vermerkt die App den Versand.
 - **Umsatzsteuer**: Für Kleinunternehmer ohne Umsatzsteuer mit Hinweis nach § 19 UStG. Ohne Kleinunternehmerregelung sind die Positionspreise Nettopreise; Rechnung und Angebot weisen Nettobetrag, Umsatzsteuer (19 % oder 7 %) und Gesamtbetrag aus, der Export enthält Netto, Steuersatz und Steuer. Die Steuer wird je Beleg gespeichert – ein späterer Wechsel in den Einstellungen ändert bereits geschriebene Rechnungen nicht.
 - **Kopieren**: Eine Rechnung oder ein Angebot mit einem Klick als neuen Beleg übernehmen (Kunde, Texte, Preise, Zahlungsbedingung) – praktisch für Stammkunden und jährlich wiederkehrende Feiern. Neue Nummer, heutiges Datum, das Datum der Veranstaltung trägt man neu ein.
@@ -154,6 +160,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
   - **DATEV-Export**: Buchungsstapel (SKR 03 oder 04), den der Steuerberater direkt in DATEV einliest – mit Vorschau jeder Buchung und auf Wunsch mit allen Belegen.
   - **An den Steuerberater senden**: Export oder DATEV-Stapel mit einem Klick über das eigene Postfach – ist der Anhang zu groß, fragt die App, ob sie ohne die Belege senden soll.
   - **Abos**: Musikpool, DJ-Software & Co. einmal anlegen – wöchentlich bis alle paar Jahre oder im eigenen Rhythmus. Fällige Abbuchungen erscheinen zum Bestätigen; kommt die Rechnung als Mail oder PDF, hängt die App sie an, statt doppelt zu buchen. Preisänderungen ab einem Datum, Kündigung mit Enddatum, 10-Tage-Regel automatisch. Mit Mindestlaufzeit und Kündigungsfrist erinnert die App rechtzeitig, bevor sich ein Abo verlängert.
+  - **Aufbewahrungsfristen**: Je Jahr, bis wann Rechnungen und Belege (8 Jahre) und EÜR samt Abschluss (10 Jahre) aufzuheben sind. Sind alle Fristen eines Jahres abgelaufen, räumt **Jahr aufräumen** es nach einer Sicherung auf. Dazu **alte Kundendaten löschen (DSGVO)**: Kunden ohne Rechnung und ohne Auftrag seit über 10 Jahren.
   - **Jahr abschließen**: Ein fertiges Jahr in drei Schritten prüfen, kontrollieren und abschließen. Die App legt ein Paket mit Abschlussblatt und Prüfsumme ab und sperrt das Jahr gegen Änderungen – ansehen, herunterladen und erneut verschicken geht weiter. Ein Jahr wird nie von selbst gesperrt; wieder öffnen geht mit Begründung. Kleinunternehmer und Fahrzeug gelten je Jahr.
 - **Unterlagen** (Menü Dokumente): Gewerbeanmeldung, Bescheide vom Finanzamt, Versicherungen, GEMA & KSK, Ausweise und Nachweise als PDF oder Foto ablegen – nach Bereichen, mit Suche, Papierkorb und Datensicherung. Mit „gültig bis / Frist“ erinnert die App 30 Tage vorher.
 - **Stammdaten** für Kunden, Rechnungsposten und Zahlungsbedingungen.
@@ -268,6 +275,18 @@ Oben die offenen Rechnungen mit Restzeit. Ist eine Rechnung bezahlt, Haken setze
 
 ![Screenshot: Rechnungen](docs/bilder/rechnungen.png)
 
+### Fällig nach der Feier
+
+Viele zahlen erst nach der Feier. Dafür gibt es die Zahlungsbedingung **„7 Tage nach der Feier“** („Bitte den Betrag bis spätestens 7 Tage nach der Veranstaltung … überweisen.“) – bei neuen Installationen und nach dem Update auf 1.21 unter Stammdaten → Zahlungsbedingungen. Steht in einer Zahlungsbedingung „… Tage nach der Veranstaltung“ (oder „nach der Feier“, „nach der Hochzeit“), zählt die Frist ab dem **Tag der Feier** (bei mehreren Tagen ab dem letzten) – oder ab dem Rechnungsdatum, wenn die Rechnung erst danach geschrieben wird. So kannst du die Rechnung schon Wochen vorher schicken, und nichts wird zu früh überfällig: Restzeit, Startseite, Benachrichtigungen, Zahlungserinnerung, Mahnungen, E-Rechnung und der Platzhalter `{faellig}` rechnen alle damit. Im PDF steht das ausgerechnete Datum dahinter, z. B. „… nach der Veranstaltung … überweisen. (bis 27.06.2027)“. Die Zahl der Tage lässt sich in der Zahlungsbedingung ändern.
+
+### Änderungsverlauf
+
+Der Uhr-Knopf an jeder Rechnung (offen und im Archiv) zeigt den **Verlauf**: angelegt (auch „aus einem Angebot“ oder „aus einer PDF importiert“), geändert – mit dem, was sich geändert hat, z. B. „„DJ – Hochzeit“: Preis 900,00 € → 950,00 €“ –, festgeschrieben, per E-Mail oder WhatsApp verschickt (an wen), Zahlungserinnerung und Mahnungen, Teilzahlungen, bezahlt bzw. wieder offen, an Paperless übertragen, storniert. Der Verlauf lässt sich nicht bearbeiten und ist in der Datensicherung enthalten.
+
+Für Rechnungen aus der Zeit vor Version 1.21 setzt die App den Verlauf aus dem zusammen, was sie schon weiß (Anlegen, Versand, Mahnungen, Zahlungen, Paperless, Storno); diese Einträge sind als **nachträglich ermittelt** markiert. Seit 1.21 schreibt sie jede Änderung direkt mit.
+
+![Screenshot: Änderungsverlauf](docs/bilder/verlauf.png)
+
 ### E-Rechnung schreiben
 
 Firmen und Vereine brauchen für ihre Buchhaltung zunehmend **E-Rechnungen**. Mit dem Haken **E-Rechnung (ZUGFeRD)** im Editor bekommt das Rechnungs-PDF zusätzlich die maschinenlesbare Rechnung (Factur-X/ZUGFeRD, Profil EN 16931) eingebettet – das PDF sieht aus wie immer, Buchhaltungsprogramme lesen die Daten direkt ein. Bei Kunden, deren Name nach Firma oder Verein aussieht (GmbH, e. V., Verein, Schule …), ist der Haken schon gesetzt; für Privatkunden ist er nicht nötig. Anzahlungs-, Schluss- und Stornorechnungen werden passend gekennzeichnet; als Kleinunternehmer steht der Hinweis auf § 19 UStG auch in den Daten.
@@ -289,6 +308,8 @@ Oben im Versand-Dialog von **✉ E-Mail** auf **WhatsApp** umschalten – die Ap
 - **Am Computer:** **WhatsApp öffnen** öffnet den Chat (WhatsApp Web oder die App) mit dem fertigen Text und lädt das PDF herunter – einfach in den Chat ziehen. Ein PDF von außen anhängen lässt WhatsApp nicht zu.
 - **Am Handy:** **PDF + Text teilen …** schickt beides in einem Rutsch – im Teilen-Menü WhatsApp und den Kontakt wählen.
 - Danach fragt die App **„Abgeschickt?“** – mit **✓ Ja, verschickt** steht der Versand im Protokoll („WhatsApp +49…“), eine Rechnung wird wie beim Mailversand festgeschrieben, ein Vertrag gilt als verschickt.
+
+**Von der Startseite erinnern:** Bei überfälligen Rechnungen steht auf der Startseite **WhatsApp**. Gibt es noch keine Zahlungserinnerung, bietet die App an, zuerst eine zu erstellen; danach öffnet sich der Versand gleich auf WhatsApp mit der letzten Erinnerung bzw. Mahnung (samt Rechnung) und dem Mahn-Text. Deine gewohnte Wahl (E-Mail oder WhatsApp) bleibt dabei, wie sie war.
 
 Auch bei der **Nachfrage zum Angebot** gibt es **WhatsApp öffnen**. Die Texte stehen unter ⚙ Einstellungen → E-Mail-Versand → **Textvorlagen für WhatsApp** (Rechnung, Angebot, Mahnung, Vertrag, Nachfrage; Platzhalter wie bei den Mails, dazu `{vorname}`).
 
@@ -606,6 +627,25 @@ Die Einstellungen unter ⚙ gelten für das laufende Jahr. Frühere Jahre behalt
 
 Die App ersetzt keinen Steuerberater und übermittelt nichts an ELSTER. Das Paket mit Prüfsumme macht Änderungen sichtbar, ist aber keine zertifizierte, revisionssichere Archivierung.
 
+#### Aufbewahrungsfristen
+
+Unten unter **EÜR & Export** zeigt die Karte **Aufbewahrungsfristen** je vergangenem Jahr, was gespeichert ist (Rechnungen, Belege, Angebote, Verträge, Fahrten, Jahresabschluss) und bis wann es aufzuheben ist:
+
+| Was | Frist | Beispiel 2017 |
+|---|---|---|
+| Rechnungen und Belege (Buchungsbelege) | 8 Jahre ab Ende des Jahres | bis 31.12.2025 |
+| EÜR, Jahresabschluss, Aufzeichnungen | 10 Jahre ab Ende des Jahres, in dem sie entstehen – die EÜR 2017 entsteht 2018 | bis 31.12.2028 |
+
+Etwas gehört zum spätesten Jahr, in dem es eine Rolle spielt – eine Rechnung von Dezember 2017, die im Januar 2018 bezahlt wurde, zählt zu 2018. **Jahr aufräumen …** gibt es erst, wenn alle Fristen des Jahres abgelaufen sind (für 2017 ab dem 01.01.2029). Vorher lädt die App eine **Sicherung** herunter; erst wenn du bestätigst, dass sie gespeichert ist, wird gelöscht. Belege kommen in den Papierkorb, Rechnungen, Angebote, Verträge, Fahrten, sonstige Einnahmen und der Jahresabschluss des Jahres werden gelöscht. Kunden bleiben.
+
+Nie angefasst werden deine **Unterlagen**, alles in **Paperless**, die PDF-Dateien im Rechnungsordner und Belege zu **Anlagegütern** (die Abschreibung läuft über Jahre). Keine Rechtsberatung: Läuft noch etwas beim Finanzamt (Außenprüfung, Einspruch, vorläufiger Bescheid), endet die Frist nicht.
+
+#### Alte Kundendaten löschen (DSGVO)
+
+In derselben Karte schlägt die App Kunden vor, die **keine Rechnung** mehr in der App haben und seit über **10 Jahren** kein Angebot, keinen Vertrag und keine Barzahlung hatten (nach „Jahr aufräumen“ merkt sie sich den letzten Auftrag). Wer noch eine Rechnung hat, steht dort nie – die muss aufbewahrt werden. Kunden anhaken, Sicherung speichern, bestätigen: Gelöscht werden Stammdaten, Notizen und Erinnerungen und die alten Angebote, Verträge und Barzahlungs-Vermerke dieser Kunden. Kunden aus der Zeit vor 1.21 gelten ab dem Update als angelegt – sie erscheinen frühestens nach 10 Jahren ohne Auftrag.
+
+![Screenshot: Aufbewahrungsfristen](docs/bilder/aufbewahrung.png)
+
 ## Einstellungen
 
 Alle Einstellungen werden **in der App** gemacht: oben rechts auf **⚙** klicken. Links stehen die Themen – **Absender & Bank, Rechnungen & Angebote, E-Mail, Belege & Ablage, Finanzen & Fahrten, Datensicherung, Benachrichtigungen, Über die App** –, rechts die Einstellungen dazu; **Einstellungen speichern** bleibt unten immer sichtbar. Fehlen Angaben für Rechnungen, zeigt ein roter Punkt am Thema, wo. Auf dem Handy stehen die Themen als Leiste oben.
@@ -738,7 +778,15 @@ Alternativ im Terminal: `xattr -dr com.apple.quarantine "/Applications/DJ Office
 
 **Daten:** Alles liegt im Dokumente-Ordner unter `DJ Office Studio` – `Daten` (Datenbank mit Kunden, Rechnungen, Angeboten, Einstellungen) und `PDFs` (Kopien aller Rechnungen und Angebote). Für ein Backup einfach diesen Ordner sichern. Die App ist nur auf dem eigenen Rechner erreichbar.
 
-**Update:** Die App prüft beim Start, ob es eine neue Version gibt, und zeigt dann oben einen Hinweis mit Download-Link (abschaltbar unter ⚙ Einstellungen). Neue ZIP herunterladen und die alte App ersetzen – die Daten im Dokumente-Ordner bleiben erhalten.
+#### Desktop-App aktualisieren
+
+Die App prüft beim Start, ob es eine neue Version gibt, und zeigt dann oben einen Hinweis (abschaltbar unter ⚙ Einstellungen). Seit 1.21 genügt **Jetzt aktualisieren**:
+
+1. Die App lädt das passende Paket (Windows, Mac mit Apple-Chip oder Intel) von GitHub und prüft es mit der **Prüfsumme** (SHA-256) aus dem Release.
+2. Sie sichert deine Daten (`Daten/Sicherungen/vor-update_…`, verschlüsselt, wenn ein Sicherungs-Passwort festgelegt ist – die letzten 3 bleiben).
+3. Sie beendet sich, setzt die neue Version an die Stelle der alten und startet neu. Klappt das Tauschen nicht, kommt die alte Version zurück.
+
+Deine Daten im Dokumente-Ordner werden dabei nicht angefasst. Geht etwas schief (offline, Prüfsumme stimmt nicht, kein Schreibrecht im Programme-Ordner), bleibt alles, wie es war, und **Herunterladen ↗** führt wie bisher zur ZIP-Datei: herunterladen und die alte App ersetzen. Am Mac muss die App dafür im Ordner *Programme* liegen (nicht direkt aus „Downloads“ gestartet). Versionen vor 1.21 haben den Knopf noch nicht – auf 1.21 einmal von Hand aktualisieren.
 
 ## Daten & Backup
 
@@ -754,7 +802,7 @@ Alles ist in den normalen Home-Assistant-Backups enthalten. Die Startseite zeigt
 
 Eine eingespielte Sicherung behandelt die App wie Daten von außen: Sie verwirft darin fremde Datenbank-Trigger und -Ansichten und setzt ungültige Werte (Text in Zahlen- oder Datumsfeldern, unbekannte Kategorien oder Status) zurück. Das gespeicherte E-Mail-Passwort und der Paperless-Token bleiben nur erhalten, wenn die Sicherung auf denselben Mailserver und Benutzer bzw. dieselbe Paperless-Adresse zeigt – sonst gibt man sie neu ein. So kann eine untergeschobene Sicherung sie nicht an einen fremden Server schicken.
 
-In der **Desktop-Version** liegt alles im Dokumente-Ordner unter `DJ Office Studio`; die App legt dort in `Daten/Sicherungen` einmal pro Tag automatisch eine Kopie der Datenbank ab (die letzten 14 bleiben erhalten).
+In der **Desktop-Version** liegt alles im Dokumente-Ordner unter `DJ Office Studio`; die App legt dort in `Daten/Sicherungen` einmal pro Tag automatisch eine Kopie der Datenbank ab (die letzten 14 bleiben erhalten), dazu vor jedem Selbst-Update eine (`vor-update_…`, die letzten 3).
 
 ### Sicherungs-Passwort
 
@@ -875,12 +923,16 @@ rechnungen/
     waehrung.py          Fremdwährung: Dollar/Pfund/Franken erkennen, EZB-Kurs abrufen und zwischenspeichern
     datev.py             DATEV-Export: Buchungsstapel (EXTF 700, SKR 03/04), Vorschau, ZIP mit Belegen
     stundenlohn.py       Echter Stundenlohn je Auftritt (Spielzeit, Fahrzeit, Zeitaufwand)
-    formate.py           Gemeinsame Schreibweisen: Datum, Euro, Betrag mit Komma
+    formate.py           Gemeinsame Schreibweisen: Datum, Euro, Betrag mit Komma; Zahlungsziel (auch „nach der Feier“)
+    unterlagen.py        Unterlagen: Gewerbeanmeldung, Bescheide, Versicherungen … mit Fristen
+    aufbewahrung.py      Aufbewahrungsfristen je Jahr, „Jahr aufräumen“, alte Kundendaten löschen (DSGVO)
+    selbstupdate.py      Selbst-Update der Desktop-App: Paket laden, Prüfsumme, Sicherung, Tausch-Skript
     pdf_stile.py         PDF-Stile Klassisch, Kräftig, Farbig (Akzentfarbe, Logo) für Rechnungen, Angebote, Mahnungen
     static/              Oberfläche (HTML, CSS, JavaScript; vertraege.js = Dokumente, kundenakte.js = Kundenakte und Vertrag → Rechnung,
                          rundgang.js = Rundgang und Schnellsuche, einrichtung.js = Einrichtungs-Assistent, sicherung.js = Sicherungs-Passwort, handy.js = Menüleiste unten,
                          einstellungen.js = Einstellungen nach Themen, Postfach, Handbuch, stundenlohn.js = Stundenlohn und DATEV,
                          steuerberater.js = An den Steuerberater senden und Garantien, design.js = Seitenkopf, Akzentfarbe,
+                         unterlagen.js = Unterlagen, aufbewahrung.js = Aufbewahrungsfristen und alte Kundendaten,
                          design.css = Aussehen seit 1.19.4, fonts/ = Schriften Inter und Libre Baskerville,
                          pdfstile/ = Vorschaubilder der PDF-Stile, erzeugt von docs/pdfstil_bilder.py)
 desktop/
@@ -900,6 +952,6 @@ tests/                   Automatische Tests (pytest): API, PDFs, Pflichtangaben,
 
 ### Neue Version veröffentlichen
 
-`version` in `rechnungen/config.yaml` erhöhen, einen Eintrag in `rechnungen/CHANGELOG.md` ergänzen, committen und pushen. Home Assistant bietet das Update dann unter **Apps → App-Store → ⋮ → Nach Updates suchen** an. Für die Desktop-Version zusätzlich einen Tag `desktop-v<Version>` pushen – GitHub Actions baut dann die Windows- und Mac-Pakete und veröffentlicht sie als Release.
+`version` in `rechnungen/config.yaml` erhöhen, einen Eintrag in `rechnungen/CHANGELOG.md` ergänzen, committen und pushen. Home Assistant bietet das Update dann unter **Apps → App-Store → ⋮ → Nach Updates suchen** an. Für die Desktop-Version zusätzlich einen Tag `desktop-v<Version>` pushen – GitHub Actions baut dann die Windows- und Mac-Pakete und veröffentlicht sie als Release, zusammen mit `SHA256SUMS.txt` (Prüfsummen für das Selbst-Update).
 
 > Hinweis: Das Basis-Image ist im `Dockerfile` fest vorgegeben. Eine `build.yaml` wird vom Supervisor nicht beachtet – er würde sonst sein Alpine-Image verwenden, in dem `apt-get` fehlt.

@@ -502,9 +502,40 @@ async function pruefeUpdate() {
     $("#update-version").textContent = u.neueste;
     $("#update-installiert").textContent = u.installiert;
     $("#update-link").href = u.url;
+    $("#update-jetzt").classList.toggle("hidden", !u.installierbar);   // seit 1.21: Selbst-Update
+    $("#update-jetzt").title = u.installierbar ? "Lädt die neue Version, prüft sie, sichert deine Daten und startet die App neu" : "";
   }
   $("#update-banner").classList.toggle("hidden", !zeigen);
 }
+
+/* Seit 1.21: Die Desktop-App aktualisiert sich selbst */
+const UPDATE_SCHRITTE = { laden: "Lädt herunter …", pruefen: "Prüft das Paket …", auspacken: "Packt aus …",
+  sichern: "Sichert deine Daten …", neustart: "Startet neu – gleich geht es weiter …" };
+$("#update-jetzt").addEventListener("click", async () => {
+  const v = $("#update-version").textContent;
+  if (!confirm(`Auf Version ${v} aktualisieren?\n\nDie App lädt die neue Version, prüft sie, sichert vorher deine Daten und startet `
+      + "dann neu. Deine Rechnungen, Kunden und Einstellungen bleiben, wie sie sind.\n\nNicht gespeicherte Eingaben bitte vorher speichern.")) return;
+  const knopf = $("#update-jetzt"), anzeige = $("#update-fortschritt");
+  knopf.disabled = true;
+  anzeige.classList.remove("hidden", "fehler");
+  try { await api("update/installieren", { method: "POST" }); }
+  catch (err) { anzeige.classList.add("fehler"); anzeige.textContent = err.message; knopf.disabled = false; return; }
+  const pruefen = async () => {
+    let s;
+    try { s = await api("update/stand"); } catch (_) {   // App ist schon beendet → neue Version startet
+      anzeige.textContent = UPDATE_SCHRITTE.neustart; return;
+    }
+    if (s.schritt === "fehler") {
+      anzeige.classList.add("fehler");
+      anzeige.textContent = `${s.fehler} Deine bisherige Version bleibt installiert.`;
+      knopf.disabled = false;
+      return;
+    }
+    anzeige.textContent = (UPDATE_SCHRITTE[s.schritt] || "…") + (s.schritt === "laden" && s.prozent ? ` ${s.prozent} %` : "");
+    setTimeout(pruefen, 700);
+  };
+  pruefen();
+});
 $("#update-zu").addEventListener("click", () => {
   localStorage.setItem("update-ausgeblendet", $("#update-version").textContent);
   $("#update-banner").classList.add("hidden");
@@ -1333,11 +1364,19 @@ const heuteUtc = () => { const n = new Date(); return Date.UTC(n.getFullYear(), 
 const utcToDe = t => fmtDate(new Date(t).toISOString().slice(0, 10));
 const rechnungsName = r => r.name || `Rechnung_${r.nummer}`;
 
-/* Zahlungsziel aus der Zahlungsbedingung („… innerhalb der nächsten 8 Tage …“). */
+/* Zahlungsziel aus der Zahlungsbedingung („… innerhalb der nächsten 8 Tage …“) – wie formate.faellig im Server.
+   Seit 1.21: „… 7 Tage nach der Veranstaltung …“ zählt ab dem letzten Leistungstag (oder dem Rechnungsdatum, wenn später). */
+const NACH_FEIER = /nach\s+(der|dem|ihrer|eurer|deiner|unserer)?\s*(Veranstaltung|Feier|Hochzeit|Event|Auftritt)/i;
 function zahlungsziel(r) {
   const m = /(\d+)\s*Tage?n?\b/i.exec(r.zahlungsbedingung || "");
-  if (!m || !r.datum) return null;
-  const faellig = isoToUtc(r.datum) + Number(m[1]) * TAG_MS;
+  if (!m || !/^\d{4}-\d{2}-\d{2}/.test(r.datum || "")) return null;
+  let start = r.datum.slice(0, 10);
+  if (NACH_FEIER.test(r.zahlungsbedingung)) {
+    const leistung = (r.positionen || []).map(p => String(p.lieferdatum || "").slice(0, 10))
+      .filter(t => /^\d{4}-\d{2}-\d{2}$/.test(t)).sort().pop();
+    if (leistung && leistung > start) start = leistung;
+  }
+  const faellig = isoToUtc(start) + Number(m[1]) * TAG_MS;
   return { faellig, rest: Math.round((faellig - heuteUtc()) / TAG_MS) };
 }
 
@@ -1355,6 +1394,7 @@ const ICON_EDIT = `<svg class="ico" viewBox="0 0 24 24" width="17" height="17" f
 const ICON_QR = `<svg class="ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="6" height="6" rx="1"/><rect x="14.5" y="3.5" width="6" height="6" rx="1"/><rect x="3.5" y="14.5" width="6" height="6" rx="1"/><path d="M14.5 14.5h2.5v2.5M20.5 14.5v.01M14.5 20.5h.01M17.5 20.5h3v-3"/></svg>`;
 const ICON_KOPIE = `<svg class="ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 8.5V5.5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"/></svg>`;
 const OHNE_UEBERWEISUNG = /\bbar\b|bereits|beglichen|erhalten/i;
+const ICON_VERLAUF = `<svg class="ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4v4.5H8"/><path d="M12 7.5V12l3 2"/></svg>`;
 const ICON_EURO = `<svg class="ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 6.5A7 7 0 1 0 17.5 17.5"/><path d="M4.5 10.5h9M4.5 13.5h9"/></svg>`;
 /* Seit 1.17: offener Rest nach Teilzahlungen */
 const offenRest = r => (r.offen_betrag ?? r.gesamt);
@@ -1371,6 +1411,7 @@ const aktionen = (...welche) => welche.map(a => ({
   storno: `<button class="small danger" data-act="storno" title="Stornorechnung erstellen">Stornieren</button>`,
   kopie: `<button class="small secondary" data-act="kopie" title="Als neue Rechnung kopieren (z. B. für Stammkunden)" aria-label="Kopieren">${ICON_KOPIE}</button>`,
   senden: `<button class="small secondary" data-act="senden" title="Per E-Mail senden, herunterladen oder teilen" aria-label="Senden">${ICON_MAIL}</button>`,
+  verlauf: `<button class="small secondary" data-act="verlauf" title="Verlauf: erstellt, geändert, verschickt, gemahnt, bezahlt …" aria-label="Verlauf">${ICON_VERLAUF}</button>`,
 }[a] || "")).join("");
 
 /* Offen = weder bezahlt noch storniert noch selbst eine Stornorechnung */
@@ -1440,6 +1481,7 @@ function renderOffen() {
           <button type="button" class="icon senden" data-act="zahlung" title="Zahlung eingegangen – auch Teilzahlung" aria-label="Zahlung eintragen">${ICON_EURO}</button>
           <button type="button" class="icon senden" data-act="senden" title="Per E-Mail senden, herunterladen oder teilen" aria-label="Senden">${ICON_MAIL}</button>
           <button type="button" class="icon senden" data-act="kopie" title="Als neue Rechnung kopieren (z. B. für Stammkunden)" aria-label="Kopieren">${ICON_KOPIE}</button>
+          <button type="button" class="icon senden" data-act="verlauf" title="Verlauf: erstellt, geändert, verschickt, gemahnt, bezahlt …" aria-label="Verlauf">${ICON_VERLAUF}</button>
           ${r.festgeschrieben ? "" : `<button type="button" class="icon" data-act="lock" title="Festschreiben (z. B. nach dem Versenden) – danach nur noch Storno">🔒</button>`}
           <button type="button" class="icon del" data-act="${r.festgeschrieben ? "storno" : "del"}"
             title="${r.festgeschrieben ? "Rechnung stornieren" : "Rechnung löschen"}">✕</button>
@@ -1574,7 +1616,7 @@ function renderListe() {
       <td>${r.storno_von || r.storniert_durch ? `<span class="frist neutral">${r.storno_von ? "Storno" : "storniert"}</span>`
         : `<span class="status-pill ok">Bezahlt</span><input type="checkbox" class="bezahlt" checked${r.gesperrt ? ` disabled title="Bezahlt in einem abgeschlossenen Jahr – zum Ändern das Jahr wieder öffnen"`
           : ` title="Haken entfernen = zurück zu den offenen Rechnungen"`}>`}</td>
-      <td class="btns">${aktionen("pdf", "senden", ...(r.storno_von ? [] : ["kopie"]), ...(!r.festgeschrieben ? ["edit", "del"]
+      <td class="btns">${aktionen("pdf", "senden", "verlauf", ...(r.storno_von ? [] : ["kopie"]), ...(!r.festgeschrieben ? ["edit", "del"]
         : r.storno_von || r.storniert_durch ? [] : ["storno"]))}</td>
     </tr>`).join("") ||
     (q ? `<tr><td colspan="7" class="hint">Keine Treffer im Archiv.</td></tr>`
@@ -1683,6 +1725,7 @@ $("#tab-liste").addEventListener("click", async e => {
     if (btn.dataset.act === "senden") oeffneVersand("rechnung", inv);
     if (btn.dataset.act === "qr") await oeffneQr(inv);
     if (btn.dataset.act === "kopie") await kopiere("rechnung", inv);
+    if (btn.dataset.act === "verlauf") await zeigeVerlauf(inv);
     if (btn.dataset.act === "edit") loadIntoForm(inv);
     if (btn.dataset.act === "pl-reset" && confirm(`Paperless-Markierung bei ${rechnungsName(inv)} zurücksetzen?\n\n`
         + "Die Rechnung gilt dann wieder als nicht übertragen und kann erneut an Paperless gesendet werden. "
@@ -2047,6 +2090,31 @@ $("#qr-bezahlt").addEventListener("click", async () => {
   } catch (err) { toast(err.message, true); }
 });
 
+// ---------- Änderungsverlauf je Rechnung (seit 1.21) ----------
+
+const VERLAUF_ZEICHEN = { angelegt: "＋", geaendert: "✎", festgeschrieben: "🔒", versand: "✉", mahnung: "!", zahlung: "€",
+  bezahlt: "✓", offen: "↺", paperless: "⇪", storno: "✕" };
+function verlaufZeit(z) {
+  if (!z) return "Zeitpunkt unbekannt";
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(z);
+  return m ? `${m[3]}.${m[2]}.${m[1]}${m[4] ? `, ${m[4]}:${m[5]} Uhr` : ""}` : "";
+}
+async function zeigeVerlauf(inv) {
+  const liste = await api(`rechnungen/${inv.id}/verlauf`);
+  $("#verlauf-titel").textContent = `Verlauf – ${rechnungsName(inv)}`;
+  $("#verlauf-info").textContent = `${inv.kunde.name || ""} · ${fmtEuro(inv.gesamt)}`;
+  $("#verlauf-liste").innerHTML = liste.map(e => `<li class="vl-${esc(e.art)}${e.nachtraeglich ? " vl-nach" : ""}">
+      <span class="vl-punkt" aria-hidden="true">${VERLAUF_ZEICHEN[e.art] || "•"}</span>
+      <div><small>${esc(verlaufZeit(e.zeitpunkt))}${e.nachtraeglich ? ` <span class="vl-marke" title="Aus den gespeicherten Daten ermittelt – die Rechnung stammt aus der Zeit vor Version 1.21">nachträglich ermittelt</span>` : ""}</small>
+        <b>${esc(e.text)}</b>
+        ${e.details.length > 1 ? `<ul>${e.details.map(d => `<li>${esc(d)}</li>`).join("")}</ul>` : ""}</div>
+    </li>`).join("") || `<li class="hint">Noch keine Einträge.</li>`;
+  $("#verlauf-nach").hidden = !liste.some(e => e.nachtraeglich);
+  $("#verlauf-dialog").showModal();
+}
+$("#verlauf-zu").addEventListener("click", () => $("#verlauf-dialog").close());
+$("#verlauf-dialog").addEventListener("click", e => { if (e.target.id === "verlauf-dialog") $("#verlauf-dialog").close(); });
+
 // ---------- Versand: E-Mail, Herunterladen, Teilen ----------
 
 const versand = { art: null, beleg: null, entwurf: null, dateien: null, weg: localStorage.getItem("versandWeg") === "wa" ? "wa" : "mail" };
@@ -2071,7 +2139,22 @@ function versandPdfs() {
   return d.mahnung ? [`api/mahnungen/${d.mahnung.id}/pdf`, beleg] : [beleg];
 }
 
-async function oeffneVersand(art, beleg) {
+/* Seit 1.21: „Per WhatsApp erinnern“ von der Startseite – mit der letzten Mahnung, sonst zuerst eine Zahlungserinnerung anbieten */
+async function waErinnern(r) {
+  if (!(r.mahnungen || []).length) {
+    if (confirm(`Zu Rechnung ${r.nummer} gibt es noch keine Zahlungserinnerung.\n\nOK: jetzt eine erstellen und per WhatsApp schicken.\n`
+        + "Abbrechen: nur die Rechnung noch einmal per WhatsApp schicken.")) {
+      await api(`rechnungen/${r.id}/mahnung`, { method: "POST" });
+      toast(`Zahlungserinnerung zu Rechnung ${r.nummer} erstellt`);
+    }
+  }
+  const frisch = await api(`rechnungen/${r.id}`);
+  await oeffneVersand("rechnung", frisch, "wa");
+  if (!$("#tab-start").classList.contains("active")) return;
+  renderStart();
+}
+
+async function oeffneVersand(art, beleg, nurDiesmal) {
   versand.art = art;
   versand.beleg = beleg;
   $("#versand-titel").textContent = art === "vertrag" ? `${beleg.name} senden`
@@ -2084,16 +2167,17 @@ async function oeffneVersand(art, beleg) {
   $("#versand-dokument-label").classList.toggle("hidden", !mahnungen.length);
   $("#versand-teilen").classList.toggle("hidden", !kannTeilen());
   try { await ladeEntwurf(); } catch (err) { return toast(err.message, true); }
-  versandWeg(versand.weg);
+  // nurDiesmal (seit 1.21): z. B. WhatsApp von der Startseite – ohne die gewohnte Wahl zu ändern
+  versandWeg(nurDiesmal || (localStorage.getItem("versandWeg") === "wa" ? "wa" : "mail"), !nurDiesmal);
   $("#versand").showModal();
   if (versand.weg === "wa") $(versand.entwurf.telefon ? "#wa-text" : "#wa-nummer").focus();
   else if (!$("#versand-mail").classList.contains("hidden")) ($("#versand-an").value ? $("#versand-text") : $("#versand-an")).focus();
 }
 
 /* Seit 1.20: per E-Mail oder per WhatsApp */
-function versandWeg(weg) {
+function versandWeg(weg, merken = true) {
   versand.weg = weg;
-  localStorage.setItem("versandWeg", weg);
+  if (merken) localStorage.setItem("versandWeg", weg);
   const wa = weg === "wa", e = versand.entwurf;
   $$("#versand .versand-weg [data-weg]").forEach(b => { b.classList.toggle("aktiv", b.dataset.weg === weg); b.setAttribute("aria-selected", String(b.dataset.weg === weg)); });
   $("#versand-titel").textContent = $("#versand-titel").textContent.replace(/ (senden|per WhatsApp)$/, wa ? " per WhatsApp" : " senden");
@@ -2141,7 +2225,7 @@ async function ladeEntwurf() {
   const waFrueher = e.versand.filter(v => (v.an || "").startsWith("WhatsApp"));
   $("#wa-frueher").textContent = waFrueher.length ? "Schon per WhatsApp: " + waFrueher.map(v => fmtDate(v.zeitpunkt.slice(0, 10))).join(" · ") : "";
   pruefeTelefonSpeichern();
-  versandWeg(versand.weg);
+  versandWeg(versand.weg, false);   // nur Anzeige auffrischen – gemerkt wird beim Umschalten
   // Für „Teilen“ die PDFs schon jetzt laden – manche Browser erlauben Teilen nur direkt nach dem Klick
   versand.dateien = kannTeilen() ? Promise.all(versandPdfs().map(async (url, i) =>
     new File([await (await fetch(url)).blob()], e.anhaenge[i], { type: "application/pdf" }))) : null;
@@ -2734,6 +2818,7 @@ async function renderStart() {
       return `<div class="start-karte ${st}" data-rechnung="${r.id}"><div class="z1"><span>${avatar(r.kunde.name, true)}${esc(r.kunde.name)}</span><span>${(r.teilzahlungen || []).length ? `noch ${euroCent(offenRest(r))}` : euroCent(r.gesamt)}</span></div>
         <small>${artChip(r)}Rechnung ${esc(r.nummer)} · ${r.ziel ? (r.ziel.rest < 0 ? `<b>${-r.ziel.rest} ${-r.ziel.rest === 1 ? "Tag" : "Tage"} überfällig</b>` : r.ziel.rest === 0 ? "heute fällig" : `fällig in ${r.ziel.rest} ${r.ziel.rest === 1 ? "Tag" : "Tagen"}`) : "ohne Frist"}${m.length ? ` · ${MAHN_KURZ[m.at(-1).stufe]} ${fmtDate(m.at(-1).datum)}` : ""}</small>
         <div class="k">${r.ziel && r.ziel.rest < 0 && m.length < 3 ? `<button type="button" class="small" data-start="mahnen">${NAECHSTE_MAHNUNG[m.length]}</button>` : ""}
+          ${r.ziel && r.ziel.rest < 0 ? `<button type="button" class="small secondary start-wa" data-start="wa-erinnern" title="Zahlungserinnerung bzw. Mahnung per WhatsApp schicken">WhatsApp</button>` : ""}
           ${OHNE_UEBERWEISUNG.test(r.zahlungsbedingung || "") ? "" : `<button type="button" class="small secondary" data-start="qr">QR</button>`}
           <button type="button" class="small secondary" data-start="bezahlt">✓ Bezahlt</button>
           <button type="button" class="small secondary" data-start="zahlung" title="Zahlung eingegangen – auch Teilzahlung">€ Teilzahlung</button></div></div>`;
@@ -2830,6 +2915,7 @@ $("#start").addEventListener("click", async e => {
         toast(`${b.textContent} zu Rechnung ${r.nummer} erstellt – unter Rechnungen per E-Mail senden oder herunterladen`);
         break;
       case "qr": return oeffneQr(r);
+      case "wa-erinnern": return waErinnern(r);
       case "zahlung": return zahlungDialog(r);
       case "bezahlt":
         b.disabled = true;

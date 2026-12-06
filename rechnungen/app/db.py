@@ -3,8 +3,10 @@ import re
 import json
 import os
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
+
+import formate
 
 DATA_DIR = os.environ.get("DATA_DIR", "/data")
 DB_PATH = os.path.join(DATA_DIR, "rechnungen.db")
@@ -109,6 +111,17 @@ CREATE TABLE IF NOT EXISTS versand (
     an TEXT NOT NULL,
     betreff TEXT DEFAULT '',
     zeitpunkt TEXT DEFAULT (datetime('now', 'localtime'))
+);
+-- seit 1.21: Änderungsverlauf je Rechnung (nur lesen). Einträge entstehen in den Schreib-Funktionen unten; „bezug“
+-- (z. B. „versand:12“) verhindert, dass nachträglich ermittelte Einträge für ältere Rechnungen doppelt erscheinen.
+CREATE TABLE IF NOT EXISTS rechnung_verlauf (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    rechnung_id INTEGER NOT NULL REFERENCES rechnungen(id) ON DELETE CASCADE,
+    zeitpunkt TEXT DEFAULT (datetime('now', 'localtime')),
+    art TEXT NOT NULL,
+    text TEXT NOT NULL,
+    details_json TEXT,
+    bezug TEXT
 );
 CREATE TABLE IF NOT EXISTS einstellungen (
     schluessel TEXT PRIMARY KEY,
@@ -445,9 +458,13 @@ def abgeschlossene_jahre():
     with connect() as con:
         return {r[0] for r in con.execute("SELECT DISTINCT jahr FROM jahresabschluss WHERE geoeffnet_am IS NULL")}
 
+# seit 1.21: Frist zählt ab der Veranstaltung (formate.faellig) – bestehende Installationen bekommen sie einmal dazu
+NACH_DER_FEIER = ("7 Tage nach der Feier",
+                  "Bitte den Betrag bis spätestens 7 Tage nach der Veranstaltung auf das unten genannte Konto überweisen.")
 DEFAULT_ZAHLUNGSBEDINGUNGEN = [
     ("Überweisung 8 Tage", "Bitte den Betrag innerhalb der nächsten 8 Tage auf das unten genannte Konto überweisen."),
     ("Überweisung 14 Tage", "Bitte den Betrag innerhalb der nächsten 14 Tage auf das unten genannte Konto überweisen."),
+    NACH_DER_FEIER,
     ("Bar erhalten", "Den Rechnungsbetrag habe ich dankend in bar erhalten."),
     ("Bereits bezahlt", "Der Rechnungsbetrag wurde bereits vollständig beglichen."),
 ]
@@ -495,6 +512,12 @@ def init():
                 "INSERT INTO zahlungsbedingungen (titel, text, sortierung) VALUES (?, ?, ?)",
                 [(t, x, i) for i, (t, x) in enumerate(DEFAULT_ZAHLUNGSBEDINGUNGEN)],
             )
+        elif not con.execute("SELECT 1 FROM einstellungen WHERE schluessel = '_zb_nach_feier'").fetchone():
+            # Update auf 1.21: einmal dazulegen (nicht wieder, wenn sie später gelöscht wird)
+            if not con.execute("SELECT 1 FROM zahlungsbedingungen WHERE text = ?", (NACH_DER_FEIER[1],)).fetchone():
+                sort = con.execute("SELECT COALESCE(MAX(sortierung), 0) + 1 FROM zahlungsbedingungen").fetchone()[0]
+                con.execute("INSERT INTO zahlungsbedingungen (titel, text, sortierung) VALUES (?, ?, ?)", (*NACH_DER_FEIER, sort))
+        con.execute("INSERT OR IGNORE INTO einstellungen (schluessel, wert) VALUES ('_zb_nach_feier', 'true')")
         if con.execute("SELECT COUNT(*) FROM textbausteine").fetchone()[0] == 0:
             con.executemany("INSERT INTO textbausteine (titel, text) VALUES (?, ?)",
                             list(DEFAULT_ANLAESSE.items()))
@@ -573,6 +596,10 @@ def init():
             con.execute("ALTER TABLE kunden ADD COLUMN telefon TEXT DEFAULT ''")
         if "weitere_namen" not in {r["name"] for r in con.execute("PRAGMA table_info(kunden)")}:   # seit 1.16
             con.execute("ALTER TABLE kunden ADD COLUMN weitere_namen TEXT DEFAULT '[]'")
+        # seit 1.21: für „Alte Kundendaten löschen“ (aufbewahrung.py) – angelegt bzw. letzter Auftrag vor dem Aufräumen
+        for spalte in ("angelegt_am", "letzter_auftrag_am"):
+            if spalte not in {r["name"] for r in con.execute("PRAGMA table_info(kunden)")}:
+                con.execute(f"ALTER TABLE kunden ADD COLUMN {spalte} TEXT")
         # seit 1.9: Ausgabe aus einem Abo
         if "abo_id" not in {r["name"] for r in con.execute("PRAGMA table_info(ausgaben)")}:
             con.execute("ALTER TABLE ausgaben ADD COLUMN abo_id INTEGER")
@@ -766,6 +793,152 @@ def upsert_customer(kunde):
     return save_item("kunden", data, kid)
 
 
+# ---------- Änderungsverlauf (seit 1.21) ----------
+
+MAHN_NAME = {1: "Zahlungserinnerung", 2: "1. Mahnung", 3: "2. Mahnung"}
+_SPRACHE = {"de": "Deutsch", "en": "Englisch"}
+
+
+def _log(con, inv_id, art, text, details=None, bezug=None):
+    con.execute("INSERT INTO rechnung_verlauf (rechnung_id, art, text, details_json, bezug) VALUES (?, ?, ?, ?, ?)",
+                (inv_id, art, text, json.dumps(details) if details else None, bezug))
+
+
+def verlauf_eintragen(inv_id, art, text, details=None):
+    """Für Änderungen außerhalb dieses Moduls (z. B. Zahlungsdatum in den Finanzen)."""
+    with connect() as con:
+        _log(con, inv_id, art, text, details)
+
+
+def _war_fest(con, inv_id):
+    r = con.execute("SELECT festgeschrieben FROM rechnungen WHERE id = ?", (inv_id,)).fetchone()
+    return bool(r and r[0])
+
+
+def _fest_log(con, inv_id, vorher):
+    if not vorher and _war_fest(con, inv_id):
+        _log(con, inv_id, "festgeschrieben", "Festgeschrieben – Änderungen nur noch per Storno")
+
+
+def _kurz(text, n=40):
+    t = " ".join(str(text or "").split())
+    return t if len(t) <= n else t[:n - 1] + "…"
+
+
+def _aenderungen(alt, neu):
+    """Was hat sich beim Speichern geändert? → Liste lesbarer Zeilen („Preis 900,00 € → 950,00 €“)."""
+    z = []
+    if alt["nummer"] != neu["nummer"]:
+        z.append(f"Nummer {alt['nummer']} → {neu['nummer']}")
+    if alt["datum"] != neu["datum"]:
+        z.append(f"Rechnungsdatum {formate.datum(alt['datum'])} → {formate.datum(neu['datum'])}")
+    ka, kn = alt.get("kunde") or {}, neu.get("kunde") or {}
+    if (ka.get("name") or "") != (kn.get("name") or ""):
+        z.append(f"Kunde „{_kurz(ka.get('name'))}“ → „{_kurz(kn.get('name'))}“")
+    elif any((ka.get(k) or "") != (kn.get(k) or "") for k in set(ka) | set(kn)):
+        z.append("Anschrift des Kunden geändert")
+    pa, pn = alt.get("positionen") or [], neu.get("positionen") or []
+    for i in range(max(len(pa), len(pn))):
+        a, n = (pa[i] if i < len(pa) else None), (pn[i] if i < len(pn) else None)
+        if a is None:
+            z.append(f"Position „{_kurz(n.get('beschreibung'))}“ ({formate.euro(n.get('preis'))}) hinzugefügt")
+        elif n is None:
+            z.append(f"Position „{_kurz(a.get('beschreibung'))}“ ({formate.euro(a.get('preis'))}) entfernt")
+        else:
+            name = _kurz(n.get("beschreibung"))
+            if (a.get("beschreibung") or "") != (n.get("beschreibung") or ""):
+                z.append(f"Text „{_kurz(a.get('beschreibung'))}“ → „{name}“")
+            if round(float(a.get("preis") or 0), 2) != round(float(n.get("preis") or 0), 2):
+                z.append(f"„{name}“: Preis {formate.euro(a.get('preis'))} → {formate.euro(n.get('preis'))}")
+            if (a.get("lieferdatum") or "") != (n.get("lieferdatum") or ""):
+                z.append(f"„{name}“: Leistungsdatum {formate.datum(a.get('lieferdatum')) or '–'} → "
+                         f"{formate.datum(n.get('lieferdatum')) or '–'}")
+    if round(float(alt.get("gesamt") or 0), 2) != round(float(neu.get("gesamt") or 0), 2):
+        z.append(f"Gesamt {formate.euro(alt.get('gesamt'))} → {formate.euro(neu.get('gesamt'))}")
+    if (alt.get("zahlungsbedingung") or "") != (neu.get("zahlungsbedingung") or ""):
+        z.append("Zahlungsbedingung geändert")
+    if (alt.get("sprache") or "de") != ("en" if neu.get("sprache") == "en" else "de"):
+        z.append(f"Sprache {_SPRACHE.get(alt.get('sprache') or 'de')} → {_SPRACHE['en' if neu.get('sprache') == 'en' else 'de']}")
+    if (alt.get("veranstaltungsort") or None) != (neu.get("veranstaltungsort") or None):
+        z.append("Veranstaltungsort geändert")
+    if _ku(alt.get("kleinunternehmer")) != _ku(neu.get("kleinunternehmer")) or alt.get("ust_satz") != neu.get("ust_satz"):
+        z.append("Umsatzsteuer-Angabe geändert")
+    if bool(alt.get("erechnung")) != bool(neu.get("erechnung")):
+        z.append("E-Rechnung " + ("eingeschaltet" if neu.get("erechnung") else "ausgeschaltet"))
+    return z
+
+
+def _lokal(utc):
+    """CURRENT_TIMESTAMP (UTC) → Ortszeit wie bei datetime('now', 'localtime')."""
+    try:
+        return datetime.strptime(str(utc)[:19], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc).astimezone() \
+            .strftime("%Y-%m-%d %H:%M:%S")
+    except ValueError:
+        return str(utc or "")[:10]
+
+
+def get_verlauf(inv_id):
+    """Verlauf einer Rechnung (älteste zuerst). Für Rechnungen von vor 1.21 ergänzt die App, was sie aus den
+    gespeicherten Daten weiß (Anlegen, Versand, Mahnungen, Zahlungen, Paperless, Storno) – „nachtraeglich“: True."""
+    with connect() as con:
+        r = con.execute("SELECT * FROM rechnungen WHERE id = ?", (inv_id,)).fetchone()
+        if not r:
+            return None
+        inv = _invoice_from_row(r)
+        liste = []
+        for e in con.execute("SELECT * FROM rechnung_verlauf WHERE rechnung_id = ? ORDER BY id", (inv_id,)):
+            try:
+                details = json.loads(e["details_json"] or "null")
+            except ValueError:
+                details = None
+            liste.append({"zeitpunkt": e["zeitpunkt"] or "", "art": e["art"], "text": e["text"], "bezug": e["bezug"],
+                          "details": [str(x) for x in details] if isinstance(details, list) else [], "nachtraeglich": False})
+        da = {e["bezug"] for e in liste if e["bezug"]}
+        arten = {e["art"] for e in liste}
+        nach = []
+
+        def dazu(zeitpunkt, art, text):
+            nach.append({"zeitpunkt": zeitpunkt or "", "art": art, "text": text, "details": [], "nachtraeglich": True})
+        nummern = {x["id"]: x["nummer"] for x in con.execute("SELECT id, nummer FROM rechnungen")}
+        if "angelegt" not in da:
+            dazu(_lokal(inv.get("erstellt")), "angelegt", f"Stornorechnung zu Nr. {nummern.get(inv['storno_von'], '?')} angelegt"
+                 if inv.get("storno_von") else "Rechnung angelegt")
+        mahnungen = {}
+        for m in con.execute("SELECT * FROM mahnungen WHERE rechnung_id = ? ORDER BY id", (inv_id,)):
+            mahnungen[m["id"]] = m["stufe"]
+            if f"mahnung:{m['id']}" not in da:
+                dazu(_lokal(m["erstellt"]), "mahnung", f"{MAHN_NAME.get(m['stufe'], 'Mahnung')} erstellt (Frist bis {formate.datum(m['frist'])})")
+        for v in con.execute("SELECT * FROM versand WHERE beleg_id = ? AND art IN ('rechnung', 'mahnung') ORDER BY id", (inv_id,)):
+            if f"versand:{v['id']}" not in da:
+                dazu(v["zeitpunkt"], "versand", _versand_text(v["an"], MAHN_NAME.get(mahnungen.get(v["mahnung_id"])) if v["mahnung_id"] else None))
+        for t in con.execute("SELECT * FROM teilzahlungen WHERE rechnung_id = ? ORDER BY id", (inv_id,)):
+            if f"teilzahlung:{t['id']}" not in da:
+                dazu(_lokal(t["erstellt"]), "zahlung", f"Zahlung {formate.euro(t['betrag'])} vom {formate.datum(t['datum'])} eingetragen")
+        if inv.get("bezahlt") and not arten & {"bezahlt", "offen"}:
+            dazu(inv.get("bezahlt_am") or "", "bezahlt", "Bezahlt" + (f" am {formate.datum(inv['bezahlt_am'])}" if inv.get("bezahlt_am") else ""))
+        if inv.get("paperless_am") and "paperless" not in arten:
+            dazu(str(inv["paperless_am"]).replace("T", " "), "paperless", "An Paperless übertragen")
+        if inv.get("storniert_durch") and "storno" not in arten:
+            s = con.execute("SELECT nummer, erstellt FROM rechnungen WHERE id = ?", (inv["storniert_durch"],)).fetchone()
+            dazu(_lokal(s["erstellt"]) if s else "", "storno", f"Storniert durch Stornorechnung Nr. {s['nummer'] if s else '?'}")
+        if inv.get("festgeschrieben") and "festgeschrieben" not in arten:
+            dazu("", "festgeschrieben", "Festgeschrieben (Zeitpunkt nicht bekannt)")
+    for e in liste:
+        e.pop("bezug", None)
+    # ohne Zeitpunkt (z. B. Festschreiben unbekannt) ans Ende; sonst nach Zeit, bei Gleichstand in der Reihenfolge des Entstehens
+    # nur ein Tag ohne Uhrzeit (z. B. Bezahlt-Datum) → ans Ende dieses Tages
+    return sorted(liste + nach, key=lambda e: (not e["zeitpunkt"], e["zeitpunkt"] if len(e["zeitpunkt"]) > 10 else e["zeitpunkt"] + "~"))
+
+
+def _versand_text(an, mahnung_name=None):
+    was = f"{mahnung_name} " if mahnung_name else ""
+    an = str(an or "")
+    if an.startswith("WhatsApp"):
+        nummer = an.removeprefix("WhatsApp").strip()
+        return f"{was or 'Rechnung '}per WhatsApp verschickt" + (f" an {nummer}" if nummer else "")
+    return f"{was or 'Rechnung '}per E-Mail an {an} verschickt"
+
+
 def save_invoice(inv, inv_id=None):
     vals = (inv["nummer"], inv["datum"], inv.get("kunde_id"), json.dumps(inv["kunde"]),
             json.dumps(inv["positionen"]), inv["zahlungsbedingung"], inv["gesamt"],
@@ -777,20 +950,38 @@ def save_invoice(inv, inv_id=None):
         art = (inv.get("rechnungsart") or "normal", inv.get("angebot_id"), inv.get("vertrag_id"), int(bool(inv.get("erechnung"))),
                "en" if inv.get("sprache") == "en" else "de")
         if inv_id:
+            alt = con.execute("SELECT * FROM rechnungen WHERE id = ?", (inv_id,)).fetchone()
             con.execute(
                 "UPDATE rechnungen SET nummer=?, datum=?, kunde_id=?, kunde_json=?,"
                 " positionen_json=?, zahlungsbedingung=?, gesamt=?, bezahlt=?, kleinunternehmer=?, ust_satz=?,"
                 " veranstaltungsort_json=?, fahrt_erfassen=?, rechnungsart=?, angebot_id=COALESCE(?, angebot_id),"
                 " vertrag_id=COALESCE(?, vertrag_id), erechnung=?, sprache=? WHERE id=?",
                 vals + steuer + ort + art + (inv_id,))
+            z = _aenderungen(_invoice_from_row(alt), inv) if alt else []
+            if z:
+                _log(con, inv_id, "geaendert", "Geändert: " + z[0] + (f" (und {len(z) - 1} weitere)" if len(z) > 1 else ""), z)
             return inv_id
-        return con.execute(
+        neu = con.execute(
             "INSERT INTO rechnungen (nummer, datum, kunde_id, kunde_json, positionen_json,"
             " zahlungsbedingung, gesamt, bezahlt, festgeschrieben, storno_von, bezahlt_am, kleinunternehmer, ust_satz,"
             " veranstaltungsort_json, fahrt_erfassen, absender_json, rechnungsart, angebot_id, vertrag_id, erechnung, sprache)"
             " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             vals + (int(bool(inv.get("festgeschrieben"))), inv.get("storno_von"), inv.get("bezahlt_am")) + steuer + ort
             + (_absender_text(inv.get("absender")) if inv.get("festgeschrieben") else None,) + art).lastrowid
+        if inv.get("storno_von"):
+            n = con.execute("SELECT nummer FROM rechnungen WHERE id = ?", (inv["storno_von"],)).fetchone()
+            text = f"Stornorechnung zu Nr. {n[0] if n else '?'} angelegt"
+        elif (inv.get("absender") or {}).get("quelle") == "import":
+            text = "Aus einer PDF importiert"
+        else:
+            text = "Rechnung angelegt" + (" (aus einem Angebot)" if inv.get("angebot_id") else
+                                          " (aus einem Vertrag)" if inv.get("vertrag_id") else "")
+        _log(con, neu, "angelegt", f"{text} – {formate.euro(inv['gesamt'])}", bezug="angelegt")
+        if inv.get("bezahlt"):
+            _log(con, neu, "bezahlt", "Als bezahlt angelegt", bezug="bezahlt")
+        if inv.get("festgeschrieben"):
+            _log(con, neu, "festgeschrieben", "Festgeschrieben – Änderungen nur noch per Storno")
+        return neu
 
 
 def _ku(wert):
@@ -805,12 +996,18 @@ _FEST = " festgeschrieben = 1, absender_json = CASE WHEN festgeschrieben = 1 AND
 def set_paid(inv_id, paid, absender):
     """Bezahlt setzen (mit Datum) – eine bezahlte Rechnung wird damit auch festgeschrieben."""
     with connect() as con:
+        vorher = con.execute("SELECT bezahlt, festgeschrieben FROM rechnungen WHERE id = ?", (inv_id,)).fetchone()
         if paid:
             con.execute("UPDATE rechnungen SET bezahlt = 1," + _FEST + ","
                         " bezahlt_am = COALESCE(bezahlt_am, date('now', 'localtime')) WHERE id = ?",
                         (_absender_text(absender), inv_id))
         else:
             con.execute("UPDATE rechnungen SET bezahlt = 0, bezahlt_am = NULL WHERE id = ?", (inv_id,))
+        if vorher and bool(vorher["bezahlt"]) != bool(paid):
+            _log(con, inv_id, "bezahlt" if paid else "offen", "Als bezahlt abgehakt" if paid else "Wieder als offen markiert",
+                 bezug="bezahlt" if paid else None)
+        if vorher:
+            _fest_log(con, inv_id, vorher["festgeschrieben"])
 
 
 def eingaenge(inv):
@@ -828,35 +1025,51 @@ def add_teilzahlung(inv_id, datum, betrag, notiz, absender):
     """Teilzahlung vermerken; ist damit alles bezahlt, wird die Rechnung abgehakt (Bezahlt-Datum = letzte Zahlung).
     Wie beim Abhaken wird die Rechnung festgeschrieben. Rückgabe: True, wenn jetzt vollständig bezahlt."""
     with connect() as con:
-        con.execute("INSERT INTO teilzahlungen (rechnung_id, datum, betrag, notiz) VALUES (?, ?, ?, ?)", (inv_id, datum, betrag, notiz))
+        vorher = _war_fest(con, inv_id)
+        tid = con.execute("INSERT INTO teilzahlungen (rechnung_id, datum, betrag, notiz) VALUES (?, ?, ?, ?)",
+                          (inv_id, datum, betrag, notiz)).lastrowid
+        _log(con, inv_id, "zahlung", f"Zahlung {formate.euro(betrag)} vom {formate.datum(datum)} eingetragen"
+             + (f" ({_kurz(notiz)})" if notiz else ""), bezug=f"teilzahlung:{tid}")
         gesamt = con.execute("SELECT gesamt FROM rechnungen WHERE id = ?", (inv_id,)).fetchone()["gesamt"]
         summe, letzte = con.execute("SELECT SUM(betrag), MAX(datum) FROM teilzahlungen WHERE rechnung_id = ?", (inv_id,)).fetchone()
         if summe >= float(gesamt) - 0.005:
             con.execute("UPDATE rechnungen SET bezahlt = 1, bezahlt_am = ?," + _FEST + " WHERE id = ?",
                         (letzte, _absender_text(absender), inv_id))
+            _log(con, inv_id, "bezahlt", "Damit vollständig bezahlt", bezug="bezahlt")
+            _fest_log(con, inv_id, vorher)
             return True
         con.execute("UPDATE rechnungen SET" + _FEST + " WHERE id = ?", (_absender_text(absender), inv_id))
+        _fest_log(con, inv_id, vorher)
         return False
 
 
 def delete_teilzahlung(inv_id, zid):
     """Teilzahlung entfernen (z. B. Tippfehler); war die Rechnung dadurch bezahlt, ist sie wieder offen."""
     with connect() as con:
-        if not con.execute("DELETE FROM teilzahlungen WHERE id = ? AND rechnung_id = ?", (zid, inv_id)).rowcount:
+        z = con.execute("SELECT * FROM teilzahlungen WHERE id = ? AND rechnung_id = ?", (zid, inv_id)).fetchone()
+        if not z or not con.execute("DELETE FROM teilzahlungen WHERE id = ? AND rechnung_id = ?", (zid, inv_id)).rowcount:
             return False
-        con.execute("UPDATE rechnungen SET bezahlt = 0, bezahlt_am = NULL WHERE id = ? AND bezahlt = 1", (inv_id,))
+        _log(con, inv_id, "zahlung", f"Zahlung {formate.euro(z['betrag'])} vom {formate.datum(z['datum'])} wieder entfernt")
+        if con.execute("UPDATE rechnungen SET bezahlt = 0, bezahlt_am = NULL WHERE id = ? AND bezahlt = 1", (inv_id,)).rowcount:
+            _log(con, inv_id, "offen", "Damit wieder offen")
         return True
 
 
 def festschreiben(inv_id, absender):
     with connect() as con:
+        vorher = _war_fest(con, inv_id)
         con.execute("UPDATE rechnungen SET" + _FEST + " WHERE id = ?", (_absender_text(absender), inv_id))
+        _fest_log(con, inv_id, vorher)
 
 
 def set_storniert(inv_id, storno_id, absender):
     with connect() as con:
+        vorher = _war_fest(con, inv_id)
         con.execute("UPDATE rechnungen SET storniert_durch = ?," + _FEST + " WHERE id = ?",
                     (storno_id, _absender_text(absender), inv_id))
+        _fest_log(con, inv_id, vorher)
+        n = con.execute("SELECT nummer FROM rechnungen WHERE id = ?", (storno_id,)).fetchone()
+        _log(con, inv_id, "storno", f"Storniert durch Stornorechnung Nr. {n[0] if n else '?'}", bezug="storno")
 
 
 def absender_nachtragen(absender):
@@ -875,10 +1088,15 @@ def add_mahnung(inv_id, stufe, datum, frist, absender, zinsen=None):
     """zinsen (seit 1.17): {"zinsen", "pauschale", ...Angaben zur Berechnung} oder None."""
     z = zinsen or {}
     with connect() as con:
-        return con.execute("INSERT INTO mahnungen (rechnung_id, stufe, datum, frist, absender_json, zinsen, pauschale, zins_json)"
-                           " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                           (inv_id, stufe, datum, frist, _absender_text(absender), z.get("zinsen") or 0, z.get("pauschale") or 0,
-                            json.dumps(z) if z else None)).lastrowid
+        mid = con.execute("INSERT INTO mahnungen (rechnung_id, stufe, datum, frist, absender_json, zinsen, pauschale, zins_json)"
+                          " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                          (inv_id, stufe, datum, frist, _absender_text(absender), z.get("zinsen") or 0, z.get("pauschale") or 0,
+                           json.dumps(z) if z else None)).lastrowid
+        extra = " + ".join(x for x in (f"{formate.euro(z['zinsen'])} Zinsen" if z.get("zinsen") else "",
+                                        f"{formate.euro(z['pauschale'])} Pauschale" if z.get("pauschale") else "") if x)
+        _log(con, inv_id, "mahnung", f"{MAHN_NAME.get(stufe, 'Mahnung')} erstellt (Frist bis {formate.datum(frist)})"
+             + (f" mit {extra}" if extra else ""), bezug=f"mahnung:{mid}")
+        return mid
 
 
 def get_mahnung(mahnung_id):
@@ -899,8 +1117,12 @@ def _versand(con, *arten):
 
 def add_versand(art, beleg_id, an, betreff, mahnung_id=None):
     with connect() as con:
-        return con.execute("INSERT INTO versand (art, beleg_id, mahnung_id, an, betreff) VALUES (?, ?, ?, ?, ?)",
-                           (art, beleg_id, mahnung_id, an, betreff)).lastrowid
+        vid = con.execute("INSERT INTO versand (art, beleg_id, mahnung_id, an, betreff) VALUES (?, ?, ?, ?, ?)",
+                          (art, beleg_id, mahnung_id, an, betreff)).lastrowid
+        if art in ("rechnung", "mahnung"):
+            stufe = con.execute("SELECT stufe FROM mahnungen WHERE id = ?", (mahnung_id,)).fetchone() if mahnung_id else None
+            _log(con, beleg_id, "versand", _versand_text(an, MAHN_NAME.get(stufe[0]) if stufe else None), bezug=f"versand:{vid}")
+        return vid
 
 
 def get_customer(kunde_id):
@@ -1060,6 +1282,8 @@ def _gleicher_server(geheimnis, alt, neu):
 def set_paperless(inv_id, zeitpunkt, table="rechnungen"):
     with connect() as con:
         con.execute(f"UPDATE {table} SET paperless_am = ? WHERE id = ?", (zeitpunkt, inv_id))
+        if table == "rechnungen":
+            _log(con, inv_id, "paperless", "An Paperless übertragen" if zeitpunkt else "Paperless-Markierung zurückgesetzt")
 
 
 def delete_invoice(inv_id):
@@ -1228,8 +1452,11 @@ def original_gelesen_setzen(sha, daten):
 def rechnung_datum_korrigieren(inv_id, datum, bezahlt_am, positionen):
     """Seit 1.19.9: Datum einer festgeschriebenen Rechnung an ihr Original angleichen (nur über die Übernahme aus dem Original)."""
     with connect() as con:
+        alt = con.execute("SELECT datum FROM rechnungen WHERE id = ?", (inv_id,)).fetchone()
         con.execute("UPDATE rechnungen SET datum = ?, bezahlt_am = ?, positionen_json = ? WHERE id = ?",
                     (datum, bezahlt_am, json.dumps(positionen), inv_id))
+        if alt and alt[0] != datum:
+            _log(con, inv_id, "geaendert", f"Datum an das Original angeglichen: {formate.datum(alt[0])} → {formate.datum(datum)}")
 
 
 def original_vorhanden(sha):

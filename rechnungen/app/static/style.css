@@ -1492,3 +1492,40 @@ dialog.einrichtung .ein-stile button[aria-checked="true"] { border-color: var(--
 .wa-bestaetigen { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; padding: 12px 14px; border-radius: 12px;
   background: var(--primary-soft); border: 1px solid var(--primary); }
 .wa-bestaetigen > span { flex: 1; min-width: 200px; }
+
+/* ---------- Seit 1.21: Änderungsverlauf je Rechnung ---------- */
+.verlauf-dialog { width: min(560px, calc(100vw - 24px)); }
+.verlauf-liste { list-style: none; margin: 14px 0 6px; padding: 0; max-height: min(60vh, 520px); overflow: auto; }
+.verlauf-liste > li { display: grid; grid-template-columns: 30px 1fr; gap: 10px; position: relative; padding-bottom: 14px; }
+.verlauf-liste > li:not(:last-child)::before { content: ""; position: absolute; left: 14px; top: 28px; bottom: 0; width: 2px; background: var(--border); }
+.vl-punkt { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700;
+  background: var(--input-bg); border: 1px solid var(--border); color: var(--text); }
+.vl-bezahlt .vl-punkt, .vl-zahlung .vl-punkt { background: var(--primary-soft); border-color: var(--primary-d); }
+.vl-mahnung .vl-punkt { background: var(--gelb-soft); border-color: var(--gelb); color: var(--gelb); }
+.vl-storno .vl-punkt { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+.verlauf-liste small { display: block; color: var(--muted); font-size: 12.5px; }
+.verlauf-liste b { display: block; font-weight: 600; margin-top: 1px; overflow-wrap: anywhere; }
+.verlauf-liste ul { margin: 4px 0 0; padding-left: 18px; font-size: 13.5px; color: var(--muted); }
+.vl-nach b { font-weight: 500; }
+.vl-marke { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 8px; font-size: 11px; border: 1px dashed var(--border); }
+
+/* ---------- Seit 1.21: Aufbewahrungsfristen, alte Kundendaten ---------- */
+#aufb-karte { margin-top: 16px; }
+.aufb-h3 { font-size: 15px; margin: 22px 0 4px; }
+.aufb-jahr { display: grid; grid-template-columns: 70px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); }
+.aufb-jahr:first-child { border-top: 0; }
+.aufb-jahr > b { font-size: 17px; }
+.aufb-jahr small { display: block; color: var(--muted); }
+.aufb-frei { color: var(--text); font-weight: 600; }
+.aufb-kunde { display: flex; gap: 10px; align-items: center; padding: 6px 0; }
+.aufb-kunde small { color: var(--muted); }
+.aufb-schritte { padding-left: 20px; margin: 14px 0; }
+.aufb-schritte li { margin-bottom: 10px; }
+.aufb-schritte button { margin-top: 6px; display: block; }
+#aufb-was ul { margin: 6px 0 0; padding-left: 18px; }
+@media (max-width: 640px) { .aufb-jahr { grid-template-columns: 56px 1fr; } .aufb-jahr > button { grid-column: 1 / -1; } }
+#aufb-los:not(:disabled) { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+/* Seit 1.21: Selbst-Update im Update-Hinweis */
+.update-fortschritt { font-size: 13px; }
+.update-fortschritt.fehler { color: var(--danger); font-weight: 600; }

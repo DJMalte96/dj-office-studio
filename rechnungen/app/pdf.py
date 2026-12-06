@@ -7,6 +7,8 @@ from datetime import date
 from fpdf import FPDF
 from fpdf.fonts import FontFace
 
+import formate
+
 FONT_CANDIDATES = [
     (os.environ.get("FONT_REGULAR", ""), os.environ.get("FONT_BOLD", "")),
     ("/usr/share/fonts/truetype/crosextra/Carlito-Regular.ttf",
@@ -138,6 +140,21 @@ def zahlung_en(text):
     if re.search(r"bereits|beglichen|erhalten", text, re.I):
         return "Already paid – thank you."
     return text
+
+
+def zahlungstext(inv, en=False):
+    """Zahlungsbedingung, wie sie im PDF steht. Seit 1.21: zählt die Frist ab der Feier, steht das Datum dahinter."""
+    text = inv.get("zahlungsbedingung") or ""
+    if not text:
+        return ""
+    f = formate.faellig(inv) if formate.nach_feier(inv) else None
+    if en:
+        m = re.search(r"(\d+)\s*Tage?n?\b", text, re.I)
+        if f and m:
+            return (f"Please transfer the amount within {m.group(1)} days after the event "
+                    f"(by {fmt_date_lang(f.isoformat(), 'en')}) to the account below.")
+        return zahlung_en(text)
+    return f"{text.rstrip()} (bis {f.strftime('%d.%m.%Y')})" if f else text
 
 
 def fmt_satz(satz):
@@ -395,7 +412,7 @@ def build_invoice_pdf(inv, absender):
                            align="L", new_x="LMARGIN", new_y="NEXT")
             pdf.ln(3)
         pdf.set_font("Body", "", BODY_PT)
-        for text in (inv.get("hinweise"), zahlung_en(inv.get("zahlungsbedingung")) if en else inv.get("zahlungsbedingung")):
+        for text in (inv.get("hinweise"), zahlungstext(inv, en)):
             if text:
                 pdf.multi_cell(0, 5, text, align="L", new_x="LMARGIN", new_y="NEXT")
                 pdf.ln(3)
@@ -418,7 +435,7 @@ def build_invoice_pdf(inv, absender):
             pdf.add_page()
         qr_y = pdf.get_y()
         text_w = sum(COLS) - QR - 8 if qr else 0
-        pdf.multi_cell(text_w, 5, (zahlung_en(inv.get("zahlungsbedingung")) if en else inv.get("zahlungsbedingung")) or "",
+        pdf.multi_cell(text_w, 5, zahlungstext(inv, en),
                        align="L", new_x="LMARGIN", new_y="NEXT")
         pdf.ln(10)
         pdf.cell(text_w, 5, tr("Vielen Dank für Ihren Auftrag!", s), new_x="LMARGIN", new_y="NEXT")

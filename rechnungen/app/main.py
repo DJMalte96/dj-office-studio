@@ -28,6 +28,8 @@ import db
 import formate
 import kundenakte
 import unterlagen
+import aufbewahrung
+import selbstupdate
 import handbuch
 import meldungen
 import termine
@@ -60,6 +62,7 @@ app.register_blueprint(sicherung.bp)   # Sicherungs-Passwort, Tageskopie (seit 1
 app.register_blueprint(postfach.bp)    # Belege aus dem Postfach (seit 1.16)
 app.register_blueprint(handbuch.bp)    # Handbuch in der App (seit 1.16)
 app.register_blueprint(unterlagen.bp)   # Unterlagen: Gewerbeanmeldung, Bescheide … (seit 1.20)
+app.register_blueprint(aufbewahrung.bp)  # Aufbewahrungsfristen, alte Kundendaten löschen (seit 1.21)
 app.register_blueprint(meldungen.bp)   # Benachrichtigungen (seit 1.17)
 app.register_blueprint(termine.bp)     # Termin schon belegt? (seit 1.17)
 app.register_blueprint(datev.bp)       # DATEV-Export (seit 1.19)
@@ -610,14 +613,34 @@ def update_check():
         with urllib.request.urlopen(req, timeout=5, context=_ssl_kontext()) as r:
             daten = json.loads(r.read())
         neueste = re.sub(r"^[^\d]*", "", daten.get("tag_name", ""))   # „desktop-v0.11.0“ → „0.11.0“
+        selbstupdate.merken(daten)
+        installierbar, grund = selbstupdate.moeglich(daten)
         ergebnis = {"aktiv": True, "installiert": APP_VERSION, "neueste": neueste,
                     "verfuegbar": _version_tupel(neueste) > _version_tupel(APP_VERSION),
-                    "url": daten.get("html_url")}
+                    "url": daten.get("html_url"),
+                    "installierbar": installierbar, "installier_grund": grund}   # seit 1.21: Selbst-Update
     except Exception as e:   # offline o. Ä. – kein Fehler für den Nutzer, nur kein Hinweis
         app.logger.warning("Update-Prüfung nicht möglich: %s", e)
         return jsonify({"aktiv": True, "fehler": True, "installiert": APP_VERSION})
     _update_cache.update(zeit=time.time(), ergebnis=ergebnis)
     return jsonify(ergebnis)
+
+
+@app.post("/api/update/installieren")
+def update_installieren():
+    """Seit 1.21: neueste Version herunterladen, prüfen, Daten sichern, App tauschen und neu starten (selbstupdate.py)."""
+    if not DESKTOP:
+        return jsonify({"error": "Nur in der Desktop-App möglich."}), 400
+    u = _update_cache["ergebnis"]
+    if not u or not u.get("verfuegbar"):
+        return jsonify({"error": "Keine neuere Version gefunden."}), 409
+    ok, grund = selbstupdate.starten(APP_VERSION)
+    return (jsonify(selbstupdate.stand_json()), 202) if ok else (jsonify({"error": grund}), 409)
+
+
+@app.get("/api/update/stand")
+def update_stand():
+    return jsonify(selbstupdate.stand_json())
 
 
 def _absender_fehlt(a):
@@ -1050,6 +1073,13 @@ def invoices_update(inv_id):
     return jsonify({"id": inv_id, "datei": _write_pdf_file(inv)})
 
 
+@app.get("/api/rechnungen/<int:inv_id>/verlauf")
+def invoice_verlauf(inv_id):
+    """Seit 1.21: Änderungsverlauf (nur lesen)."""
+    v = db.get_verlauf(inv_id)
+    return jsonify(v) if v is not None else (jsonify({"error": "Rechnung nicht gefunden"}), 404)
+
+
 @app.delete("/api/rechnungen/<int:inv_id>/paperless")
 def invoices_paperless_reset(inv_id):
     """Markierung „an Paperless übertragen“ zurücksetzen (z. B. weil das Dokument dort gelöscht wurde)."""
@@ -1167,12 +1197,9 @@ def invoices_cancel(inv_id):
 # ---------- Zahlungserinnerung / Mahnung ----------
 
 def _faellig_am(inv):
-    """Fälligkeitsdatum aus der Zahlungsbedingung („… innerhalb der nächsten 8 Tage …“)."""
-    m = re.search(r"(\d+)\s*Tage?n?\b", inv.get("zahlungsbedingung") or "", re.I)
-    try:
-        return (date.fromisoformat(inv["datum"]) + timedelta(days=int(m.group(1)))).isoformat() if m else None
-    except ValueError:
-        return None
+    """Fälligkeitsdatum (ISO) aus der Zahlungsbedingung – ab Rechnungsdatum oder (seit 1.21) ab der Feier."""
+    f = formate.faellig(inv)
+    return f.isoformat() if f else None
 
 
 def verzugszinsen(inv, heute, angaben):

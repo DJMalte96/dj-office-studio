@@ -1927,8 +1927,11 @@ def bezahlt_am_setzen(inv_id):
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", d):
         return _fehler("Bitte ein Datum angeben")
     with db.connect() as con:
+        alt = con.execute("SELECT bezahlt_am FROM rechnungen WHERE id = ?", (inv_id,)).fetchone()
         if not con.execute("UPDATE rechnungen SET bezahlt_am = ? WHERE id = ? AND bezahlt = 1", (d, inv_id)).rowcount:
             return _fehler("Nur bei bezahlten Rechnungen möglich", 404)
+    if alt and alt[0] != d:
+        db.verlauf_eintragen(inv_id, "geaendert", f"Zahlungsdatum {formate.datum(alt[0]) or '–'} → {formate.datum(d)}")
     return "", 204
 
 

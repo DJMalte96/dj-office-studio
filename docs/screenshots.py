@@ -176,6 +176,21 @@ with db.connect() as con:                                                       
         con.execute("UPDATE fahrten SET km_einfach = ? WHERE id = ?", ([24.6, 12.3, 38.1, 7.9, 52.4, 18.0, 31.2, 9.6][i % 8], fid))
 db.save_settings({"kartendienst": True})   # erst jetzt einschalten – beim Anlegen oben keine Abfrage ins Internet
 
+# seit 1.21: altes Jahr mit abgelaufenen Fristen und eine Kundin ohne Auftrag seit über 10 Jahren (Aufbewahrungsfristen)
+for nr, (datum, preis) in enumerate((("2013-05-18", 650), ("2013-09-07", 720)), 1):
+    alt = c.post("/api/rechnungen", json={"nummer": f"A{nr:02d}", "datum": datum, "kunde": K["dora"], "zahlungsbedingung": ZB8,
+                                          "fahrt_erfassen": False, "positionen": [pos("DJ – Tätigkeit Geburtstagsfeier – 20:00 Uhr bis 1:00 Uhr", datum, preis)]}).get_json()["id"]
+    c.patch(f"/api/rechnungen/{alt}/bezahlt", json={"bezahlt": True})
+    c.put(f"/api/rechnungen/{alt}/bezahlt_am", json={"bezahlt_am": datum})
+with db.connect() as con:
+    con.execute("INSERT INTO kunden (name, strasse, plz, ort, angelegt_am) VALUES ('Fritz Früher', 'Bachweg 1', '12350', 'Altdorf', '2012-03-01')")
+    con.execute("INSERT INTO angebote (nummer, datum, gueltig_bis, kunde_json, positionen_json, gesamt) VALUES ('A90', '2014-02-10', '2014-03-12',"
+                " '{\"name\": \"Fritz Früher\", \"ort\": \"Altdorf\"}', '[]', 480)")
+# seit 1.21: Änderungsverlauf – Rechnung 041 bekommt einen geänderten Preis
+inv041 = next(r for r in c.get("/api/rechnungen").get_json() if r["nummer"] == "041")
+inv041["positionen"][0]["preis"] = float(inv041["positionen"][0]["preis"]) + 50
+c.put(f"/api/rechnungen/{inv041['id']}", json=inv041)
+
 
 def ausgabe(datum, lieferant, betrag, kategorie, beschreibung=""):
     r = c.post("/api/ausgaben", json={"belegdatum": datum, "lieferant": lieferant, "betrag": betrag, "kategorie": kategorie,
@@ -285,6 +300,13 @@ with sync_playwright() as p:
     page.click('#versand [data-weg="mail"]')
     page.click("#versand-abbrechen")
 
+    # seit 1.21: Änderungsverlauf von Rechnung 041
+    page.locator("#offen tr[data-id]", has_text="_041_").locator("button[data-act=verlauf]").click()
+    page.wait_for_timeout(800)
+    page.evaluate("document.activeElement && document.activeElement.blur()")
+    page.screenshot(path=str(ZIEL / "verlauf.png"))
+    page.click("#verlauf-zu")
+
     # QR-Code zum Bezahlen für Rechnung 041
     page.locator("#offen tr[data-id]", has_text="_041_").locator("button[data-act=qr]").click()
     page.wait_for_timeout(800)
@@ -373,6 +395,12 @@ with sync_playwright() as p:
     page.screenshot(path=str(ZIEL / "fahrten.png"), full_page=True)
     oeffne(page, "Finanzen", "euer")
     page.screenshot(path=str(ZIEL / "euer.png"), full_page=True)
+    # seit 1.21: Aufbewahrungsfristen und alte Kundendaten
+    page.wait_for_timeout(600)
+    page.locator("[data-aufb-kunde]").first.check()
+    page.dispatch_event("[data-aufb-kunde]", "change")
+    page.locator("#aufb-karte").screenshot(path=str(ZIEL / "aufbewahrung.png"))
+    page.locator("[data-aufb-kunde]").first.uncheck()
     # seit 1.19: DATEV-Vorschau, An den Steuerberater, Stundenlohn, Ausgaben ohne Beleg
     page.click("#euer-datev")
     page.wait_for_timeout(1200)

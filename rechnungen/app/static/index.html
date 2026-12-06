@@ -89,6 +89,8 @@
   </div>
   <div id="update-banner" class="banner update-banner hidden">
     <span>Neue Version <b id="update-version"></b> von DJ Office Studio verfügbar (installiert: <span id="update-installiert"></span>).</span>
+    <button type="button" id="update-jetzt" class="small hidden">Jetzt aktualisieren</button>
+    <span id="update-fortschritt" class="update-fortschritt hidden" role="status"></span>
     <a id="update-link" href="#" target="_blank" rel="noopener"><b>Herunterladen ↗</b></a>
     <button type="button" id="update-zu" class="icon" title="Ausblenden">✕</button>
   </div>
@@ -1010,6 +1012,18 @@
           </div>
         </div>
       </div>
+      <div class="card" id="aufb-karte">
+        <h2>Aufbewahrungsfristen <span class="h2-sub">was du wie lange aufheben musst – und was weg darf</span></h2>
+        <p class="hint">Rechnungen und Belege: 8 Jahre. EÜR, Jahresabschluss und Aufzeichnungen: 10 Jahre. Die Frist beginnt am Ende des Jahres,
+          in dem die Unterlage entstanden ist – die EÜR eines Jahres entsteht erst im Jahr danach. Ein Jahr lässt sich deshalb erst aufräumen,
+          wenn alle Fristen abgelaufen sind.</p>
+        <div id="aufb-jahre"></div>
+        <h3 class="aufb-h3">Alte Kundendaten (DSGVO)</h3>
+        <p class="hint">Kunden ohne Rechnung, die seit mehr als 10 Jahren kein Angebot, keinen Vertrag und keine Barzahlung mehr hatten. Wer noch eine Rechnung in der App hat, steht hier nie.</p>
+        <div id="aufb-kunden"></div>
+        <p class="mini-hinweis">Keine Rechtsberatung. Läuft noch etwas beim Finanzamt (Außenprüfung, Einspruch, vorläufiger Bescheid), endet die Frist nicht.
+          Nie angefasst werden: deine Unterlagen, Paperless, die PDF-Dateien im Rechnungsordner und Belege zu Anlagegütern.</p>
+      </div>
     </section>
 
     <section id="tab-kunden" class="tab" data-stamm="kunden"></section>
@@ -1385,6 +1399,25 @@
       <div class="actions"><button type="button" class="secondary" data-tz="zu">Abbrechen</button><button type="button" data-tz="ok" id="tz-ok">Zahlung vermerken</button></div>
     </form>
   </dialog>
+  <dialog id="verlauf-dialog" class="dialog verlauf-dialog" aria-labelledby="verlauf-titel">
+    <h2 id="verlauf-titel">Verlauf</h2>
+    <p class="hint" id="verlauf-info"></p>
+    <ol class="verlauf-liste" id="verlauf-liste"></ol>
+    <p class="mini-hinweis" id="verlauf-nach" hidden>Einträge mit „nachträglich ermittelt“ hat die App aus den gespeicherten Daten
+      zusammengesetzt – die Rechnung stammt aus der Zeit vor Version 1.21. Seitdem schreibt die App jede Änderung direkt mit.</p>
+    <div class="actions"><button type="button" class="secondary" id="verlauf-zu">Schließen</button></div>
+  </dialog>
+  <dialog id="aufb-dialog" class="dialog" aria-labelledby="aufb-titel">
+    <h2 id="aufb-titel">Aufräumen</h2>
+    <div id="aufb-was"></div>
+    <ol class="aufb-schritte">
+      <li><b>Sicherung speichern</b> – damit du alles zurückholen kannst, falls doch noch etwas gebraucht wird.
+        <button type="button" class="secondary small" id="aufb-sichern">⇩ Sicherung herunterladen</button></li>
+      <li><label class="sp-check"><input type="checkbox" id="aufb-ok"><span>Ich habe die Sicherung gespeichert.</span></label></li>
+    </ol>
+    <div class="actions"><button type="button" class="secondary" id="aufb-zu">Abbrechen</button>
+      <button type="button" class="danger" id="aufb-los" disabled>Endgültig löschen</button></div>
+  </dialog>
   <dialog id="aufwand-dialog" class="dialog">
     <form method="dialog" autocomplete="off">
       <h2>Zeitaufwand</h2>
@@ -1699,6 +1732,7 @@
   <script src="static/nachlesen.js"></script>
   <script src="static/design.js"></script>
   <script src="static/unterlagen.js"></script>
+  <script src="static/aufbewahrung.js"></script>
   <script src="static/einrichtung.js"></script>
   <script src="static/rundgang.js"></script>
 </body>

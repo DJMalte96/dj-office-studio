@@ -2,6 +2,16 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.21.0 – 2026-12-06
+
+### Neu
+- **Per WhatsApp erinnern – direkt von der Startseite**: Überfällige Rechnungen haben auf der Startseite einen Knopf **WhatsApp**. Gibt es noch keine Zahlungserinnerung, bietet die App an, zuerst eine zu erstellen; dann öffnet sich der Versand auf WhatsApp mit der letzten Erinnerung bzw. Mahnung und passendem Text. Die gewohnte Wahl E-Mail/WhatsApp bleibt dabei unverändert.
+- **Desktop-App aktualisiert sich selbst**: Im Update-Hinweis lädt **Jetzt aktualisieren** das passende Paket (Windows, Mac Apple-Chip, Mac Intel), prüft die SHA-256-Prüfsumme aus dem Release, sichert die Daten (`Daten/Sicherungen/vor-update_…`), beendet sich, tauscht das Programm und startet neu. Klappt etwas nicht, bleibt die bisherige Version und der Link zum Herunterladen. Wirkt ab dem Update auf die nächste Version; die Releases enthalten dafür jetzt `SHA256SUMS.txt`.
+- **Aufbewahrungsfristen** (Finanzen → EÜR & Export): je Jahr, bis wann Rechnungen und Belege (8 Jahre) und EÜR samt Abschluss (10 Jahre, ab dem Jahr ihrer Erstellung) aufzuheben sind. Sind alle Fristen eines Jahres abgelaufen, räumt **Jahr aufräumen …** es nach einer heruntergeladenen Sicherung auf (Belege in den Papierkorb). Unterlagen, Paperless, PDF-Dateien im Rechnungsordner und Belege zu Anlagegütern bleiben unberührt. Auch in der Schnellsuche.
+- **Fällig nach der Feier**: neue Zahlungsbedingung „7 Tage nach der Feier“ (auch bestehende Installationen bekommen sie einmal dazu). Steht „… Tage nach der Veranstaltung“ in der Zahlungsbedingung, zählt die Frist ab dem Tag der Feier – oder ab dem Rechnungsdatum, wenn das später ist. Restzeit, Startseite, Benachrichtigungen, Zahlungserinnerung, Mahnungen, E-Rechnung und `{faellig}` rechnen damit; im PDF steht das Datum dahinter („(bis 27.06.2027)“), auf Englisch „within 7 days after the event (by …)“.
+- **Änderungsverlauf je Rechnung**: Der Uhr-Knopf an jeder Rechnung zeigt, wann sie angelegt, geändert (mit „vorher → nachher“, z. B. Preis oder Datum), festgeschrieben, per E-Mail oder WhatsApp verschickt, gemahnt, (teil)bezahlt, wieder geöffnet, an Paperless gesendet oder storniert wurde. Nur zum Lesen, in der Datensicherung enthalten. Für ältere Rechnungen setzt die App den Verlauf aus den gespeicherten Daten zusammen („nachträglich ermittelt“).
+- **Alte Kundendaten löschen (DSGVO)**: Unter den Aufbewahrungsfristen schlägt die App Kunden ohne Rechnung vor, die seit über 10 Jahren kein Angebot, keinen Vertrag und keine Barzahlung hatten. Ausgewählte Kunden werden nach einer Sicherung samt Notizen, Erinnerungen und ihren alten Angeboten, Verträgen und Barzahlungs-Vermerken gelöscht. Wer noch eine Rechnung hat, wird nie vorgeschlagen.
+
 ## 1.20.0 – 2026-12-04
 
 ### Neu

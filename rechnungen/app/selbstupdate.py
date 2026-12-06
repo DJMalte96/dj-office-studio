@@ -1,0 +1,349 @@
+"""Seit 1.21: Die Desktop-App aktualisiert sich selbst („Jetzt aktualisieren“ im Update-Hinweis).
+
+Ablauf (im Hintergrund, Fortschritt über /api/update/stand):
+  1. passendes Paket des neuesten Releases wählen (Windows, Mac Apple-Chip, Mac Intel)
+  2. herunterladen und die SHA-256-Prüfsumme mit SHA256SUMS.txt des Releases vergleichen
+  3. neben der installierten App auspacken und prüfen, ob das Programm darin steckt
+  4. Daten sichern (Daten/Sicherungen/vor-update_…; verschlüsselt, wenn ein Sicherungs-Passwort festgelegt ist)
+  5. kleines Hilfsskript starten, App beenden. Das Skript wartet, bis die App zu ist, legt die alte Version beiseite,
+     setzt die neue an ihre Stelle, startet sie und entfernt danach die alte. Klappt das Tauschen nicht, kommt die
+     alte Version zurück und startet wieder.
+Die Daten (Dokumente/DJ Office Studio) werden dabei nicht angefasst. Bei jedem Fehler vor Schritt 5 bleibt alles,
+wie es war – dann hilft der Link zum Herunterladen.
+"""
+import hashlib
+import json
+import os
+import platform
+import re
+import shutil
+import ssl
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import urllib.request
+import zipfile
+from datetime import date
+from pathlib import Path
+
+import db
+
+APP_NAME = "DJ Office Studio"
+RELEASE_PREFIX = "https://github.com/DJMalte96/dj-office-studio/releases/download/"
+PRUEFSUMMEN = "SHA256SUMS.txt"
+VOR_UPDATE_BEHALTEN = 3
+
+stand = {"schritt": None, "prozent": 0, "fehler": None, "version": None}
+_release = {"daten": None}
+_sperre = threading.Lock()
+
+
+class UpdateFehler(Exception):
+    pass
+
+
+def _ssl():
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except ImportError:
+        return ssl.create_default_context()
+
+
+def paket_endung(system=None, maschine=None):
+    """Welches ZIP passt zu diesem Rechner? → „-Windows.zip“, „-macOS-AppleSilicon.zip“, „-macOS-Intel.zip“ oder None."""
+    system = system or sys.platform
+    maschine = (maschine or platform.machine() or "").lower()
+    if system == "win32":
+        return "-Windows.zip"
+    if system == "darwin":
+        return "-macOS-AppleSilicon.zip" if maschine in ("arm64", "aarch64") else "-macOS-Intel.zip"
+    return None
+
+
+def merken(release):
+    """Antwort von GitHub (releases/latest) für das Installieren aufheben."""
+    _release["daten"] = release if isinstance(release, dict) else None
+
+
+def _erlaubt(url):
+    praefix = os.environ.get("DJOS_UPDATE_ERLAUBT") or RELEASE_PREFIX   # nur für Tests mit einem lokalen Server
+    return isinstance(url, str) and url.startswith(praefix)
+
+
+def _asset(release, name_endet):
+    for a in release.get("assets") or []:
+        if str(a.get("name", "")).endswith(name_endet) and _erlaubt(a.get("browser_download_url")):
+            return a
+    return None
+
+
+def installiert():
+    """Wo liegt die installierte App? → (Pfad, art) mit art „mac“ (…/DJ Office Studio.app) bzw. „win“ (Ordner)
+    oder (None, Grund), wenn sie sich nicht selbst ersetzen kann."""
+    if os.environ.get("DJOS_UPDATE_ZIEL"):          # nur für Tests
+        p = Path(os.environ["DJOS_UPDATE_ZIEL"])
+        return p, "mac" if p.suffix == ".app" else "win"
+    if not getattr(sys, "frozen", False):
+        return None, "Nur in der installierten Desktop-App möglich."
+    exe = Path(sys.executable).resolve()
+    if sys.platform == "darwin":
+        bundle = exe.parents[2]
+        if bundle.suffix != ".app":
+            return None, "Die App liegt nicht als „DJ Office Studio.app“ vor."
+        if "AppTranslocation" in str(bundle):
+            return None, "Bitte die App zuerst in den Programme-Ordner ziehen und von dort starten – dann klappt das Aktualisieren."
+        return bundle, "mac"
+    if sys.platform == "win32":
+        return exe.parent, "win"
+    return None, "Auf diesem System nicht möglich."
+
+
+def moeglich(release=None):
+    """Kann diese App sich auf das gemerkte Release aktualisieren? → (True, None) oder (False, Grund)."""
+    release = release or _release["daten"]
+    ziel, art = installiert()
+    if not ziel:
+        return False, art
+    endung = paket_endung()
+    if not release or not endung or not _asset(release, endung):
+        return False, "Für diesen Rechner gibt es kein passendes Paket."
+    return True, None
+
+
+def _setzen(**w):
+    stand.update(w)
+
+
+def _laden(url, ziel, fortschritt=True):
+    req = urllib.request.Request(url, headers={"User-Agent": "DJ-Office-Studio-Desktop"})
+    with urllib.request.urlopen(req, timeout=60, context=_ssl()) as r, open(ziel, "wb") as f:
+        gesamt = int(r.headers.get("Content-Length") or 0)
+        geladen = 0
+        while True:
+            block = r.read(1 << 16)
+            if not block:
+                break
+            f.write(block)
+            geladen += len(block)
+            if fortschritt and gesamt:
+                _setzen(prozent=min(99, int(geladen * 100 / gesamt)))
+
+
+def _sha256(pfad):
+    h = hashlib.sha256()
+    with open(pfad, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def _soll_pruefsumme(release, name, arbeit):
+    """Prüfsumme aus SHA256SUMS.txt des Releases (sonst aus dem „digest“, den GitHub selbst angibt)."""
+    summen = _asset(release, PRUEFSUMMEN)
+    if summen:
+        datei = arbeit / PRUEFSUMMEN
+        _laden(summen["browser_download_url"], datei, fortschritt=False)
+        for zeile in datei.read_text(encoding="utf-8", errors="replace").splitlines():
+            m = re.fullmatch(r"([0-9a-fA-F]{64})\s+\*?(.+)", zeile.strip())
+            if m and m.group(2).strip() == name:
+                return m.group(1).lower()
+    a = _asset(release, name) or {}
+    m = re.fullmatch(r"sha256:([0-9a-f]{64})", str(a.get("digest") or ""))
+    if m:
+        return m.group(1)
+    raise UpdateFehler("Für das Paket fehlt die Prüfsumme – bitte von Hand herunterladen.")
+
+
+def _auspacken(zip_pfad, ziel_ordner, art):
+    """→ Pfad der neuen App (…/DJ Office Studio.app bzw. Ordner mit der .exe)."""
+    ziel_ordner.mkdir(parents=True)
+    if art == "mac" and sys.platform == "darwin":
+        # ditto behält Rechte, symbolische Links und Zusatzattribute des App-Bundles (zipfile kann das nicht)
+        subprocess.run(["ditto", "-x", "-k", str(zip_pfad), str(ziel_ordner)], check=True, capture_output=True, timeout=600)
+    else:
+        with zipfile.ZipFile(zip_pfad) as z:
+            for n in z.namelist():   # nichts außerhalb des Zielordners
+                ziel = (ziel_ordner / n).resolve()
+                if ziel != ziel_ordner.resolve() and ziel_ordner.resolve() not in ziel.parents:
+                    raise UpdateFehler("Das Paket enthält ungültige Pfade.")
+            z.extractall(ziel_ordner)
+    if art == "mac":
+        neu = ziel_ordner / f"{APP_NAME}.app"
+        if not (neu / "Contents" / "MacOS" / APP_NAME).is_file():
+            raise UpdateFehler("Im Paket fehlt das Programm.")
+    else:
+        neu = ziel_ordner / APP_NAME
+        if not (neu / f"{APP_NAME}.exe").is_file():
+            raise UpdateFehler("Im Paket fehlt das Programm.")
+    return neu
+
+
+def daten_sichern(version):
+    """Sicherung der Datenbank vor dem Update (die letzten 3 bleiben). → Pfad."""
+    ordner = Path(db.DATA_DIR) / "Sicherungen"
+    ordner.mkdir(parents=True, exist_ok=True)
+    name = f"vor-update_{re.sub(r'[^0-9.]', '', version or '') or 'alt'}_{date.today():%Y-%m-%d}"
+    einst = db.get_settings()
+    pub, priv = einst.get("_sicherung_pub"), einst.get("_sicherung_priv")
+    if pub:
+        import verschluesselung
+        tmp, ziel = ordner / f".{name}.tmp", ordner / f"{name}.db.djos"
+        db.sichern(str(tmp))
+        try:
+            with open(tmp, "rb") as q, open(ziel, "wb") as z:
+                verschluesselung.verschluesseln(q, z, pub, priv)
+        finally:
+            tmp.unlink(missing_ok=True)
+    else:
+        ziel = ordner / f"{name}.db"
+        db.sichern(str(ziel))
+    alte = sorted(p for p in ordner.glob("vor-update_*") if p.is_file())
+    alte.sort(key=lambda p: p.stat().st_mtime)
+    for p in alte[:-VOR_UPDATE_BEHALTEN]:
+        p.unlink(missing_ok=True)
+    return ziel
+
+
+# ---------- Hilfsskripte: warten, tauschen, starten (Pfade kommen als Argumente, nie in den Skripttext) ----------
+
+SKRIPT_MAC = r'''#!/bin/bash
+# DJ Office Studio – Update einspielen. $1 PID der alten App, $2 App, $3 neue App, $4 Arbeitsordner
+PID="$1"; APP="$2"; NEU="$3"; ARBEIT="$4"; ALT="$APP.alt-update"
+START="${DJOS_UPDATE_START:-open}"
+for i in $(seq 1 240); do kill -0 "$PID" 2>/dev/null || break; sleep 0.5; done
+sleep 1
+rm -rf "$ALT"
+if mv "$APP" "$ALT"; then
+  if mv "$NEU" "$APP"; then
+    xattr -dr com.apple.quarantine "$APP" 2>/dev/null
+    "$START" "$APP"
+    sleep 5
+    rm -rf "$ALT" "$ARBEIT"
+    exit 0
+  fi
+  mv "$ALT" "$APP"
+fi
+"$START" "$APP"
+exit 1
+'''
+
+SKRIPT_WIN = r'''# DJ Office Studio – Update einspielen. Argumente: PID der alten App, App-Ordner, neuer Ordner, Arbeitsordner
+param([int]$AltPid, [string]$App, [string]$Neu, [string]$Arbeit)
+$ErrorActionPreference = "Stop"
+$Alt = "$App.alt-update"
+$Exe = Join-Path $App "DJ Office Studio.exe"
+function Starten { if ($env:DJOS_UPDATE_START) { & $env:DJOS_UPDATE_START $Exe } else { Start-Process -FilePath $Exe } }
+try { Wait-Process -Id $AltPid -Timeout 120 -ErrorAction SilentlyContinue } catch {}
+Start-Sleep -Seconds 1
+if (Test-Path -LiteralPath $Alt) { Remove-Item -LiteralPath $Alt -Recurse -Force -ErrorAction SilentlyContinue }
+$beiseite = $false
+for ($i = 0; $i -lt 60 -and -not $beiseite; $i++) {
+  try { Move-Item -LiteralPath $App -Destination $Alt; $beiseite = $true } catch { Start-Sleep -Seconds 1 }
+}
+if (-not $beiseite) { Starten; exit 1 }
+try {
+  Move-Item -LiteralPath $Neu -Destination $App
+} catch {
+  if ((-not (Test-Path -LiteralPath $App)) -and (Test-Path -LiteralPath $Alt)) { Move-Item -LiteralPath $Alt -Destination $App }
+  Starten; exit 1
+}
+Starten
+Start-Sleep -Seconds 8
+Remove-Item -LiteralPath $Alt -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath $Arbeit -Recurse -Force -ErrorAction SilentlyContinue
+exit 0
+'''
+
+
+def hilfsskript_starten(art, app, neu, arbeit, pid=None):
+    """Startet das Skript losgelöst von der App (es muss sie überleben). → Popen"""
+    pid = str(pid or os.getpid())
+    if art == "mac":
+        skript = arbeit / "einspielen.sh"
+        skript.write_text(SKRIPT_MAC, encoding="utf-8")
+        return subprocess.Popen(["/bin/bash", str(skript), pid, str(app), str(neu), str(arbeit)],
+                                start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    skript = arbeit / "einspielen.ps1"
+    skript.write_text(SKRIPT_WIN, encoding="utf-8-sig")
+    flags = 0
+    if sys.platform == "win32":
+        flags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW
+    return subprocess.Popen(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", str(skript),
+                             "-AltPid", pid, "-App", str(app), "-Neu", str(neu), "-Arbeit", str(arbeit)],
+                            creationflags=flags, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def _beenden():
+    """Die App beenden, damit das Skript tauschen kann (Fenster und Server laufen im selben Prozess)."""
+    if os.environ.get("DJOS_UPDATE_NICHT_BEENDEN") == "1":   # nur für Tests
+        return
+    time.sleep(1.5)     # die Oberfläche bekommt noch „startet neu“ mit
+    os._exit(0)
+
+
+def _ablauf(release, installiert_version):
+    arbeit = None
+    try:
+        ziel, art = installiert()
+        if not ziel:
+            raise UpdateFehler(art)
+        endung = paket_endung()
+        paket = _asset(release, endung) if endung else None
+        if not paket:
+            raise UpdateFehler("Für diesen Rechner gibt es kein passendes Paket.")
+        for rest in ziel.parent.glob(".djos-update-*"):   # Reste eines abgebrochenen Versuchs (älter als ein Tag)
+            try:
+                if rest.is_dir() and time.time() - rest.stat().st_mtime > 86400:
+                    shutil.rmtree(rest, ignore_errors=True)
+            except OSError:
+                pass
+        # Arbeitsordner neben der App: dasselbe Laufwerk, damit das Tauschen ein schnelles Umbenennen ist
+        try:
+            arbeit = Path(tempfile.mkdtemp(prefix=".djos-update-", dir=ziel.parent))
+        except OSError:
+            raise UpdateFehler(f"In den Ordner „{ziel.parent}“ darf die App nicht schreiben – bitte von Hand aktualisieren.") from None
+        _setzen(schritt="laden", prozent=0)
+        zip_pfad = arbeit / paket["name"]
+        try:
+            _laden(paket["browser_download_url"], zip_pfad)
+        except OSError as e:
+            raise UpdateFehler(f"Herunterladen nicht möglich ({e}).") from None
+        _setzen(schritt="pruefen", prozent=100)
+        if _sha256(zip_pfad) != _soll_pruefsumme(release, paket["name"], arbeit):
+            raise UpdateFehler("Die Prüfsumme des Pakets stimmt nicht – es wurde nichts verändert.")
+        _setzen(schritt="auspacken")
+        try:
+            neu = _auspacken(zip_pfad, arbeit / "neu", art)
+        except (OSError, zipfile.BadZipFile, subprocess.SubprocessError) as e:
+            raise UpdateFehler(f"Auspacken nicht möglich ({e}).") from None
+        zip_pfad.unlink(missing_ok=True)
+        _setzen(schritt="sichern")
+        daten_sichern(installiert_version)
+        _setzen(schritt="neustart")
+        hilfsskript_starten(art, ziel, neu, arbeit)
+        threading.Thread(target=_beenden, daemon=True).start()
+    except Exception as e:   # noqa: BLE001 – jeder Fehler: alte Version bleibt, Link zum Herunterladen hilft
+        if arbeit:
+            shutil.rmtree(arbeit, ignore_errors=True)
+        _setzen(schritt="fehler", fehler=str(e) if isinstance(e, UpdateFehler) else f"Aktualisieren nicht möglich: {e}")
+
+
+def starten(installiert_version):
+    """→ (True, None) oder (False, Grund). Läuft im Hintergrund weiter; Stand über `stand`."""
+    with _sperre:
+        if stand["schritt"] in ("laden", "pruefen", "auspacken", "sichern", "neustart"):
+            return True, None
+        ok, grund = moeglich()
+        if not ok:
+            return False, grund
+        release = _release["daten"]
+        _setzen(schritt="laden", prozent=0, fehler=None, version=re.sub(r"^[^\d]*", "", release.get("tag_name", "")))
+        threading.Thread(target=_ablauf, args=(release, installiert_version), daemon=True).start()
+        return True, None
+
+
+def stand_json():
+    return json.loads(json.dumps(stand))

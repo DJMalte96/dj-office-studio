@@ -77,10 +77,7 @@ def weg():
 # ---------- Was steht an? ----------
 
 def _tage_ziel(r):
-    m = re.search(r"(\d+)\s*Tage?n?\b", r.get("zahlungsbedingung") or "", re.I)
-    if not m or not r.get("datum"):
-        return None
-    return date.fromisoformat(r["datum"][:10]) + timedelta(days=int(m.group(1)))
+    return formate.faellig(r)
 
 
 def _tage_seit(iso, heute):

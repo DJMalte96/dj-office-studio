@@ -32,7 +32,7 @@ function finanzenTab(name) {
   if (name === "fahrten") ladeFahrten();
   if (name === "anschaffungen") ladeAnlagen();
   if (name === "finanzen") ladeUebersicht();
-  if (name === "euer") ladeEuer();
+  if (name === "euer") { ladeEuer(); aufbewahrungLaden(); }
 }
 
 async function ladeAusgaben() {

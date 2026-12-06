@@ -41,7 +41,8 @@ args += ["--exclude-module", "msoffcrypto", "--hidden-import", "sicherung", "--h
          "--hidden-import", "kundenakte", "--hidden-import", "vertraege", "--hidden-import", "zugferd",
          "--hidden-import", "facturx", "--hidden-import", "waehrung",
          "--hidden-import", "datev", "--hidden-import", "stundenlohn", "--hidden-import", "formate",
-         "--hidden-import", "beleginhalt", "--hidden-import", "lernen"]
+         "--hidden-import", "beleginhalt", "--hidden-import", "lernen",
+         "--hidden-import", "unterlagen", "--hidden-import", "aufbewahrung", "--hidden-import", "selbstupdate"]
 # factur-x: nur das Schema für EN 16931 und die XMP-Vorlagen mitnehmen – die übrigen Schemata haben so lange Dateinamen,
 # dass Windows die Pfade (über 260 Zeichen) beim Entpacken nicht mehr schafft
 import facturx  # noqa: E402

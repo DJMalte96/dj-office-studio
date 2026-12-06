@@ -516,7 +516,7 @@ def rechnung(inv, absender, logo=None):
                 y = _text(pdf, y, f"This quotation is valid until {basis.fmt_date_lang(inv['gueltig_bis'], s)}." if en
                           else f"Dieses Angebot ist gültig bis zum {basis.fmt_date_lang(inv['gueltig_bis'])}.", ("InterM", "", 9.8), TINTE, 3)
             y = _text(pdf, y, inv.get("hinweise"), abstand=3)
-            y = _text(pdf, y, basis.zahlung_en(inv.get("zahlungsbedingung")) if en else inv.get("zahlungsbedingung"), abstand=3)
+            y = _text(pdf, y, basis.zahlungstext(inv, en), abstand=3)
             y = _text(pdf, y + 3, basis.tr("Ich freue mich auf Ihre Rückmeldung und stehe für Rückfragen gerne zur Verfügung.", s),
                       ("Inter", "", 10), TINTE, 6)
         elif storno:
@@ -524,7 +524,7 @@ def rechnung(inv, absender, logo=None):
                       else f"Die Rechnung Nr. {storno['nummer']} ist damit aufgehoben. Ein bereits gezahlter Betrag wird erstattet.",
                       ("Inter", "", 10), TINTE, 6)
         else:
-            text = (basis.zahlung_en(inv.get("zahlungsbedingung")) if en else inv.get("zahlungsbedingung")) or ""
+            text = basis.zahlungstext(inv, en)
             qr = basis.girocode_fuer_rechnung({**inv, "gesamt": gesamt}, absender)
             ohne = bool(basis._OHNE_ZAHLUNG.search(inv.get("zahlungsbedingung") or ""))
             if text or qr:
