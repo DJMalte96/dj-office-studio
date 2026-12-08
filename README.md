@@ -31,6 +31,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - [Rechnung schreiben](#neue-rechnung)
 - [Preis-Spickzettel](#preis-spickzettel)
 - [Nachlass](#nachlass)
+- [Zuschläge für besondere Termine](#zuschläge-für-besondere-termine)
 - [Anzahlung & Schlussrechnung](#anzahlung)
 - [Offene Rechnungen & Archiv](#rechnungen)
 - [Fällig nach der Feier](#fällig-nach-der-feier)
@@ -75,6 +76,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - [Jahr abschließen](#jahr-abschließen)
 - [Aufbewahrungsfristen](#aufbewahrungsfristen)
 - [Alte Kundendaten löschen (DSGVO)](#alte-kundendaten-löschen-dsgvo)
+- [Export für die Betriebsprüfung](#export-für-die-betriebsprüfung)
 
 </td>
 <td valign="top" width="33%">
@@ -88,6 +90,8 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - [Paperless-ngx](#paperless-ngx)
 - [Datensicherung](#daten--backup)
 - [Sicherungs-Passwort & Cloud-Kopie](#sicherungs-passwort)
+- [Prüfung & Speicher](#prüfung--speicher)
+- [Was ist neu?](#was-ist-neu)
 - [Sicherheit](#schutz-vor-fremden-webseiten)
 
 </td>
@@ -121,6 +125,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
   - **Preis-Spickzettel**: unter jeder Position, was du für diesen Rechnungsposten bisher genommen hast (zuletzt, Schnitt, pro Stunde) und was der Kunde zuletzt gezahlt hat – ein Klick übernimmt den Betrag
   - **Anzahlungs- und Schlussrechnung**: bei Bedarf erst eine Anzahlung (z. B. 30 %) abrechnen, nach der Feier zieht die Schlussrechnung sie ab
   - **Nachlass** als eigene Zeile – Prozent oder fester Betrag, z. B. Stammkunden- oder Freitagsrabatt
+  - **Zuschläge für besondere Termine**: z. B. Silvester +50 %, gesetzliche Feiertage (bundesweit oder je Bundesland) oder Sonntag – kommt automatisch als eigene Zeile dazu, sobald der Tag der Feier passt
   - **E-Rechnung (ZUGFeRD)** für Firmen und Vereine: das PDF enthält zusätzlich die maschinenlesbare Rechnung (EN 16931) für deren Buchhaltung – bei Firmen und Vereinen schon vorausgewählt
 - **PDF** im A4-Layout mit Absenderzeile, Adressfeld, Positionstabelle, QR-Code zum Bezahlen und Fußzeile (Bankverbindung, Steuernummer, Kleinunternehmer-Hinweis nach § 19 UStG bzw. Umsatzsteuer). Vorschau vor dem Speichern; beim Speichern wird eine Kopie im PDF-Ordner abgelegt (Home Assistant: `/share/rechnungen`, Desktop: `Dokumente/DJ Office Studio/PDFs`).
 - **Offene Rechnungen** auf einen Blick: eine Summenzeile mit Anzahl, Gesamtbetrag und nächster Frist; darunter je Rechnung Rechnungsname (z. B. `Rechnung_037_311026`), Betrag, verbleibende Zeit („noch 5 Tage“, „3 Tage überfällig“), ein Haken zum Abhaken, wenn bezahlt wurde, und Buttons für **Zahlungserinnerung / Mahnung**, QR-Code zum Bezahlen, Senden per E-Mail, Kopieren, Festschreiben (🔒) und Löschen bzw. Stornieren (✕). Das Zahlungsziel wird aus der Zahlungsbedingung gelesen (z. B. „innerhalb der nächsten 8 Tage“) und ab dem Rechnungsdatum gerechnet – bei „… 7 Tage nach der Veranstaltung“ ab dem Tag der Feier.
@@ -157,6 +162,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
   - **Kleinunternehmer-Grenzen**: Die Übersicht zeigt, wie viel Umsatz im Jahr schon zusammengekommen ist – gemessen an den 25.000 € (entscheidet, ob man im nächsten Jahr noch Kleinunternehmer ist) und den 100.000 € (darüber sofort umsatzsteuerpflichtig), dazu den Vorjahresumsatz. Wird es knapp – auch mit offenen Rechnungen –, warnen Übersicht, Startseite und Prüfliste.
   - **E-Rechnungen empfangen**: XRechnung und ZUGFeRD/Factur-X aus XML, PDF oder Mail lesen – mit Lesefassung, Original und Warnungen (eigene Rechnung, Gutschrift, Fremdwährung, doppelt).
   - **EÜR & Export**: Einnahmen-Überschuss-Rechnung nach Zahlungseingang und -ausgang mit Vorschlag für die Zeilen der Anlage EÜR, Prüfliste vor dem Export (ungeprüfte Belege, fehlende Bezahlt-Daten, fehlende Kilometer …) und ein ZIP für den Steuerberater mit allen Tabellen, Rechnungen und Belegen. Sonstige Einnahmen ohne Rechnung (z. B. Verkauf eines alten Geräts) lassen sich ergänzen.
+  - **Export für die Betriebsprüfung**: alle Daten eines Jahres als Tabellen mit Beschreibung (index.xml nach dem Beschreibungsstandard für die Datenträgerüberlassung), dazu Rechnungen und Belege – so, wie das Finanzamt sie bei einer Prüfung anfordert.
   - **DATEV-Export**: Buchungsstapel (SKR 03 oder 04), den der Steuerberater direkt in DATEV einliest – mit Vorschau jeder Buchung und auf Wunsch mit allen Belegen.
   - **An den Steuerberater senden**: Export oder DATEV-Stapel mit einem Klick über das eigene Postfach – ist der Anhang zu groß, fragt die App, ob sie ohne die Belege senden soll.
   - **Abos**: Musikpool, DJ-Software & Co. einmal anlegen – wöchentlich bis alle paar Jahre oder im eigenen Rhythmus. Fällige Abbuchungen erscheinen zum Bestätigen; kommt die Rechnung als Mail oder PDF, hängt die App sie an, statt doppelt zu buchen. Preisänderungen ab einem Datum, Kündigung mit Enddatum, 10-Tage-Regel automatisch. Mit Mindestlaufzeit und Kündigungsfrist erinnert die App rechtzeitig, bevor sich ein Abo verlängert.
@@ -167,6 +173,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - **Handbuch in der App** (⚙ Einstellungen → Über die App): diese Anleitung mit Bildern und Suche – auch ohne Internet. Kleine **„i“** neben vielen Funktionen erklären kurz, was sie tun, und springen auf Wunsch an die passende Stelle im Handbuch.
 - **Benachrichtigungen**: einmal am Tag eine kurze Meldung mit dem, was neu ansteht – überfällige Rechnungen, Verträge, die nicht unterschrieben zurück sind, Angebote zum Nachfragen, fehlende Belege, Kündigungsfristen von Abos, ablaufende Garantien, Fristen von Unterlagen, fällige Sicherung; neue Belege aus dem Postfach sofort. In Home Assistant an der Glocke in der Seitenleiste, in der Desktop-Version als Mitteilung von Windows bzw. macOS – bewusst nicht aufs Handy.
 - **Schnellsuche** (Lupe oder Strg/⌘ + K) über Rechnungen, Angebote, Kunden, Belege, Unterlagen und Seiten – auch über den Text auf den Belegen (z. B. eine Seriennummer) – – für den Einstieg ein **Einrichtungs-Assistent**, der beim ersten Öffnen Absender, Steuer, Bank, Nummern und Aussehen abfragt, und ein **Rundgang** durch die App (beides jederzeit wiederholbar).
+- **Prüfung im Hintergrund**: Jede Sicherung wird gleich nach dem Anlegen geprüft, einmal pro Woche und nach jedem Update auch die Daten (fehlende Belege, Beträge, Datenbank) und der Speicher. Alte automatische Sicherungen räumt die App selbst auf; gemeldet wird nur, wenn etwas nicht stimmt. Nach einem Update zeigt **Was ist neu?** einmal kurz die Neuerungen.
 - **Verschlüsselte Sicherungen**: Mit einem Sicherungs-Passwort sind alle Sicherungen verschlüsselt – auch die automatische Tagessicherung der Desktop-Version, ohne dass man dafür etwas eingibt. Auf Wunsch landet jeden Tag eine verschlüsselte Komplettsicherung in einem Cloud-Ordner (Nextcloud, iCloud Drive, OneDrive, NAS).
 - Helles und dunkles Design (folgt der Geräteeinstellung, umschaltbar unten in der Seitenleiste bzw. oben rechts) mit wählbarer Akzentfarbe (Neon-Grün, Gold, Violett, Blau unter ⚙ Einstellungen → Über die App); die Menüleiste links lässt sich mit dem Knopf neben dem Logo ein- und ausklappen (sonst je nach Fensterbreite), nutzbar am Computer, Tablet und Handy – auf dem Handy mit Menüleiste unten in Daumenreichweite.
 
@@ -250,6 +257,20 @@ Sobald bei einer Position das Datum der Feier steht, schaut die App nach, ob du 
 Unter den Positionen fügt **＋ Nachlass** eine Zeile hinzu: Wert eintragen, **%** oder **€** wählen und eine Bezeichnung (z. B. „Stammkundenrabatt“ oder „Freitagsrabatt“). Der Betrag wird von den übrigen Positionen abgezogen und erscheint auf Angebot und Rechnung als eigene Zeile, z. B. „Stammkundenrabatt 10 %  −120,00 €“. Mit Umsatzsteuer wird vom Nettobetrag abgezogen; eine Anzahlung wird bei der Schlussrechnung weiterhin extra abgezogen. Wird aus dem Angebot eine Rechnung, kommt der Nachlass mit.
 
 ![Screenshot: Nachlass](docs/bilder/nachlass.png)
+
+### Zuschläge für besondere Termine
+
+Unter **⚙ Einstellungen → Rechnungen & Angebote → Zuschläge für besondere Termine** legst du einmal fest, wann ein Aufschlag fällig ist:
+
+- **an einem Tag** – z. B. Silvester (31.12.) +50 % oder Heiligabend (24.12.) +30 %,
+- **an gesetzlichen Feiertagen** – bundesweit oder mit den Feiertagen deines Bundeslands (z. B. Fronleichnam in Bayern),
+- **jeden …** Wochentag – z. B. Sonntag +15 %.
+
+**Beispiele einfügen** schlägt Silvester, Heiligabend und Feiertage vor; Namen und Prozente sind frei änderbar. Trägst du danach im Angebot oder in der Rechnung den **Tag der Feier** ein, kommt der passende Zuschlag als eigene Zeile dazu, z. B. „Zuschlag Silvester (31.12.) 50 %  +450,00 €“. Der Betrag richtet sich nach den übrigen Positionen und rechnet beim Ändern der Preise mit; ein **Nachlass** gilt auch auf den Zuschlag. Passen mehrere Regeln, gilt die mit dem höchsten Zuschlag – addiert wird nichts. Mit **✕** entfernst du den Zuschlag; für diesen Tag schlägt die App ihn dann nicht wieder vor. Änderst du den Tag, passt sich der Zuschlag an oder verschwindet. Bereits geschriebene Angebote und Rechnungen ändern sich nicht; wird aus dem Angebot eine Rechnung, kommt der Zuschlag mit.
+
+![Screenshot: Zuschläge einstellen](docs/bilder/zuschlaege.png)
+
+![Screenshot: Angebot mit Zuschlag für Silvester](docs/bilder/zuschlag-angebot.png)
 
 ### Preis-Spickzettel
 
@@ -646,6 +667,17 @@ In derselben Karte schlägt die App Kunden vor, die **keine Rechnung** mehr in d
 
 ![Screenshot: Aufbewahrungsfristen](docs/bilder/aufbewahrung.png)
 
+#### Export für die Betriebsprüfung
+
+Kommt eine Betriebsprüfung, darf das Finanzamt die Daten als Datei verlangen („Datenträgerüberlassung“ nach den GoBD). Unter **Finanzen → EÜR & Export → ⇩ Für die Betriebsprüfung** entsteht dafür eine ZIP-Datei für das gewählte Jahr:
+
+- **Tabellen** (CSV, UTF-8): Rechnungen, Rechnungspositionen, Zahlungseingänge, sonstige Einnahmen, Ausgaben, Fahrten und der Änderungsverlauf der Rechnungen,
+- **index.xml** mit der Beschreibung jeder Tabelle und Spalte nach dem Beschreibungsstandard des Finanzamts, dazu die passende `gdpdu-01-09-2004.dtd` – Prüfprogramme wie IDEA lesen damit alles auf einmal ein,
+- die **Rechnungen als PDF** und die **Belege** der Ausgaben (Dateiname beginnt mit der Nummer der Ausgabe aus der Tabelle),
+- eine **LIESMICH.txt** mit Inhalt und Zeilenzahlen.
+
+Die Daten sind dieselben wie in der App; es wird nichts verändert. Keine Steuerberatung – bei einer Prüfung am besten zusammen mit dem Steuerberater herausgeben.
+
 ## Einstellungen
 
 Alle Einstellungen werden **in der App** gemacht: oben rechts auf **⚙** klicken. Links stehen die Themen – **Absender & Bank, Rechnungen & Angebote, E-Mail, Belege & Ablage, Finanzen & Fahrten, Datensicherung, Benachrichtigungen, Über die App** –, rechts die Einstellungen dazu; **Einstellungen speichern** bleibt unten immer sichtbar. Fehlen Angaben für Rechnungen, zeigt ein roter Punkt am Thema, wo. Auf dem Handy stehen die Themen als Leiste oben.
@@ -663,7 +695,7 @@ Alle Einstellungen werden **in der App** gemacht: oben rechts auf **⚙** klicke
 | Finanzen & Fahrten | Fahrzeug (Privatfahrzeug mit Kilometerpauschale / Betriebsfahrzeug), Kilometersatz, Startadresse (Standard: eigene Adresse), Kartendienst OpenStreetMap ein/aus, „Fahrt erfassen“ bei neuen Rechnungen; **Rücklage fürs Finanzamt** in % vom Gewinn (Standard 25 %, 0 = aus); **Zeitaufwand je Auftritt** (Vorbereitung, Aufbau, Abbau – für den Stundenlohn); **Steuerberater & DATEV**: Mailadresse des Steuerberaters, Berater- und Mandantennummer, Kontenrahmen (SKR 03/04), eigene Konten |
 | E-Mail-Versand | eigene E-Mail-Adresse, Anbieter-Vorlage, Postausgangsserver (SMTP), Port, Verschlüsselung, Benutzername, Passwort, „Antworten an“, Kopie an mich, Textvorlagen für Rechnung / Angebot / Mahnung |
 
-Unten auf der Seite steht außerdem die installierte Version mit Link zum Changelog.
+Unten auf der Seite steht außerdem die installierte Version mit **Was ist neu?**.
 
 Die Angaben erscheinen in Absenderzeile, Gruß und Fußzeile jeder Rechnung und jedes Angebots. Fehlen Angaben für vollständige Rechnungen – Name, Straße, PLZ und Ort, IBAN und ohne Kleinunternehmerregelung die Steuernummer oder USt-IdNr. –, zeigt die App oben einen Hinweis, was fehlt, mit Link zu den Einstellungen.
 
@@ -698,7 +730,7 @@ Diese Anleitung gibt es auch in der App: **⚙ Einstellungen → Über die App �
 Unter **⚙ Einstellungen → Benachrichtigungen** schaltest du ein, dass die App sich von selbst meldet:
 
 - **Wann:** einmal am Tag zur eingestellten Uhrzeit (Standard 9:00 Uhr) eine Meldung mit allem, was **neu** ansteht. Jeder Punkt kommt nur einmal – eine überfällige Rechnung nach einer Woche noch einmal, falls sie dann immer noch offen ist. Neue Belege aus dem Postfach melden sich gleich nach dem Abholen.
-- **Was:** Rechnung überfällig, Vertrag seit einer Woche nicht unterschrieben zurück, Angebot nachfragen, neue Belege aus dem Postfach, Sicherung fällig, Belege fehlen noch (seit einer Woche, dann wöchentlich), Abo-Kündigungsfrist naht, Garantie läuft ab, Frist einer Unterlage naht – jedes einzeln abschaltbar. Darunter zeigt die App, was gerade anstehen würde.
+- **Was:** Rechnung überfällig, Vertrag seit einer Woche nicht unterschrieben zurück, Angebot nachfragen, neue Belege aus dem Postfach, Sicherung fällig, Belege fehlen noch (seit einer Woche, dann wöchentlich), Abo-Kündigungsfrist naht, Garantie läuft ab, Frist einer Unterlage naht, Problem bei Sicherung, Daten oder Speicher (seit 1.22, siehe [Prüfung & Speicher](#prüfung--speicher)) – jedes einzeln abschaltbar. Darunter zeigt die App, was gerade anstehen würde.
 - **Wohin – Home Assistant:** an der **Glocke** in der Seitenleiste von Home Assistant, nicht aufs Handy. Eine neue Meldung ersetzt die vorige. Dafür darf das Add-on seit 1.17 die Home-Assistant-Schnittstelle nutzen – nur für diese Meldung.
 - **Wohin – Desktop-Version:** als Mitteilung von Windows bzw. macOS. Gemeldet wird, solange die App geöffnet ist. Auf dem Mac erscheint sie als Mitteilung von „Skripteditor“; falls nichts kommt, unter Systemeinstellungen → Mitteilungen erlauben.
 - **Probemeldung senden** prüft die Einrichtung.
@@ -820,6 +852,26 @@ Unter **⚙ Einstellungen → Datensicherung & Export → Passwort festlegen** w
 
 ![Screenshot: Datensicherung mit Passwort](docs/bilder/sicherung.png)
 
+### Prüfung & Speicher
+
+Die App prüft sich selbst im Hintergrund – du musst nicht daran denken. Unter **⚙ Einstellungen → Datensicherung → Prüfung & Speicher** steht, wann zuletzt geprüft wurde und mit welchem Ergebnis:
+
+- **Sicherung:** Jede Sicherung wird gleich nach dem Anlegen geöffnet und geprüft – die automatische Tagessicherung der Desktop-Version, die Kopie in den Cloud-Ordner und jede heruntergeladene Sicherung (eine fehlerhafte wird gar nicht erst herausgegeben). Geprüft wird, ob die Datenbank lesbar und unbeschädigt ist und alle Belege vollständig drin sind. Einmal pro Woche legt die App außerdem eine **Probe-Sicherung** an, prüft sie und löscht sie wieder – so auch im Home-Assistant-Add-on, das selbst keine Sicherungen ablegt.
+- **Verschlüsselte Sicherungen** prüft die App vor dem Verschlüsseln auf ihren Inhalt und danach darauf, dass die Datei vollständig geschrieben ist. Öffnen lässt sie sich nur mit deinem Passwort: **Mit Passwort vollständig prüfen …** entschlüsselt die neueste Sicherung zur Probe (am Computer die letzte Tagessicherung, sonst eine frisch angelegte) – danach weißt du sicher, dass Sicherung und Passwort zusammenpassen.
+- **Daten:** einmal pro Woche und nach jedem Update – fehlen Belegdateien, Fotos von Barzahlungen, unterschriebene Verträge, Unterlagen oder Pakete von Jahresabschlüssen? Passt der Gesamtbetrag jeder Rechnung zu ihren Positionen, sind nicht mehr Zahlungen eingetragen als der Betrag? Ist die Datenbank in Ordnung? Funde stehen als Liste da, meist mit **ansehen →** zur Stelle. Geändert wird dabei nichts.
+- **Speicher:** wie viel Platz Datenbank, Belege, Verträge, Unterlagen, automatische Sicherungen und PDF-Kopien brauchen und wie viel auf dem Laufwerk noch frei ist. Unter 1 GB bzw. 5 % frei gilt als knapp.
+- **Aufräumen:** Sicherungen „vor dem Einspielen“ sammeln sich sonst an – die App löscht ältere selbst, die **neuesten 5 und alles aus den letzten 30 Tagen bleiben**. Tagessicherungen (14) und Sicherungen vor Updates (3) räumt sie wie bisher auf.
+
+Ist alles in Ordnung, merkst du davon nichts. Stimmt etwas nicht, erscheint auf der Startseite unter „Heute wichtig“ ein roter Hinweis (ein Klick führt zur Karte) und – falls eingeschaltet – eine **Benachrichtigung** („Problem bei Sicherung, Daten oder Speicher“). **Jetzt prüfen** startet alles sofort.
+
+![Screenshot: Prüfung & Speicher](docs/bilder/pruefung.png)
+
+### Was ist neu?
+
+Nach einem Update zeigt die App beim ersten Öffnen einmal kurz, was neu ist – in ein paar Sätzen, ohne Technik. Bei einer neuen Installation kommt das Fenster nicht. Unter **⚙ Einstellungen → Über die App → Was ist neu?** lässt es sich jederzeit wieder öffnen; die Einzelheiten stehen im [Changelog](rechnungen/CHANGELOG.md).
+
+![Screenshot: Was ist neu?](docs/bilder/neuigkeiten.png)
+
 ## Changelog
 
 Alle Änderungen je Version stehen in [rechnungen/CHANGELOG.md](rechnungen/CHANGELOG.md) – Home Assistant zeigt sie auch beim Update an.
@@ -927,12 +979,16 @@ rechnungen/
     unterlagen.py        Unterlagen: Gewerbeanmeldung, Bescheide, Versicherungen … mit Fristen
     aufbewahrung.py      Aufbewahrungsfristen je Jahr, „Jahr aufräumen“, alte Kundendaten löschen (DSGVO)
     selbstupdate.py      Selbst-Update der Desktop-App: Paket laden, Prüfsumme, Sicherung, Tausch-Skript
+    zuschlaege.py        Zuschläge für besondere Termine, gesetzliche Feiertage je Bundesland
+    pruefung.py          Prüfung im Hintergrund: Sicherungen, Datencheck, Speicher, alte Sicherungen aufräumen
+    betriebspruefung.py  Export für die Betriebsprüfung (CSV + index.xml nach GDPdU-Beschreibungsstandard)
+    neuigkeiten.py       „Was ist neu?“ nach einem Update (Texte in neuigkeiten.md)
     pdf_stile.py         PDF-Stile Klassisch, Kräftig, Farbig (Akzentfarbe, Logo) für Rechnungen, Angebote, Mahnungen
     static/              Oberfläche (HTML, CSS, JavaScript; vertraege.js = Dokumente, kundenakte.js = Kundenakte und Vertrag → Rechnung,
                          rundgang.js = Rundgang und Schnellsuche, einrichtung.js = Einrichtungs-Assistent, sicherung.js = Sicherungs-Passwort, handy.js = Menüleiste unten,
                          einstellungen.js = Einstellungen nach Themen, Postfach, Handbuch, stundenlohn.js = Stundenlohn und DATEV,
                          steuerberater.js = An den Steuerberater senden und Garantien, design.js = Seitenkopf, Akzentfarbe,
-                         unterlagen.js = Unterlagen, aufbewahrung.js = Aufbewahrungsfristen und alte Kundendaten,
+                         unterlagen.js = Unterlagen, aufbewahrung.js = Aufbewahrungsfristen und alte Kundendaten, zuschlaege.js = Zuschläge, pruefung.js = Prüfung & Speicher und Betriebsprüfung, neuigkeiten.js = Was ist neu?,
                          design.css = Aussehen seit 1.19.4, fonts/ = Schriften Inter und Libre Baskerville,
                          pdfstile/ = Vorschaubilder der PDF-Stile, erzeugt von docs/pdfstil_bilder.py)
 desktop/
@@ -952,6 +1008,6 @@ tests/                   Automatische Tests (pytest): API, PDFs, Pflichtangaben,
 
 ### Neue Version veröffentlichen
 
-`version` in `rechnungen/config.yaml` erhöhen, einen Eintrag in `rechnungen/CHANGELOG.md` ergänzen, committen und pushen. Home Assistant bietet das Update dann unter **Apps → App-Store → ⋮ → Nach Updates suchen** an. Für die Desktop-Version zusätzlich einen Tag `desktop-v<Version>` pushen – GitHub Actions baut dann die Windows- und Mac-Pakete und veröffentlicht sie als Release, zusammen mit `SHA256SUMS.txt` (Prüfsummen für das Selbst-Update).
+`version` in `rechnungen/config.yaml` erhöhen, einen Eintrag in `rechnungen/CHANGELOG.md` und ein paar Sätze in Alltagssprache in `rechnungen/app/neuigkeiten.md` (für „Was ist neu?“) ergänzen, committen und pushen. Home Assistant bietet das Update dann unter **Apps → App-Store → ⋮ → Nach Updates suchen** an. Für die Desktop-Version zusätzlich einen Tag `desktop-v<Version>` pushen – GitHub Actions baut dann die Windows- und Mac-Pakete und veröffentlicht sie als Release, zusammen mit `SHA256SUMS.txt` (Prüfsummen für das Selbst-Update).
 
 > Hinweis: Das Basis-Image ist im `Dockerfile` fest vorgegeben. Eine `build.yaml` wird vom Supervisor nicht beachtet – er würde sonst sein Alpine-Image verwenden, in dem `apt-get` fehlt.

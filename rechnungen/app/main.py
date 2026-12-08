@@ -30,6 +30,10 @@ import kundenakte
 import unterlagen
 import aufbewahrung
 import selbstupdate
+import zuschlaege
+import neuigkeiten
+import pruefung
+import betriebspruefung
 import handbuch
 import meldungen
 import termine
@@ -64,6 +68,10 @@ app.register_blueprint(handbuch.bp)    # Handbuch in der App (seit 1.16)
 app.register_blueprint(unterlagen.bp)   # Unterlagen: Gewerbeanmeldung, Bescheide … (seit 1.20)
 app.register_blueprint(aufbewahrung.bp)  # Aufbewahrungsfristen, alte Kundendaten löschen (seit 1.21)
 app.register_blueprint(meldungen.bp)   # Benachrichtigungen (seit 1.17)
+app.register_blueprint(zuschlaege.bp)   # Zuschläge für besondere Termine (seit 1.22)
+app.register_blueprint(neuigkeiten.bp)  # „Was ist neu?“ nach einem Update (seit 1.22)
+app.register_blueprint(pruefung.bp)     # Sicherung/Daten prüfen, Speicher (seit 1.22)
+app.register_blueprint(betriebspruefung.bp)  # Export für die Betriebsprüfung (seit 1.22)
 app.register_blueprint(termine.bp)     # Termin schon belegt? (seit 1.17)
 app.register_blueprint(datev.bp)       # DATEV-Export (seit 1.19)
 app.register_blueprint(stundenlohn.bp)  # Stundenlohn je Auftritt (seit 1.19)
@@ -801,6 +809,30 @@ def _nachlass(positionen):
     return []
 
 
+def _zuschlag(positionen):
+    """Seit 1.22: eine Position „Zuschlag“ (Silvester, Feiertag …) – Prozent auf die übrigen Positionen (ohne Nachlass
+    und Anzahlungs-Abzüge). Der Betrag wird hier berechnet. Rückgabe: Fehlertexte."""
+    zs = [p for p in positionen if p.get("zuschlag")]
+    if not zs:
+        return []
+    if len(zs) > 1:
+        return ["Bitte nur einen Zuschlag je Beleg"]
+    p, z = zs[0], zs[0]["zuschlag"]
+    try:
+        prozent = round(float(str(z.get("prozent")).replace(",", ".")), 2) if isinstance(z, dict) else None
+    except (TypeError, ValueError):
+        prozent = None
+    if prozent is None or not 0 < prozent <= 200:
+        return ["Zuschlag ungültig – bitte zwischen 0 und 200 %"]
+    basis = round(sum(q["preis"] for q in positionen if q is not p and not q.get("anzahlung_id") and not q.get("nachlass")
+                      and isinstance(q.get("preis"), float)), 2)
+    p["zuschlag"] = {"prozent": prozent}
+    p["preis"] = round(max(basis, 0) * prozent / 100, 2)
+    if not p.get("lieferdatum"):
+        p["lieferdatum"] = max((q.get("lieferdatum") or "" for q in positionen if q is not p), default="")
+    return []
+
+
 def _validate_invoice(data, inv_id=None, check_number=True, art="rechnung", pflicht=True):
     """pflicht=False (PDF-Vorschau): Pflichtangaben einer Rechnung noch nicht erzwingen."""
     angebot = art == "angebot"
@@ -830,6 +862,7 @@ def _validate_invoice(data, inv_id=None, check_number=True, art="rechnung", pfli
             p["preis"] = round(float(p.get("preis") or 0), 2)
         except (TypeError, ValueError):
             errors.append(f"Ungültiger Preis bei '{p['beschreibung'][:30]}'")
+    errors += _zuschlag(positionen)   # vor dem Nachlass: der Nachlass gilt auch auf den Zuschlag
     errors += _nachlass(positionen)
     if not angebot and not (data.get("zahlungsbedingung") or "").strip():
         errors.append("Zahlungsbedingung fehlt")
@@ -851,7 +884,8 @@ def _validate_invoice(data, inv_id=None, check_number=True, art="rechnung", pfli
         "kunde_id": kunde.get("id"),
         "positionen": [{"beschreibung": p["beschreibung"].strip(),
                         "lieferdatum": p.get("lieferdatum") or "",
-                        "preis": p["preis"]} | ({"nachlass": p["nachlass"]} if p.get("nachlass") else {}) for p in positionen],
+                        "preis": p["preis"]} | ({"nachlass": p["nachlass"]} if p.get("nachlass") else {})
+                       | ({"zuschlag": p["zuschlag"]} if p.get("zuschlag") else {}) for p in positionen],
         "zahlungsbedingung": (data.get("zahlungsbedingung") or "").strip(),
     }
     doc |= _steuer(sum(p["preis"] for p in positionen))
@@ -1330,6 +1364,13 @@ def backup_download():
         return _fehler("Sicherungen sind verschlüsselt – bitte mit dem Sicherungs-Passwort herunterladen.", 409)
     buf = tempfile.TemporaryFile()   # mit allen Belegen schnell einige 100 MB: über eine Datei, nicht im Arbeitsspeicher
     sicherung_schreiben(buf)
+    buf.seek(0)
+    try:                             # seit 1.22: nur eine geprüfte Sicherung herausgeben
+        e = pruefung.zip_pruefen(buf)
+    except pruefung.SicherungKaputt as fehler:
+        pruefung.sicherung_merken(False, str(fehler), "download")
+        return _fehler(f"Die Sicherung ist fehlerhaft und wurde nicht heruntergeladen: {fehler}", 500)
+    pruefung.sicherung_merken(True, pruefung._anzahl_text(e["anzahl"]), "download")
     db.save_settings({"_letzte_sicherung": datetime.now().isoformat(timespec="seconds")})   # für die Erinnerung
     name = f"DJ-Office-Studio-Sicherung_{date.today():%Y-%m-%d}.zip"
     buf.seek(0)
@@ -2295,6 +2336,7 @@ if __name__ == "__main__":
     finanzen.ordner_waechter_starten()   # Belege-Ordner regelmäßig einlesen
     postfach.waechter_starten()          # seit 1.16: Belege aus dem Postfach
     meldungen.waechter_starten()         # seit 1.17: Benachrichtigungen
+    pruefung.waechter_starten()          # seit 1.22: Sicherung/Daten/Speicher prüfen
     finanzen.texterkennung_starten()     # Fotos und Scans im Hintergrund lesen
     port = int(os.environ.get("PORT", "8099"))
     print(f"DJ Office Studio läuft auf Port {port}")

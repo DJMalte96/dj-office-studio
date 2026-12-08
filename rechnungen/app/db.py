@@ -507,6 +507,8 @@ def init():
             con.execute("INSERT OR IGNORE INTO einstellungen (schluessel, wert) VALUES ('_rundgang_anbieten', 'true')")
             # seit 1.19.12: Einrichtungs-Assistent beim ersten Öffnen (vor dem Rundgang)
             con.execute("INSERT OR IGNORE INTO einstellungen (schluessel, wert) VALUES ('_einrichtung_anbieten', 'true')")
+            # seit 1.22: neue Installation – „Was ist neu?“ erst nach dem nächsten Update zeigen
+            con.execute("INSERT OR IGNORE INTO einstellungen (schluessel, wert) VALUES ('_neu_gesehen', '\"*\"')")
         if con.execute("SELECT COUNT(*) FROM zahlungsbedingungen").fetchone()[0] == 0:
             con.executemany(
                 "INSERT INTO zahlungsbedingungen (titel, text, sortierung) VALUES (?, ?, ?)",

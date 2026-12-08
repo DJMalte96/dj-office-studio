@@ -34,6 +34,7 @@ ARTEN = {   # Schlüssel → Beschriftung in den Einstellungen
     "kuendigung": "Abo-Kündigungsfrist naht",
     "garantie": "Garantie läuft ab",
     "unterlagen": "Frist einer Unterlage naht",   # seit 1.20
+    "pruefung": "Problem bei Sicherung, Daten oder Speicher",   # seit 1.22
 }
 VERTRAG_TAGE = 7          # so lange nach dem Verschicken darf ein Vertrag unterwegs sein
 TAKT = 300                # Hintergrund prüft alle 5 Minuten, ob die Uhrzeit erreicht ist
@@ -143,6 +144,9 @@ def anstehend(heute=None, a=None):
                 else f"gültig bis {_de(u['gueltig_bis'])} (noch {u['frist_tage']} {'Tag' if u['frist_tage'] == 1 else 'Tage'})")
         punkte.append({"art": "unterlagen", "schluessel": f"unterlage|{u['id']}|{u['gueltig_bis']}",
                        "text": f"Unterlage „{u['titel'][:60]}“: {wann}"})
+    import pruefung   # seit 1.22: Ergebnis der Prüfung im Hintergrund – nur wenn etwas nicht stimmt
+    for p in pruefung.probleme():
+        punkte.append({"art": "pruefung", "schluessel": p["schluessel"], "wieder": 7, "text": p["text"]})
     intervall = int(a.get("sicherung_erinnerung_tage", 30) or 0)
     letzte = a.get("_letzte_sicherung")
     if intervall:

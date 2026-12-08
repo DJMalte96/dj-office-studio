@@ -1529,3 +1529,32 @@ dialog.einrichtung .ein-stile button[aria-checked="true"] { border-color: var(--
 /* Seit 1.21: Selbst-Update im Update-Hinweis */
 .update-fortschritt { font-size: 13px; }
 .update-fortschritt.fehler { color: var(--danger); font-weight: 600; }
+
+/* ---------- seit 1.22: Zuschläge, Prüfung & Speicher, Was ist neu ---------- */
+.pos.zuschlag .preis { background: transparent; border-style: dashed; }
+.zs-liste { display: grid; gap: 8px; margin: 10px 0; }
+.zs-zeile { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; }
+.zs-zeile input, .zs-zeile select { width: auto; margin: 0; }
+.zs-zeile .zs-name { flex: 1 1 160px; }
+.zs-zeile .zs-tag { width: 80px; }
+.zs-zeile .zs-prozent { width: 72px; }
+.zs-zeile .zs-proz { display: inline-flex; gap: 4px; align-items: center; margin: 0; white-space: nowrap; }
+.zs-land-label select { width: auto; margin-left: 6px; }
+.pr-stand { display: grid; gap: 10px; margin: 8px 0 12px; }
+.pr-zeile { display: flex; gap: 10px; align-items: flex-start; }
+.pr-sym { flex: 0 0 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; border: 1px solid var(--border); color: var(--muted); }
+.pr-zeile.ok .pr-sym { color: var(--ink); border-color: var(--primary-d); }
+.pr-zeile.fehler .pr-sym { color: var(--danger); border-color: var(--danger); }
+.pr-funde { margin: 0 0 12px; padding-left: 20px; font-size: 14px; }
+.pr-funde li { margin: 3px 0; }
+.pr-funde li.schwer { color: var(--danger); }
+.pr-speicher { display: grid; gap: 6px; margin: 6px 0; }
+.pr-balken { display: grid; grid-template-columns: minmax(120px, 190px) 1fr 80px; gap: 10px; align-items: center; font-size: 13px; }
+.pr-bar { height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; }
+.pr-bar i { display: block; height: 100%; border-radius: 4px; background: var(--neon); }
+.pr-balken .num { text-align: right; color: var(--muted); }
+#pruef-pw-zeile input { width: 220px; margin: 0; }
+.neu-dialog { max-width: 620px; }
+.neu-dialog h3 { margin: 14px 0 4px; }
+.neu-liste { margin: 8px 0 12px; padding-left: 20px; line-height: 1.5; }
+.neu-liste li { margin: 6px 0; }

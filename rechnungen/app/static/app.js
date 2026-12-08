@@ -748,6 +748,13 @@ function addPosition(p = {}) {
     pos.dataset.nlText = (p.beschreibung || "Nachlass").replace(/\s*\d+(?:[.,]\d+)?\s*%$/, "") || "Nachlass";
     $(".preis", pos).readOnly = true;
   }
+  if (p.zuschlag) {                 // seit 1.22: Zuschlag (Silvester, Feiertag …) – Betrag aus dem Prozentsatz (zuschlaege.js)
+    pos.classList.add("zuschlag");
+    pos.dataset.zsProzent = p.zuschlag.prozent;
+    if (p.zsDatum) pos.dataset.zsDatum = p.zsDatum;
+    $(".preis", pos).readOnly = true;
+    $(".preis", pos).title = "Wird aus dem Prozentsatz auf die übrigen Positionen berechnet";
+  }
   if (p.anzahlung_id) {             // Abzug einer Anzahlung (Schlussrechnung) – Betrag kommt aus der Anzahlungsrechnung
     pos.dataset.anzahlung = p.anzahlung_id;
     pos.classList.add("abzug");
@@ -786,6 +793,7 @@ function addPosition(p = {}) {
   });
 
   if (p.nachlass) $("#positionen .pos.abzug")?.before(pos);
+  if (p.zuschlag) $("#positionen .pos.nachlass, #positionen .pos.abzug")?.before(pos);
   if (!pos.isConnected) $("#positionen").append(pos);
   if (p.nachlass) nlZeigen();
   updateTotal();
@@ -855,6 +863,7 @@ new MutationObserver(pflichtfelder).observe($("#positionen"), { childList: true 
 
 /* Summe im Editor – ohne Kleinunternehmerregelung mit Nettobetrag, Umsatzsteuer und Bruttobetrag */
 function updateTotal() {
+  if (typeof zsRechnen === "function") zsRechnen();   // seit 1.22 (zuschlaege.js) – vor dem Nachlass
   nlRechnen();
   const netto = $$("#positionen .preis").reduce((s, i) => s + (Number(i.value) || 0), 0);
   const ust = istUst() ? Math.round(netto * ustSatz()) / 100 : 0;
@@ -1097,6 +1106,7 @@ function readForm() {
       preis: $(".preis", pos).value,
       anzahlung_id: pos.dataset.anzahlung ? Number(pos.dataset.anzahlung) : undefined,
       nachlass: pos.dataset.nlArt ? { art: pos.dataset.nlArt, wert: Number(pos.dataset.nlWert) || 0 } : undefined,
+      zuschlag: pos.dataset.zsProzent ? { prozent: Number(pos.dataset.zsProzent) || 0 } : undefined,
     })),
   };
 }
@@ -1248,7 +1258,7 @@ async function kopiere(art, beleg) {
   if (beleg.zahlungsbedingung) setZahlung(beleg.zahlungsbedingung);
   if (art === "angebot") $("#a-hinweise").value = beleg.hinweise || "";
   $("#positionen").innerHTML = "";
-  beleg.positionen.filter(p => !p.anzahlung_id).forEach(p => addPosition({ beschreibung: p.beschreibung, preis: p.preis, nachlass: p.nachlass }));
+  beleg.positionen.filter(p => !p.anzahlung_id).forEach(p => addPosition({ beschreibung: p.beschreibung, preis: p.preis, nachlass: p.nachlass, zuschlag: p.zuschlag }));
   setVeranstaltung(beleg.veranstaltungsort);
   updateTotal();
   showTab("neu");
@@ -2781,6 +2791,8 @@ async function renderStart() {
   // Nach der Feier erinnern Vertrag bzw. angenommenes Angebot an die Rechnung – siehe kaStartChips (kundenakte.js)
   for (const g of (eu?.grenzen?.hinweise || []).filter(g => g.stufe === "rot")) wichtig.push(["rot", "! Kleinunternehmer-Grenze", `data-start="finanzen" title="${esc(g.text)}"`]);
   if (sich.faellig) wichtig.push(["rot", "⇩ Sicherung fällig", `data-start="sichern"`]);
+  for (const p of (await api("pruefung/kurz").catch(() => ({ probleme: [] }))).probleme)   // seit 1.22: Prüfung im Hintergrund
+    wichtig.push(["rot", `⚠ ${esc(p.text)}`, `data-start="pruefung"`]);
   const kaChips = kaStartChips(heute);   // Vertrag → Rechnung, Stammkunden (kundenakte.js)
   const erster = Object.entries(termine).filter(([t]) => t > heute).sort(([a], [b]) => a < b ? -1 : 1)[0];
 
@@ -2904,6 +2916,7 @@ $("#start").addEventListener("click", async e => {
       case "garantie": showTab("ausgaben"); return setTimeout(() => oeffneBeleg(Number(b.dataset.id)), 300);
       case "unterlage": return oeffneUnterlage(Number(b.dataset.id));
       case "einstellungen": return $("#einstellungen-btn").click();
+      case "pruefung": return pruefungZeigen();   // pruefung.js
       case "zu-karte": {
         const z = $(`#start ${b.dataset.ziel}`);
         z?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -2952,6 +2965,7 @@ $("#start").addEventListener("click", async e => {
     await renderStart();
     if (typeof einrichtungAnbieten === "function" && einrichtungAnbieten()) return;   // seit 1.19.12: zuerst einrichten (einrichtung.js)
     if (typeof rundgangAnbieten === "function") rundgangAnbieten();   // nur bei neuer Installation (rundgang.js)
+    if (typeof neuigkeitenAnbieten === "function") setTimeout(neuigkeitenAnbieten, 600);   // seit 1.22: nach einem Update
   } catch (e) {
     toast("Laden fehlgeschlagen: " + e.message, true);
   }

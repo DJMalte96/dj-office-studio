@@ -190,6 +190,14 @@ with db.connect() as con:
 inv041 = next(r for r in c.get("/api/rechnungen").get_json() if r["nummer"] == "041")
 inv041["positionen"][0]["preis"] = float(inv041["positionen"][0]["preis"]) + 50
 c.put(f"/api/rechnungen/{inv041['id']}", json=inv041)
+# seit 1.22: Zuschläge – Beispiele, Feiertage in Bayern
+c.put("/api/zuschlaege", json={"bundesland": "BY", "regeln": [
+    {"name": "Silvester", "art": "datum", "wert": "12-31", "prozent": 50}, {"name": "Heiligabend", "art": "datum", "wert": "12-24", "prozent": 30},
+    {"name": "Feiertag", "art": "feiertag", "wert": "", "prozent": 25}]})
+# seit 1.22: Speicher – feste Werte statt der Platte des Rechners, auf dem die Bilder entstehen
+import pruefung  # noqa: E402
+from collections import namedtuple  # noqa: E402
+pruefung._platz = lambda _p: namedtuple("du", "total used free")(64 * 1024 ** 3, 23 * 1024 ** 3, 41 * 1024 ** 3)
 
 
 def ausgabe(datum, lieferant, betrag, kategorie, beschreibung=""):
@@ -285,6 +293,36 @@ with sync_playwright() as p:
     page.evaluate("document.querySelector('[name=pdf_ordner]').value = '/share/rechnungen'")   # üblicher Pfad statt Temp-Ordner
     page.mouse.move(5, 890)
     page.screenshot(path=str(ZIEL / "einstellungen.png"), full_page=True)
+    # seit 1.22: Zuschläge, Prüfung & Speicher, Was ist neu?
+    page.evaluate("einstellungenThema('belege-re')")
+    page.wait_for_timeout(500)
+    page.locator("#zuschlag-karte").screenshot(path=str(ZIEL / "zuschlaege.png"))
+    page.evaluate("pruefungZeigen()")
+    page.wait_for_timeout(800)
+    page.click("#pruef-jetzt")
+    page.wait_for_timeout(3000)
+    page.mouse.move(5, 890)
+    page.locator("#pruef-karte").screenshot(path=str(ZIEL / "pruefung.png"))
+    page.evaluate("einstellungenThema('app')")
+    page.click("#neu-zeigen")
+    page.wait_for_timeout(700)
+    page.locator("#neu-dialog").screenshot(path=str(ZIEL / "neuigkeiten.png"))
+    page.click("#neu-ok")
+    page.evaluate("einstellungenThema('absender')")
+    # Angebot für Silvester: Zuschlag kommt als eigene Zeile dazu
+    page.evaluate("neuesAngebot()")
+    page.wait_for_timeout(900)
+    erste = page.locator("#positionen .pos").first
+    erste.locator(".tb").select_option("frei")
+    erste.locator(".beschreibung").fill("DJ – Silvesterparty – 21:00 Uhr bis 3:00 Uhr")
+    erste.locator(".preis").fill("900")
+    erste.locator(".lieferdatum").fill("2026-12-31")
+    erste.locator(".lieferdatum").dispatch_event("change")
+    page.wait_for_timeout(1200)
+    page.evaluate("document.activeElement && document.activeElement.blur()")
+    page.wait_for_timeout(3500)     # bis die Meldung unten verschwunden ist
+    page.locator("#positionen").locator("xpath=ancestor::*[contains(@class,'card')][1]").screenshot(path=str(ZIEL / "zuschlag-angebot.png"))
+    page.evaluate("resetForm()")
 
     # Versand-Dialog für Rechnung 041
     oeffne(page, "Rechnungen", "liste")
@@ -656,7 +694,7 @@ with sync_playwright() as p:
     erste.locator(".lieferdatum").fill(d(-2))
     erste.locator(".preis").fill("960")
     page.click("#pos-add")
-    zweite = page.locator("#positionen .pos").nth(1)
+    zweite = page.locator("#positionen .pos:not(.zuschlag)").nth(1)   # an einem Feiertag kommt ein Zuschlag dazu (seit 1.22)
     zweite.locator(".tb").select_option(value="frei")
     zweite.locator(".beschreibung").fill("Fahrtkosten")
     zweite.locator(".preis").fill("60")

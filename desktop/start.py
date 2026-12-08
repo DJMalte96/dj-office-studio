@@ -97,11 +97,26 @@ def automatische_sicherung(db, behalten=14):
                     tmp.unlink(missing_ok=True)
             else:
                 db.sichern(str(ziel))
+            sicherung_pruefen(ziel_v if pub else ziel)
         alle = sorted(list(ordner.glob("rechnungen_*.db")) + list(ordner.glob("rechnungen_*.db.djos")), key=lambda p: p.name)
         for alt in alle[:-behalten]:
             alt.unlink()
     except OSError as e:
         print(f"Automatische Sicherung fehlgeschlagen: {e}")
+
+
+def sicherung_pruefen(pfad):
+    """Seit 1.22: die eben angelegte Tagessicherung gleich prüfen (verschlüsselt: vollständig geschrieben)."""
+    try:
+        import pruefung
+        text = pruefung.datei_pruefen(str(pfad))
+        pruefung.sicherung_merken(True, f"{pfad.name}: {text}", "automatisch")
+    except Exception as e:   # noqa: BLE001 – SicherungKaputt oder Lesefehler: melden, den Start nicht aufhalten
+        try:
+            import pruefung
+            pruefung.sicherung_merken(False, f"{pfad.name}: {e}", "automatisch")
+        except Exception:   # noqa: BLE001
+            print(f"Prüfung der Sicherung fehlgeschlagen: {e}")
 
 
 def ordner_oeffnen(pfad):
@@ -191,6 +206,7 @@ def main():
     webapp.postfach.waechter_starten()          # seit 1.16: Belege aus dem Postfach
     webapp.meldungen.DESKTOP_ZUSTELLER = webapp.meldungen.desktop_melden   # seit 1.17
     webapp.meldungen.waechter_starten()         # Benachrichtigungen
+    webapp.pruefung.waechter_starten()          # seit 1.22: Sicherung/Daten/Speicher prüfen
     webapp.finanzen.texterkennung_starten()     # Fotos und Scans im Hintergrund lesen
     threading.Thread(target=server.run, daemon=True).start()
     url = f"http://127.0.0.1:{port}/"

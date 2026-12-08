@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  actions: read      # seit 1.22: „Schon getestet?“ liest frühere Läufe
 
 jobs:
   build:
@@ -45,7 +46,25 @@ jobs:
           pip download "$NUMPY" --no-deps --only-binary :all: --platform "macosx_13_0_$(uname -m)" -d "$RUNNER_TEMP/numpy"
           pip install --force-reinstall --no-deps "$RUNNER_TEMP"/numpy/*.whl
 
+      # Seit 1.22: Beim Veröffentlichen (Tag) nicht noch einmal alles testen, wenn genau dieser Stand schon
+      # vollständig grün war (Lauf „Desktop-App“ von Hand gestartet, derselbe Commit) – spart ~35 Minuten unter Windows.
+      - name: Schon getestet?
+        id: getestet
+        if: startsWith(github.ref, 'refs/tags/desktop-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          N=$(gh api "repos/${{ github.repository }}/actions/runs?head_sha=${{ github.sha }}&event=workflow_dispatch&status=success&per_page=20" \
+            --jq '[.workflow_runs[] | select(.name == "Desktop-App")] | length' || echo 0)
+          if [ "${N:-0}" -gt 0 ]; then
+            echo "ja=1" >> "$GITHUB_OUTPUT"
+            echo "::notice::Dieser Stand wurde schon vollständig getestet (${N} grüne Läufe) – Tests werden übersprungen."
+          else
+            echo "Kein grüner Testlauf für diesen Stand – es wird vollständig getestet."
+          fi
+
       - name: Tests
+        if: steps.getestet.outputs.ja != '1'
         run: |
           pytest -q tests --junitxml=pytest.xml || {
           python - <<'PY'

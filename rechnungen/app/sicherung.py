@@ -102,11 +102,25 @@ def verschluesselt_schreiben(ziel_pfad):
     pub, priv = schluessel()
     if not pub:
         raise RuntimeError("Kein Sicherungs-Passwort festgelegt")
+    import pruefung   # seit 1.22: Inhalt vor dem Verschlüsseln und die fertige Datei prüfen
     with tempfile.TemporaryFile() as zip_tmp:
         anzahl = _main().sicherung_schreiben(zip_tmp)
+        groesse = zip_tmp.tell()
+        zip_tmp.seek(0)
+        try:
+            e = pruefung.zip_pruefen(zip_tmp)
+        except pruefung.SicherungKaputt as fehler:
+            pruefung.sicherung_merken(False, str(fehler), "verschluesselt")
+            raise RuntimeError(f"Die Sicherung ist fehlerhaft: {fehler}") from None
         zip_tmp.seek(0)
         with open(ziel_pfad, "wb") as ziel:
             vs.verschluesseln(zip_tmp, ziel, pub, priv)
+    try:
+        pruefung.verschluesselt_pruefen(ziel_pfad, groesse)
+    except pruefung.SicherungKaputt as fehler:
+        pruefung.sicherung_merken(False, str(fehler), "verschluesselt")
+        raise RuntimeError(f"Die Sicherung ist fehlerhaft: {fehler}") from None
+    pruefung.sicherung_merken(True, pruefung._anzahl_text(e["anzahl"]) + " (Inhalt vor dem Verschlüsseln, Datei vollständig)", "verschluesselt")
     return anzahl
 
 
@@ -195,7 +209,7 @@ def tageskopie(heute=None, erzwingen=False):
             _entfernen(os.path.join(ordner, n))
         db.save_settings({"_kopie_am": datetime.now().isoformat(timespec="seconds"), "_kopie_fehler": None})
         return name
-    except OSError as e:
+    except (OSError, RuntimeError) as e:   # RuntimeError: Prüfung der Sicherung fehlgeschlagen (seit 1.22)
         for rest in glob.glob(glob.escape(ziel) + ".teil"):
             _entfernen(rest)
         db.save_settings({"_kopie_fehler": e.strerror or str(e)})

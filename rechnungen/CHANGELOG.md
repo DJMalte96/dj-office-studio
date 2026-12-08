@@ -2,6 +2,21 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.22.0 – 2026-12-08
+
+### Neu
+- **Sicherung wird geprüft**: Jede Sicherung wird gleich nach dem Anlegen geöffnet und geprüft – Tagessicherung der Desktop-Version, Kopie in den Cloud-Ordner und jede heruntergeladene Sicherung (eine fehlerhafte wird nicht herausgegeben). Geprüft werden Datenbank (lesbar, `integrity_check`), alle Dateien (Prüfsummen im ZIP) und die Zahl der Belege. Verschlüsselte Sicherungen: Inhalt vor dem Verschlüsseln, danach vollständiger Aufbau der Datei und genaue Größe; **Mit Passwort vollständig prüfen …** entschlüsselt die neueste zur Probe. Einmal pro Woche zusätzlich eine Probe-Sicherung (auch im Add-on).
+- **Datencheck im Hintergrund** (wöchentlich und nach jedem Update): fehlende Belegdateien, Fotos von Barzahlungen, unterschriebene Verträge, Anlagen, Unterlagen und Abschluss-Pakete; Gesamtbetrag passt nicht zu den Positionen; mehr Zahlungen als der Betrag; Datenbank beschädigt oder mit verwaisten Verweisen. Ändert nichts.
+- **Speicher im Blick** (⚙ Einstellungen → Datensicherung → Prüfung & Speicher): Platzbedarf von Datenbank, Belegen, Verträgen, Unterlagen, automatischen Sicherungen und PDF-Kopien, freier Platz (knapp unter 1 GB bzw. 5 %). Sicherungen „vor dem Einspielen“ werden aufgeräumt – die neuesten 5 und alles aus den letzten 30 Tagen bleiben.
+- Probleme melden sich nur, wenn es welche gibt: roter Hinweis auf der Startseite und Benachrichtigung „Problem bei Sicherung, Daten oder Speicher“ (abschaltbar).
+- **Zuschläge für besondere Termine** (⚙ Einstellungen → Rechnungen & Angebote): an einem Tag (Silvester, Heiligabend …), an gesetzlichen Feiertagen (bundesweit oder je Bundesland) oder an einem Wochentag, je mit Prozentsatz. Mit dem Tag der Feier kommt der Zuschlag im Angebot bzw. in der Rechnung als eigene Zeile dazu (löschbar, passt sich beim Ändern des Tages an); den Betrag rechnet der Server, ein Nachlass gilt auch auf den Zuschlag; bei mehreren Treffern gilt der höchste.
+- **Export für die Betriebsprüfung** (Finanzen → EÜR & Export): ZIP je Jahr mit Rechnungen, Positionen, Zahlungseingängen, sonstigen Einnahmen, Ausgaben, Fahrten und Änderungsverlauf als CSV, `index.xml` nach dem GDPdU-Beschreibungsstandard samt `gdpdu-01-09-2004.dtd`, Rechnungs-PDFs, Belegen und LIESMICH.txt.
+- **„Was ist neu?“**: Nach einem Update zeigt die App einmal kurz die Neuerungen in Alltagssprache (nicht bei neuer Installation); jederzeit unter ⚙ Einstellungen → Über die App.
+- Schnellsuche findet Zuschläge, Prüfung & Speicher, Betriebsprüfung und „Was ist neu?“.
+
+### Intern
+- Veröffentlichen geht schneller: Der Desktop-Build für einen Release-Tag überspringt die Tests, wenn genau dieser Stand schon vollständig grün getestet wurde.
+
 ## 1.21.0 – 2026-12-06
 
 ### Neu

@@ -459,6 +459,15 @@
             <label class="inline"><input type="checkbox" name="anfahrt_hin_rueck"> Hin- und Rückfahrt berechnen</label>
             <p class="hint">Die Entfernung zum Veranstaltungsort kommt aus OpenStreetMap, wenn das unter Fahrten eingeschaltet ist – sonst trägst du sie ein. Das ist der Preis für den Kunden, unabhängig von der Kilometerpauschale für deine eigene EÜR.</p>
           </div>
+          <div class="card" data-thema="belege-re" id="zuschlag-karte">
+            <h2>Zuschläge für besondere Termine <span class="h2-sub">kommen automatisch ins Angebot, wenn der Tag der Feier passt</span></h2>
+            <div id="zs-liste" class="zs-liste"></div>
+            <div class="row"><button type="button" class="small secondary" id="zs-neu">＋ Zuschlag</button>
+              <button type="button" class="small secondary" id="zs-beispiele">Beispiele einfügen</button></div>
+            <label class="zs-land-label">Gesetzliche Feiertage für <select id="zs-land"></select></label>
+            <div class="row"><button type="button" class="small" id="zs-speichern">Zuschläge speichern</button><span class="mini-hinweis" id="zs-status"></span></div>
+            <p class="hint">Trägst du im Angebot oder in der Rechnung den Tag der Feier ein, kommt ein passender Zuschlag als eigene Zeile dazu – mit ✕ entfernst du ihn wieder. Passen mehrere, gilt der höchste; Zuschläge werden nicht addiert. Bereits geschriebene Belege ändern sich nicht.</p>
+          </div>
           <div class="card" data-thema="belege">
             <h2>Ablage &amp; Paperless</h2>
             <label>Ordner für PDF-Kopien <span class="opt nur-ha">(unter /share oder /media)</span><input name="pdf_ordner" placeholder="/share/rechnungen"></label>
@@ -684,6 +693,19 @@
             </div>
           </div>
         </div>
+        <div class="card" id="pruef-karte" data-thema="sicherung">
+          <h2>Prüfung &amp; Speicher <span class="h2-sub">läuft von selbst im Hintergrund – meldet sich nur, wenn etwas nicht stimmt</span></h2>
+          <div id="pruef-stand" class="pr-stand"></div>
+          <div id="pruef-funde"></div>
+          <div id="pruef-speicher"></div>
+          <div class="row">
+            <button type="button" class="small secondary" id="pruef-jetzt">Jetzt prüfen</button>
+            <button type="button" class="small secondary hidden" id="pruef-pw">Mit Passwort vollständig prüfen …</button>
+            <span id="pruef-pw-zeile" class="row hidden"><input type="password" id="pruef-pw-feld" autocomplete="off" placeholder="Sicherungs-Passwort" aria-label="Sicherungs-Passwort">
+              <button type="button" class="small" id="pruef-pw-los">Prüfen</button></span>
+          </div>
+          <p class="mini-hinweis">Jede Sicherung wird gleich nach dem Anlegen geöffnet und geprüft; einmal pro Woche und nach jedem Update prüft die App außerdem ihre Daten (fehlende Belege, Beträge, Datenbank) und den Speicher. Verschlüsselte Sicherungen kann sie ohne dein Passwort nur auf Vollständigkeit prüfen – „Mit Passwort vollständig prüfen“ öffnet sie wirklich. Geändert wird dabei nichts; aufgeräumt werden nur alte automatische Sicherungen (die neuesten 5 und alles aus den letzten 30 Tagen bleiben).</p>
+        </div>
         <div class="card" id="mel-karte" data-thema="meldungen">
           <h2>Von selbst melden <span class="h2-sub">Wichtiges meldet sich, ohne dass du nachsehen musst</span></h2>
           <p class="hint mel-nicht hidden" id="mel-nicht">Benachrichtigungen gibt es im Home-Assistant-Add-on (Glocke in der Seitenleiste) und in der Desktop-App für Windows und macOS.</p>
@@ -721,7 +743,7 @@
             <button type="button" class="small secondary" id="einrichtung-starten">Einrichtung wiederholen</button>
             <button type="button" class="small secondary" id="rundgang-starten">Rundgang starten</button>
             <a href="#" id="hinweis-zeigen" class="mehr">Hinweise &amp; Lizenz</a>
-            <a href="https://github.com/DJMalte96/dj-office-studio/blob/main/rechnungen/CHANGELOG.md" target="_blank" rel="noopener" class="mehr">Was ist neu? (Changelog) ↗</a>
+            <button type="button" class="small secondary" id="neu-zeigen">Was ist neu?</button>
           </span>
         </div>
         <div class="nur-app-fenster daten-ordner" data-thema="app"><button type="button" id="daten-ordner-btn" class="secondary">Daten- und PDF-Ordner öffnen</button>
@@ -1002,7 +1024,9 @@
             <button type="button" id="euer-export">⇩ Export <span id="euer-export-jahr"></span> herunterladen</button>
             <button type="button" class="secondary" id="euer-datev">DATEV-Export …</button>
             <button type="button" class="secondary" id="euer-stb">✉ An Steuerberater senden …</button>
+            <button type="button" class="secondary" id="euer-bp" title="Tabellen mit Beschreibung (index.xml) nach dem Standard des Finanzamts, Rechnungen und Belege">⇩ Für die Betriebsprüfung</button>
             <p class="mini-hinweis">Der DATEV-Buchungsstapel ist für Steuerberater, die mit DATEV arbeiten: Er liest ihn direkt ein, statt abzutippen – auf Wunsch mit allen Belegen. Vorher siehst du jede Buchung mit ihren Konten. Berater- und Mandantennummer trägst du unter ⚙ Einstellungen → Finanzen &amp; Fahrten ein; dann liegt er auch im Export (Ordner „DATEV“).</p>
+            <p class="mini-hinweis">„Für die Betriebsprüfung“: Kommt eine Prüfung vom Finanzamt, möchte es die Daten oft als Datei (Datenträgerüberlassung). Das Paket enthält alle Rechnungen, Zahlungen, Ausgaben und Fahrten des Jahres als Tabellen mit Beschreibung (index.xml nach dem Beschreibungsstandard), die Rechnungen als PDF und die Belege.</p>
             <p class="mini-hinweis">Derselbe Export steht auch unter ⚙ Einstellungen → Datensicherung &amp; Export.</p>
           </div>
           <div class="card">
@@ -1399,6 +1423,13 @@
       <div class="actions"><button type="button" class="secondary" data-tz="zu">Abbrechen</button><button type="button" data-tz="ok" id="tz-ok">Zahlung vermerken</button></div>
     </form>
   </dialog>
+  <dialog id="neu-dialog" class="dialog neu-dialog" aria-labelledby="neu-titel">
+    <h2 id="neu-titel">Was ist neu?</h2>
+    <div id="neu-inhalt"></div>
+    <p class="mini-hinweis">Alle Einzelheiten stehen im <a href="https://github.com/DJMalte96/dj-office-studio/blob/main/rechnungen/CHANGELOG.md" target="_blank" rel="noopener">Changelog ↗</a>.
+      Diese Übersicht findest du wieder unter ⚙ Einstellungen → Über die App.</p>
+    <div class="actions"><button type="button" id="neu-ok">Alles klar</button></div>
+  </dialog>
   <dialog id="verlauf-dialog" class="dialog verlauf-dialog" aria-labelledby="verlauf-titel">
     <h2 id="verlauf-titel">Verlauf</h2>
     <p class="hint" id="verlauf-info"></p>
@@ -1735,5 +1766,8 @@
   <script src="static/aufbewahrung.js"></script>
   <script src="static/einrichtung.js"></script>
   <script src="static/rundgang.js"></script>
+  <script src="static/zuschlaege.js"></script>
+  <script src="static/pruefung.js"></script>
+  <script src="static/neuigkeiten.js"></script>
 </body>
 </html>
