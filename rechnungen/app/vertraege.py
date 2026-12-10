@@ -391,8 +391,13 @@ def _kurz(t):
     return re.sub(r"^0(\d)", r"\1", t or "")
 
 
-def _aus_angebot(a):
-    """Kunde, Termin, Ort und Gage aus einem Angebot."""
+def _aus_angebot(a, gewaehlt=()):
+    """Kunde, Termin, Ort und Gage aus einem Angebot. Seit 1.23: von den Wahl-Positionen zählen nur die gewählten
+    (Index in a["positionen"]) – sie kommen zur Gage dazu."""
+    dazu = [p for i, p in enumerate(a["positionen"]) if p.get("optional") and i in set(gewaehlt)]
+    satz = a.get("ust_satz") or 0
+    extra = round(sum(float(p.get("preis") or 0) * (1 + satz / 100) for p in dazu), 2)
+    a = {**a, "positionen": [p for p in a["positionen"] if not p.get("optional") or p in dazu]}
     text = (a["positionen"][0]["beschreibung"] if a["positionen"] else "") or ""
     zeit = re.search(r"(\d{1,2}:\d{2}) Uhr bis (\d{1,2}:\d{2}) Uhr", text)
     anlass = re.sub(r"\s*–\s*\d{1,2}:\d{2} Uhr bis.*$", "", re.sub(r"^DJ – (Tätigkeit )?", "", text)).strip() or "Veranstaltung"
@@ -402,7 +407,7 @@ def _aus_angebot(a):
     return {"kunde": a["kunde"], "kunde_id": a.get("kunde_id"), "ort": a.get("veranstaltungsort"), "anlass": anlass,
             "datum": datum if _ist_datum(datum) else "",
             "von": zeit.group(1).zfill(5) if zeit else "", "bis": zeit.group(2).zfill(5) if zeit else "",
-            "gage": a["gesamt"], "kleinunternehmer": a.get("kleinunternehmer"),
+            "gage": round(a["gesamt"] + extra, 2), "kleinunternehmer": a.get("kleinunternehmer"),
             "umfasst": umfasst if len(umfasst) > 1 else []}
 
 
@@ -423,7 +428,8 @@ def vertrag_anlegen():
         angebot = db.get_offer(d["angebot_id"]) if isinstance(d["angebot_id"], int) else None
         if not angebot:
             return _fehler("Das Angebot gibt es nicht (mehr).", 404)
-        werte |= _aus_angebot(angebot)
+        wahl = d.get("wahl") if isinstance(d.get("wahl"), list) else []
+        werte |= _aus_angebot(angebot, [i for i in wahl if isinstance(i, int)])
         if werte["kleinunternehmer"] is None:
             werte["kleinunternehmer"] = bool(a.get("kleinunternehmer"))
     felder = {"aufbau": "", "kontakt": "", "zahlung": "rechnung", "anzahlung": 30, "gema": "veranstalter", "verpflegung": "",

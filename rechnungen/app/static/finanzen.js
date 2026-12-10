@@ -32,7 +32,7 @@ function finanzenTab(name) {
   if (name === "fahrten") ladeFahrten();
   if (name === "anschaffungen") ladeAnlagen();
   if (name === "finanzen") ladeUebersicht();
-  if (name === "euer") { ladeEuer(); aufbewahrungLaden(); }
+  if (name === "euer") { ladeEuer(); aufbewahrungLaden(); if (typeof vdLaden === "function") vdLaden(); }
 }
 
 async function ladeAusgaben() {
@@ -338,7 +338,8 @@ async function oeffneBeleg(id) {
 
   // Werte eintragen
   const w = a || { belegdatum: today(), kategorie: "sonstiges", privatanteil: 0 };
-  for (const k of ["lieferant", "belegdatum", "bezahlt_am", "beschreibung", "kategorie", "notiz", "privatanteil"]) {
+  for (const k of ["lieferant", "belegdatum", "bezahlt_am", "beschreibung", "kategorie", "notiz", "privatanteil",
+    "bewirtung_anlass", "bewirtung_personen", "geschenk_empfaenger"]) {   // seit 1.23: Bewirtung, Geschenke
     if (f.elements[k]) f.elements[k].value = w[k] ?? "";
   }
   f.elements.betrag.value = w.betrag != null ? Number(w.betrag).toFixed(2).replace(".", ",") : "";
@@ -363,6 +364,8 @@ async function oeffneBeleg(id) {
   f.elements.notiz.required = ohneBeleg && !f.elements.beleg_erwartet.checked;
   lesemodus($("#tab-beleg"), a && a.gesperrt ? Number(a.jahr) : null);      // abgeschlossenes Jahr: nur ansehen
   garantieFeld();   // die Garantie bleibt änderbar – sie zählt nicht in der EÜR
+  if (typeof nachweiseFeld === "function") nachweiseFeld();   // seit 1.23 (nachweise.js)
+  $("#beleg-verlauf").hidden = !a;
   if (a && a.gesperrt) $("#beleg-titel").textContent = "Ausgabe ansehen";
   notizHinweis();
 
@@ -446,7 +449,8 @@ $("#beleg-form").addEventListener("submit", async e => {
   const f = e.target;
   if (!f.elements.betrag.value) fxLokal();
   const d = Object.fromEntries(["lieferant", "belegdatum", "bezahlt_am", "beschreibung", "kategorie", "notiz", "privatanteil",
-    "betrag", "ust_satz", "rechnung_id", "waehrung", "betrag_original", "kurs", "kurs_datum", "garantie_bis"].map(k => [k, f.elements[k].value]));
+    "betrag", "ust_satz", "rechnung_id", "waehrung", "betrag_original", "kurs", "kurs_datum", "garantie_bis",
+    "bewirtung_anlass", "bewirtung_personen", "geschenk_empfaenger"].map(k => [k, f.elements[k].value]));
   if (!$("#beleg-erwartet-label").classList.contains("hidden")) d.beleg_erwartet = f.elements.beleg_erwartet.checked;
   const a = fin.aktuell;
   if (a?.status === "neu" && a.doppelt_verdacht && !confirm(`${doppeltText(a.doppelt_verdacht)}\n\nTrotzdem übernehmen?`)) return;
@@ -876,7 +880,8 @@ async function ladeEuer() {
     jahresAuswahl($("#euer-jahr"), jahre, jahr);
   } catch (e) { return toast("Laden fehlgeschlagen: " + e.message, true); }
   $("#euer-titel").innerHTML = `EÜR ${ue.jahr} <span class="h2-sub">${d.kleinunternehmer ? "Kleinunternehmer" : "umsatzsteuerpflichtig, netto"}${Number(ue.jahr) === new Date().getFullYear() ? ` · Stand ${fmtDate(today())}` : ""}</span>`;
-  const zeile = z => `<tr class="eingerueckt"><td>${esc(z.name)}${z.euer ? `<small>${esc(z.euer)}</small>` : ""}</td><td class="num">${euro2(z.betrag)}</td></tr>`;
+  const zeile = z => `<tr class="eingerueckt"><td>${esc(z.name)}${z.euer ? `<small>${esc(z.euer)}</small>` : ""}`
+    + `${z.hinweis ? `<small class="euer-nicht">${esc(z.hinweis)}</small>` : ""}</td><td class="num">${euro2(z.betrag)}</td></tr>`;   // seit 1.23: nicht abziehbar
   $("#euer-body").innerHTML = `<tr class="zwischen"><td>Betriebseinnahmen</td><td class="num">${euro2(d.einnahmen)}</td></tr>`
     + d.einnahmen_zeilen.map(zeile).join("")
     + `<tr class="zwischen"><td>Betriebsausgaben</td><td class="num">${euro2(d.ausgaben)}</td></tr>`

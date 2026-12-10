@@ -328,6 +328,19 @@ def _logo(absender):
         return None
 
 
+def wahl_zeilen(inv, s="de", geld=None):
+    """Seit 1.23: Wahl-Positionen eines Angebots als Text unter der Tabelle – [Überschrift, „– Text: Preis“ …] oder []."""
+    wahl = [p for p in inv.get("positionen") or [] if p.get("optional")]
+    if not wahl:
+        return []
+    en = s == "en"
+    netto = " (net)" if en and inv.get("ust_satz") else " netto" if inv.get("ust_satz") else ""
+    kopf = ("Optional extras – not included in the total:" if en
+            else "Auf Wunsch zusätzlich buchbar (nicht im Gesamtbetrag enthalten):")
+    return [kopf] + [f"–  {(position_en(p.get('beschreibung')) if en else p.get('beschreibung')) or ''}: "
+                     f"+ {(geld or (lambda x: fmt_euro(x, s)))(float(p.get('preis') or 0))}{netto}" for p in wahl]
+
+
 def build_invoice_pdf(inv, absender):
     """inv: dict mit nummer, datum, kunde{...}, positionen[{beschreibung, lieferdatum, preis}],
     zahlungsbedingung. Mit art="angebot" (+ gueltig_bis, hinweise) entsteht ein Angebot,
@@ -374,6 +387,8 @@ def build_invoice_pdf(inv, absender):
         for h in ("Beschreibung", "Datum" if angebot else "Lieferdatum", "Preis"):
             head.cell(tr(h, s))
         for p in inv["positionen"]:
+            if p.get("optional"):
+                continue                       # seit 1.23: Wahl-Positionen stehen unter der Tabelle
             preis = float(p.get("preis") or 0)
             gesamt += preis
             row = table.row()
@@ -394,6 +409,15 @@ def build_invoice_pdf(inv, absender):
         total.cell(tr("Restbetrag" if art == "schluss" else "Gesamtbetrag" if satz else "Gesamt", s), style=bold)
         total.cell("")
         total.cell(euro(gesamt), style=bold if satz else None)
+
+    wahl = wahl_zeilen(inv, s)
+    if wahl:
+        pdf.ln(4)
+        pdf.set_font("Body", "B", BODY_PT)
+        pdf.multi_cell(0, 5, wahl[0], align="L", new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("Body", "", BODY_PT)
+        for z in wahl[1:]:
+            pdf.multi_cell(0, 5, z, align="L", new_x="LMARGIN", new_y="NEXT")
 
     ort = inv.get("veranstaltungsort")
     if ort:   # abweichender Veranstaltungsort (seit 1.1)

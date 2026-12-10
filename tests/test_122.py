@@ -107,7 +107,7 @@ def test_neuigkeiten_nur_nach_update(client, app_modul):
     assert [v["version"] for v in neu] == [app_modul.APP_VERSION] and neu[0]["punkte"]
     assert client.post("/api/neuigkeiten/gesehen").status_code == 200
     assert client.get("/api/neuigkeiten").get_json()["neu"] == []
-    db.save_settings({"_neu_gesehen": "1.21.0"})
+    db.save_settings({"_neu_gesehen": neuigkeiten.eintraege()[1]["version"]})   # von der Version davor
     assert [v["version"] for v in client.get("/api/neuigkeiten").get_json()["neu"]] == [app_modul.APP_VERSION]
     assert client.get("/api/neuigkeiten/alle").get_json()["neu"]
 

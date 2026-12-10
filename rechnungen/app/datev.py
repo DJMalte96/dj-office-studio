@@ -60,6 +60,10 @@ KONTEN = {
     "versicherung": ("4360", "6400", "Versicherungen"),
     "fortbildung": ("4945", "6821", "Fortbildungskosten"),
     "buero": ("4930", "6815", "Bürobedarf"),
+    "bewirtung": ("4650", "6640", "Bewirtungskosten"),                              # seit 1.23
+    "bewirtung_nicht": ("4654", "6644", "Nicht abzugsfähige Bewirtungskosten"),
+    "geschenke": ("4630", "6610", "Geschenke abzugsfähig"),
+    "geschenke_nicht": ("4635", "6620", "Geschenke nicht abzugsfähig"),
     "ust": ("1780", "3820", "Umsatzsteuer-Vorauszahlungen"),
     "sonstiges": ("4900", "6300", "Sonstige betriebliche Aufwendungen"),
 }
@@ -148,6 +152,7 @@ def buchungen(jahr, a=None):
         ausgaben = [finanzen._zeile(x) for x in con.execute(
             f"SELECT * FROM ausgaben WHERE status = 'ok' AND {finanzen.AUS_JAHR} = ? ORDER BY COALESCE(bezahlt_am, belegdatum), id",
             (str(jahr),))]
+    ueber = finanzen.geschenke_im_jahr(ausgaben, bool(a.get("kleinunternehmer")))["je_ausgabe"]
     for x in ausgaben:
         betrag = x["betrag"] or 0
         privat = round(betrag * (x.get("privatanteil") or 0) / 100, 2)
@@ -155,7 +160,14 @@ def buchungen(jahr, a=None):
         text = " ".join(filter(None, [x["lieferant"], x["beschreibung"]]))
         datum = x["bezahlt_am"] or x["belegdatum"]
         quelle = ("ausgabe", x["id"]) if x.get("beleg_datei") else ("ohne_beleg", x["id"])
-        buche(-(betrag - privat), k["bank"], k.get(x["kategorie"], k["sonstiges"]), datum, f"A{x['id']}", text, bu, quelle)
+        konto = k.get(x["kategorie"], k["sonstiges"])
+        if x["kategorie"] == "bewirtung":      # seit 1.23: 70 % abziehbar, 30 % auf das Konto „nicht abzugsfähig“
+            nicht = round((betrag - privat) * (1 - finanzen.BEWIRTUNG_ABZIEHBAR), 2)
+            buche(-nicht, k["bank"], k["bewirtung_nicht"], datum, f"A{x['id']}", f"30 % nicht abzugsfähig {text}", bu, quelle)
+            betrag -= nicht
+        elif x["kategorie"] == "geschenke" and ueber.get(x["id"]):
+            konto = k["geschenke_nicht"]
+        buche(-(betrag - privat), k["bank"], konto, datum, f"A{x['id']}", text, bu, quelle)
         buche(-privat, k["bank"], k["privatentnahme"], datum, f"A{x['id']}", f"Privatanteil {text}", quelle=quelle)
 
     if a.get("fahrzeug") != "betrieb":

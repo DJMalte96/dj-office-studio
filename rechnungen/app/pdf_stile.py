@@ -484,7 +484,7 @@ def rechnung(inv, absender, logo=None):
         daten.append(("Leistungsdatum", basis.fmt_date_lang(erstes, s)))
 
     zeilen, netto = [], 0.0
-    for n, p in enumerate(inv["positionen"], 1):
+    for n, p in enumerate([p for p in inv["positionen"] if not p.get("optional")], 1):   # Wahl-Positionen: unter den Summen
         preis = float(p.get("preis") or 0)
         netto += preis
         b = (basis.position_en(p.get("beschreibung")) if en else p.get("beschreibung")) or ""
@@ -506,6 +506,10 @@ def rechnung(inv, absender, logo=None):
         y = _kopf(pdf, titel, daten, inv["kunde"], einleitung)
         y = _tabelle(pdf, y, ("Pos.", "Leistung", "Datum", "Betrag"), zeilen)
         y = _summen(pdf, y, zwischen, summe_text, gesamt, _ust_hinweis(pdf) if not satz else "")
+        wahl = basis.wahl_zeilen(inv, s, lambda x: geld(x, s))
+        if wahl:
+            y = _text(pdf, y + 2, wahl[0], ("InterM", "", 9.8), TINTE, 1)
+            y = _text(pdf, y, "\n".join(wahl[1:]), c=TINTE)
         ort = inv.get("veranstaltungsort")
         if ort:
             teile = [ort.get("name"), ort.get("strasse"), " ".join(x for x in (ort.get("plz"), ort.get("ort")) if x)]

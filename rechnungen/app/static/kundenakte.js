@@ -20,11 +20,30 @@ async function kaLaden() {
   Object.assign(ka, { vertraege, bar, ruhe, kunden });
 }
 
+/* Seit 1.23: Verzeichnis nach Namen und Kunden-Nr. – wird neu gebaut, sobald eine der Listen neu geladen wurde.
+   Vorher ging jede Abfrage alle Rechnungen durch (bei vielen Kunden spürbar langsam auf der Startseite). */
+let kaIdx = null;
+function kaIndex() {
+  const quellen = [state.rechnungen, state.angebote, ka.vertraege, ka.bar, ka.kunden];
+  if (kaIdx && kaIdx.quellen.every((x, i) => x === quellen[i])) return kaIdx;
+  const kunden = new Map(), weitere = new Map();
+  for (const k of ka.kunden || []) if (!kunden.has(kaNorm(k.name))) kunden.set(kaNorm(k.name), k);
+  for (const k of ka.kunden || []) for (const x of kaWeitere(k)) if (!weitere.has(kaNorm(x))) weitere.set(kaNorm(x), k);
+  const ordnen = liste => {
+    const nachName = new Map(), nachId = new Map();
+    const dazu = (m, s, i) => { if (!m.has(s)) m.set(s, []); m.get(s).push(i); };
+    (liste || []).forEach((x, i) => { dazu(nachName, kaNorm(x.kunde?.name), i); if (x.kunde_id != null) dazu(nachId, x.kunde_id, i); });
+    return { liste: liste || [], nachName, nachId };
+  };
+  kaIdx = { quellen, kunden, weitere, rechnungen: ordnen(state.rechnungen), angebote: ordnen(state.angebote),
+            vertraege: ordnen(ka.vertraege), bar: ordnen(ka.bar) };
+  return kaIdx;
+}
+
 /* Stammdaten-Eintrag zu einem Namen – auch über die Namen zusammengeführter Einträge (seit 1.16). */
 function kundeZu(name) {
-  const n = kaNorm(name);
-  return (ka.kunden || []).find(k => kaNorm(k.name) === n)
-    || (ka.kunden || []).find(k => kaWeitere(k).some(x => kaNorm(x) === n)) || null;
+  const n = kaNorm(name), x = kaIndex();
+  return x.kunden.get(n) || x.weitere.get(n) || null;
 }
 const kaWeitere = k => { try { return JSON.parse(k.weitere_namen || "[]"); } catch (e) { return []; } };
 
@@ -180,15 +199,15 @@ function kaNeuZeichnen() {
 // ---------- Kennzahlen je Kunde ----------
 
 function belegeVon(name) {
-  const k = kundeZu(name);
+  const k = kundeZu(name), x = kaIndex();
   const namen = new Set([kaNorm(name), ...(k ? [k.name, ...kaWeitere(k)].map(kaNorm) : [])]);
-  const gehoert = x => (k && x.kunde_id === k.id) || namen.has(kaNorm(x.kunde.name));
-  return {
-    rechnungen: (state.rechnungen || []).filter(gehoert),
-    angebote: (state.angebote || []).filter(gehoert),
-    vertraege: ka.vertraege.filter(gehoert),
-    bar: ka.bar.filter(gehoert),
+  const von = g => {   // Reihenfolge wie in der Liste
+    const stellen = new Set();
+    for (const n of namen) for (const i of g.nachName.get(n) || []) stellen.add(i);
+    if (k) for (const i of g.nachId.get(k.id) || []) stellen.add(i);
+    return [...stellen].sort((a, b) => a - b).map(i => g.liste[i]);
   };
+  return { rechnungen: von(x.rechnungen), angebote: von(x.angebote), vertraege: von(x.vertraege), bar: von(x.bar) };
 }
 
 /* Preis einer Feier: bei einer Schlussrechnung samt der abgezogenen Anzahlungen. */

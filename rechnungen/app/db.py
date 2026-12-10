@@ -123,6 +123,18 @@ CREATE TABLE IF NOT EXISTS rechnung_verlauf (
     details_json TEXT,
     bezug TEXT
 );
+-- seit 1.23: Änderungsverlauf je Ausgabe – geschrieben von Triggern (_verlauf_trigger), damit jede Änderung erfasst
+-- wird, egal von wo (Formular, Abo, Texterkennung, Nachlesen). Bewusst ohne Fremdschlüssel: endgültig Gelöschtes bleibt
+-- nachvollziehbar. alt_json/neu_json: die verfolgten Spalten vor bzw. nach der Änderung.
+CREATE TABLE IF NOT EXISTS ausgabe_verlauf (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ausgabe_id INTEGER NOT NULL,
+    zeitpunkt TEXT DEFAULT (datetime('now', 'localtime')),
+    art TEXT NOT NULL,                     -- angelegt | geaendert | geloescht
+    alt_json TEXT,
+    neu_json TEXT
+);
+CREATE INDEX IF NOT EXISTS ausgabe_verlauf_id ON ausgabe_verlauf(ausgabe_id);
 CREATE TABLE IF NOT EXISTS einstellungen (
     schluessel TEXT PRIMARY KEY,
     wert TEXT                              -- JSON-Wert
@@ -450,6 +462,28 @@ def _trigger_anlegen(con):
                     f" BEGIN SELECT RAISE(ABORT, '{GESPERRT}'); END")
 
 
+# seit 1.23: diese Spalten einer Ausgabe landen im Änderungsverlauf (nicht: Texterkennung, Suchtext, erkannte Werte)
+AUSGABE_VERLAUF = ("status", "belegdatum", "bezahlt_am", "lieferant", "beschreibung", "kategorie", "betrag", "ust_satz",
+                   "privatanteil", "beleg_datei", "beleg_name", "notiz", "rechnung_id", "waehrung", "betrag_original", "kurs",
+                   "euer_jahr", "beleg_erwartet", "garantie_bis", "bewirtung_anlass", "bewirtung_personen", "geschenk_empfaenger")
+
+
+def _verlauf_trigger(con):
+    """Bei jedem Start neu (wie die Sperr-Trigger) – passt so auch zu später dazugekommenen Spalten."""
+    def obj(x):
+        return "json_object(" + ", ".join(f"'{s}', {x}.{s}" for s in AUSGABE_VERLAUF) + ")"
+    for name in ("ausgabe_verlauf_neu", "ausgabe_verlauf_aendern", "ausgabe_verlauf_weg"):
+        con.execute(f"DROP TRIGGER IF EXISTS {name}")
+    con.execute(f"CREATE TRIGGER ausgabe_verlauf_neu AFTER INSERT ON ausgaben BEGIN"
+                f" INSERT INTO ausgabe_verlauf (ausgabe_id, art, neu_json) VALUES (NEW.id, 'angelegt', {obj('NEW')}); END")
+    anders = " OR ".join(f"OLD.{s} IS NOT NEW.{s}" for s in AUSGABE_VERLAUF)
+    con.execute(f"CREATE TRIGGER ausgabe_verlauf_aendern AFTER UPDATE ON ausgaben WHEN {anders} BEGIN"
+                f" INSERT INTO ausgabe_verlauf (ausgabe_id, art, alt_json, neu_json) VALUES (NEW.id, 'geaendert', {obj('OLD')}, {obj('NEW')});"
+                f" END")
+    con.execute(f"CREATE TRIGGER ausgabe_verlauf_weg AFTER DELETE ON ausgaben BEGIN"
+                f" INSERT INTO ausgabe_verlauf (ausgabe_id, art, alt_json) VALUES (OLD.id, 'geloescht', {obj('OLD')}); END")
+
+
 def ist_gesperrt_fehler(e):
     return isinstance(e, sqlite3.IntegrityError) and GESPERRT in str(e)
 
@@ -617,7 +651,12 @@ def init():
         for spalte, typ in (("laufzeit_monate", "INTEGER"), ("frist_anzahl", "INTEGER"), ("frist_einheit", "TEXT"), ("behalten_bis", "TEXT")):
             if spalte not in {r["name"] for r in con.execute("PRAGMA table_info(abos)")}:
                 con.execute(f"ALTER TABLE abos ADD COLUMN {spalte} {typ}")
+        # seit 1.23: Bewirtung (Anlass, bewirtete Personen) und Geschenke (Empfänger)
+        for spalte in ("bewirtung_anlass", "bewirtung_personen", "geschenk_empfaenger"):
+            if spalte not in {r["name"] for r in con.execute("PRAGMA table_info(ausgaben)")}:
+                con.execute(f"ALTER TABLE ausgaben ADD COLUMN {spalte} TEXT")
         _trigger_anlegen(con)
+        _verlauf_trigger(con)
         for (titel, text), anlass in LEGACY_TEXTBAUSTEINE.items():
             con.execute("UPDATE textbausteine SET titel = ?, text = ?, preis = NULL, grundpreis = NULL,"
                         " grundstunden = NULL, stundensatz = NULL WHERE titel = ? AND text = ?",

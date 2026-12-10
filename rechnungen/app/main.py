@@ -34,6 +34,9 @@ import zuschlaege
 import neuigkeiten
 import pruefung
 import betriebspruefung
+import nachweise
+import verfahren
+import steuerfristen
 import handbuch
 import meldungen
 import termine
@@ -69,6 +72,9 @@ app.register_blueprint(unterlagen.bp)   # Unterlagen: Gewerbeanmeldung, Bescheid
 app.register_blueprint(aufbewahrung.bp)  # Aufbewahrungsfristen, alte Kundendaten löschen (seit 1.21)
 app.register_blueprint(meldungen.bp)   # Benachrichtigungen (seit 1.17)
 app.register_blueprint(zuschlaege.bp)   # Zuschläge für besondere Termine (seit 1.22)
+app.register_blueprint(nachweise.bp)    # Verlauf je Ausgabe, Geschenke, Bewirtungsbeleg (seit 1.23)
+app.register_blueprint(verfahren.bp)    # Verfahrensdokumentation (seit 1.23)
+app.register_blueprint(steuerfristen.bp)  # Steuer-Fristen (seit 1.23)
 app.register_blueprint(neuigkeiten.bp)  # „Was ist neu?“ nach einem Update (seit 1.22)
 app.register_blueprint(pruefung.bp)     # Sicherung/Daten prüfen, Speicher (seit 1.22)
 app.register_blueprint(betriebspruefung.bp)  # Export für die Betriebsprüfung (seit 1.22)
@@ -799,7 +805,8 @@ def _nachlass(positionen):
         wert = round(float(str(n.get("wert")).replace(",", ".")), 2)
     except (TypeError, ValueError):
         return ["Bitte beim Nachlass einen Wert eintragen"]
-    basis = round(sum(q["preis"] for q in positionen if q is not p and not q.get("anzahlung_id") and isinstance(q.get("preis"), float)), 2)
+    basis = round(sum(q["preis"] for q in positionen if q is not p and not q.get("anzahlung_id") and not q.get("optional")
+                      and isinstance(q.get("preis"), float)), 2)
     if wert <= 0 or (n["art"] == "prozent" and wert > 100) or (n["art"] == "betrag" and wert > max(basis, 0)):
         return ["Der Nachlass muss größer als 0 und höchstens so hoch wie der Betrag sein"]
     p["nachlass"] = {"art": n["art"], "wert": wert}
@@ -825,11 +832,30 @@ def _zuschlag(positionen):
     if prozent is None or not 0 < prozent <= 200:
         return ["Zuschlag ungültig – bitte zwischen 0 und 200 %"]
     basis = round(sum(q["preis"] for q in positionen if q is not p and not q.get("anzahlung_id") and not q.get("nachlass")
-                      and isinstance(q.get("preis"), float)), 2)
+                      and not q.get("optional") and isinstance(q.get("preis"), float)), 2)
     p["zuschlag"] = {"prozent": prozent}
     p["preis"] = round(max(basis, 0) * prozent / 100, 2)
     if not p.get("lieferdatum"):
         p["lieferdatum"] = max((q.get("lieferdatum") or "" for q in positionen if q is not p), default="")
+    return []
+
+
+def _wahl(positionen, angebot):
+    """Seit 1.23: Wahl-Positionen („optional“) im Angebot – stehen mit Preis im PDF, zählen aber nicht zur Summe.
+    In Rechnungen gibt es sie nicht: beim Übernehmen wählt man aus, was der Kunde gebucht hat."""
+    for p in positionen:
+        p["optional"] = p.get("optional") in (True, 1, "1", "true", "on")
+    wahl = [p for p in positionen if p["optional"]]
+    if not wahl:
+        return []
+    if not angebot:
+        return ["Wahl-Positionen gibt es nur im Angebot – in der Rechnung bitte nur gebuchte Leistungen"]
+    if any(p.get("nachlass") or p.get("zuschlag") or p.get("anzahlung_id") for p in wahl):
+        return ["Nachlass und Zuschlag können keine Wahl-Position sein"]
+    if len(wahl) == len(positionen):
+        return ["Mindestens eine Position darf nicht optional sein"]
+    if any(p["preis"] < 0 for p in wahl):
+        return ["Eine Wahl-Position braucht einen Preis von mindestens 0 €"]
     return []
 
 
@@ -862,6 +888,7 @@ def _validate_invoice(data, inv_id=None, check_number=True, art="rechnung", pfli
             p["preis"] = round(float(p.get("preis") or 0), 2)
         except (TypeError, ValueError):
             errors.append(f"Ungültiger Preis bei '{p['beschreibung'][:30]}'")
+    errors += _wahl(positionen, angebot)
     errors += _zuschlag(positionen)   # vor dem Nachlass: der Nachlass gilt auch auf den Zuschlag
     errors += _nachlass(positionen)
     if not angebot and not (data.get("zahlungsbedingung") or "").strip():
@@ -885,10 +912,11 @@ def _validate_invoice(data, inv_id=None, check_number=True, art="rechnung", pfli
         "positionen": [{"beschreibung": p["beschreibung"].strip(),
                         "lieferdatum": p.get("lieferdatum") or "",
                         "preis": p["preis"]} | ({"nachlass": p["nachlass"]} if p.get("nachlass") else {})
-                       | ({"zuschlag": p["zuschlag"]} if p.get("zuschlag") else {}) for p in positionen],
+                       | ({"zuschlag": p["zuschlag"]} if p.get("zuschlag") else {})
+                       | ({"optional": True} if p.get("optional") else {}) for p in positionen],
         "zahlungsbedingung": (data.get("zahlungsbedingung") or "").strip(),
     }
-    doc |= _steuer(sum(p["preis"] for p in positionen))
+    doc |= _steuer(sum(p["preis"] for p in positionen if not p.get("optional")))
     doc["veranstaltungsort"] = _veranstaltungsort(data.get("veranstaltungsort"))
     doc["sprache"] = "en" if data.get("sprache") == "en" else "de"   # seit 1.17: Beleg auf Englisch
     if not angebot:

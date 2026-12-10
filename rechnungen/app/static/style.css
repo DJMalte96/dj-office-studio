@@ -1558,3 +1558,33 @@ dialog.einrichtung .ein-stile button[aria-checked="true"] { border-color: var(--
 .neu-dialog h3 { margin: 14px 0 4px; }
 .neu-liste { margin: 8px 0 12px; padding-left: 20px; line-height: 1.5; }
 .neu-liste li { margin: 6px 0; }
+
+/* ---------- seit 1.23: Wahl-Positionen, Bewirtung & Geschenke, Steuer-Fristen, Verfahrensdokumentation ---------- */
+.wahl-label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); align-self: flex-end; margin-bottom: 10px; }
+.wahl-label input { width: auto; margin: 0; }
+body.modus-angebot .pos.optional { border-style: dashed; background: color-mix(in srgb, var(--card) 70%, transparent); }
+body.modus-angebot .pos.optional .preis { color: var(--muted); }
+body.modus-angebot .pos.optional::before { content: "+"; background: transparent; color: var(--muted); border: 1.5px dashed var(--muted); }
+.wahl-summe { text-align: right; margin-top: 4px; }
+.wahl-liste { display: grid; gap: 8px; margin: 10px 0 14px; }
+.wahl-zeile { border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; }
+.nachweis-felder { border-left: 3px solid var(--primary); padding: 2px 0 2px 12px; margin: 6px 0 12px; }
+.nachweis-felder .mini-hinweis { margin-top: 2px; }
+.warn-text { color: var(--danger); font-weight: 600; }
+.euer-nicht { color: var(--danger); }
+#sf-felder.aus { opacity: .5; }
+.sf-zeile { align-items: flex-end; }
+.sf-zeile .inline { flex: 1 1 280px; margin-bottom: 10px; }
+.sf-kopf { margin: 14px 0 6px; font-size: 14px; }
+.sf-liste { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.sf-liste li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 6px 10px; border: 1px solid var(--border); border-radius: 10px; }
+.sf-liste li > span { color: var(--muted); min-width: 84px; }
+.sf-liste li.gelb { border-color: color-mix(in srgb, #e0a100 60%, var(--border)); }
+.sf-liste li.rot { border-color: var(--danger); }
+.sf-liste li.erledigt { opacity: .6; }
+.sf-liste li button { margin-left: auto; }
+.vd-vorschau { margin: 8px 0 10px; }
+.vd-vorschau summary { cursor: pointer; font-weight: 600; }
+#vd-text { max-height: 360px; overflow: auto; padding: 4px 12px; border: 1px solid var(--border); border-radius: 10px; margin-top: 8px; font-size: 13.5px; }
+#vd-text h3 { font-size: 14px; margin: 12px 0 4px; }
+#vd-text p { margin: 0 0 6px; }

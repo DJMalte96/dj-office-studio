@@ -48,6 +48,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 <b>Angebote & Verträge</b>
 
 - [Angebote](#angebote)
+- [Angebot mit Auswahl](#angebot-mit-auswahl)
 - [Bei Angeboten nachfragen](#nachfragen)
 - [Booking-Verträge](#verträge)
 - [Vertragsvorlage](#vertragsvorlage)
@@ -66,6 +67,8 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 
 - [Überblick](#finanzen)
 - [Ausgaben & Belege](#ausgaben)
+- [Bewirtung & Geschenke](#bewirtung-und-geschenke)
+- [Verlauf einer Ausgabe](#verlauf-einer-ausgabe)
 - [Belege in Dollar, Pfund, Franken](#belege-in-dollar-pfund-und-franken)
 - [Beleg aufteilen](#beleg-aufteilen)
 - [Belege aus dem Postfach](#belege-aus-dem-postfach)
@@ -77,6 +80,8 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - [Aufbewahrungsfristen](#aufbewahrungsfristen)
 - [Alte Kundendaten löschen (DSGVO)](#alte-kundendaten-löschen-dsgvo)
 - [Export für die Betriebsprüfung](#export-für-die-betriebsprüfung)
+- [Verfahrensdokumentation](#verfahrensdokumentation)
+- [Steuer-Fristen](#steuer-fristen)
 
 </td>
 <td valign="top" width="33%">
@@ -146,7 +151,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - **Verzugszinsen** in der Mahnung auf Wunsch (§ 288 BGB, bei Unternehmen mit 40-€-Pauschale) und ein **Papierkorb** für gelöschte Angebote und Verträge.
 - **Termin schon belegt?** Beim Schreiben eines Angebots, einer Rechnung oder eines Vertrags warnt die App, wenn du an diesem Tag schon bei einem anderen Kunden gebucht bist.
 - **Kundenakte** (Stammdaten → Kunden): je Kunde Umsatz, Feiern, üblicher Preis, letzte und nächste Feier und alle Angebote, Verträge, Rechnungen und Barzahlungen, dazu eigene **Notizen** (erscheinen beim Schreiben eines Angebots oder einer Rechnung, nie auf dem Beleg). Doppelt angelegte Kunden erkennt die App und führt sie auf Wunsch zusammen – ohne dass eine Rechnung verloren geht. Alle Kunden lassen sich als Excel-Tabelle (CSV) oder für die Kontakte-App (vCard) herunterladen. Stammkunden bekommen knapp ein Jahr nach ihrer letzten Feier eine Erinnerung auf der Startseite – „Diesmal nicht“ oder „Nicht mehr erinnern“ blenden sie aus.
-- **Angebote**: Im selben Editor wie Rechnungen (Kunde, Rechnungsposten mit von/bis-Zeiten, Preise) – mit eigenem Nummernkreis, Angebotsdatum, **Gültig bis** (Bindefrist, Standard 30 Tage), optionaler Zahlungsbedingung und freien **Hinweisen** (z. B. Verlängerungsstunde, Leistungsumfang, GEMA). Das PDF hat dasselbe Layout wie die Rechnung (`Angebot_001_120627.pdf`). Oben in der Angebotsansicht und auf der Startseite: **Offene Angebote** mit Angebotsdatum und Restlaufzeit („noch 12 Tage“, „seit 3 Tagen abgelaufen“), auf der Startseite zusätzlich ein Hinweis, wenn ein Angebot in den nächsten 3 Tagen abläuft. In der Angebotsliste: mehrere markieren und als ZIP herunterladen oder an Paperless senden, Status (offen / angenommen / abgelehnt), Restlaufzeit bzw. „abgelaufen“ und **→ Rechnung**, das Kunde und Positionen in eine neue Rechnung übernimmt und das Angebot als angenommen markiert. Bleibt ein Angebot ein paar Tage ohne Antwort, erinnert die Startseite ans **Nachfragen** – mit fertiger Mail.
+- **Angebote**: Im selben Editor wie Rechnungen (Kunde, Rechnungsposten mit von/bis-Zeiten, Preise) – mit eigenem Nummernkreis, Angebotsdatum, **Gültig bis** (Bindefrist, Standard 30 Tage), optionaler Zahlungsbedingung und freien **Hinweisen** (z. B. Verlängerungsstunde, Leistungsumfang, GEMA). Das PDF hat dasselbe Layout wie die Rechnung (`Angebot_001_120627.pdf`). Oben in der Angebotsansicht und auf der Startseite: **Offene Angebote** mit Angebotsdatum und Restlaufzeit („noch 12 Tage“, „seit 3 Tagen abgelaufen“), auf der Startseite zusätzlich ein Hinweis, wenn ein Angebot in den nächsten 3 Tagen abläuft. In der Angebotsliste: mehrere markieren und als ZIP herunterladen oder an Paperless senden, Status (offen / angenommen / abgelehnt), Restlaufzeit bzw. „abgelaufen“ und **→ Rechnung**, das Kunde und Positionen in eine neue Rechnung übernimmt und das Angebot als angenommen markiert. Bleibt ein Angebot ein paar Tage ohne Antwort, erinnert die Startseite ans **Nachfragen** – mit fertiger Mail. **Angebot mit Auswahl**: Extras wie Lichtpaket oder Verlängerungsstunde als „optional“ anbieten – sie stehen extra im PDF und zählen nicht zum Gesamtbetrag; beim Übernehmen in Rechnung oder Vertrag kreuzt man an, was gebucht wurde.
 - **Import alter Rechnungen und Angebote**: Bisherige PDFs hochladen (gemischt möglich – die App erkennt Rechnung oder Angebot selbst). Empfänger, Positionen und Vorschläge für Rechnungsposten werden erkannt und können übernommen werden, optional auch die Rechnungen selbst als Archiv und die Angebote (mit „gültig bis“ und Hinweisen) in die Angebotsliste.
 - **Finanzen**
   - **Belege aus dem Postfach**: Rechnungsmails nach eigenen Regeln (Ordner wie im Mailprogramm, optional Absender und Betreff) automatisch abholen und als Ausgabe übernehmen; danach als gelesen markiert, nichts kommt doppelt.
@@ -154,6 +159,9 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
   - **Belege in Dollar, Pfund und Franken**: Die App erkennt die Währung, rechnet zum Kurs der Europäischen Zentralbank vom Zahltag in Euro um und trägt den Betrag ins Feld ein – den Betrag vom Kontoauszug kann man jederzeit eintragen. Originalbetrag, Währung und Kurs stehen im Export.
   - **Beleg aufteilen**: Eine Rechnung mit Mischpult, Kabeln und etwas Privatem auf mehrere Kategorien verteilen – jeder Teil wird eine eigene Ausgabe mit demselben Beleg, eine Anschaffung kommt ins Anlagenverzeichnis.
   - **Beleg nachreichen**: Taucht der Beleg zu einer Ausgabe ohne Beleg doch noch auf, hängt man ihn an – kommt er per Mail oder Upload herein, schlägt die App die passende Ausgabe von selbst vor. Ausgaben mit „Beleg kommt noch“ (und Abo-Abbuchungen) erinnern auf der Startseite, per Benachrichtigung und beim Jahresabschluss.
+  - **Bewirtung**: Geschäftsessen mit Anlass und bewirteten Personen – in der EÜR zählen 70 %, dazu ein Bewirtungsblatt als PDF zum Unterschreiben.
+  - **Geschenke an Kunden**: mit Empfänger; die App zählt je Empfänger und Jahr mit und warnt beim Eintragen, wenn die 50-€-Grenze überschritten wird.
+  - **Änderungsverlauf je Ausgabe**: wann sie angelegt, geändert, übernommen, gelöscht wurde und wann der Beleg kam.
   - **Garantie**: Bei Technik und Anschaffungen „Garantie bis“ eintragen – die App erinnert 30 Tage vorher und hat den Kaufbeleg mit einem Klick parat.
   - **Dein Stundenlohn**: Was je Auftritt nach Fahrtkosten pro Stunde übrig bleibt – mit Spielzeit aus der Rechnung, Fahrzeit aus der Route und Vorbereitung, Auf- und Abbau.
   - **Fahrten**: Zu jeder Rechnung wird automatisch die Hin- und Rückfahrt zum Veranstaltungsort erfasst – auf Wunsch mit Kilometern von OpenStreetMap, sonst von Hand. Pro Rechnung abwählbar, eigene Fahrten (z. B. zum Musikladen) lassen sich ergänzen. Mit Privatfahrzeug zählt die Kilometerpauschale (Standard 0,30 €/km).
@@ -163,6 +171,8 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
   - **E-Rechnungen empfangen**: XRechnung und ZUGFeRD/Factur-X aus XML, PDF oder Mail lesen – mit Lesefassung, Original und Warnungen (eigene Rechnung, Gutschrift, Fremdwährung, doppelt).
   - **EÜR & Export**: Einnahmen-Überschuss-Rechnung nach Zahlungseingang und -ausgang mit Vorschlag für die Zeilen der Anlage EÜR, Prüfliste vor dem Export (ungeprüfte Belege, fehlende Bezahlt-Daten, fehlende Kilometer …) und ein ZIP für den Steuerberater mit allen Tabellen, Rechnungen und Belegen. Sonstige Einnahmen ohne Rechnung (z. B. Verkauf eines alten Geräts) lassen sich ergänzen.
   - **Export für die Betriebsprüfung**: alle Daten eines Jahres als Tabellen mit Beschreibung (index.xml nach dem Beschreibungsstandard für die Datenträgerüberlassung), dazu Rechnungen und Belege – so, wie das Finanzamt sie bei einer Prüfung anfordert.
+  - **Verfahrensdokumentation** (GoBD): Die App beschreibt aus deinen Einstellungen, wie du Belege erfasst, aufbewahrst und sicherst – als PDF und in den Unterlagen; erlaubt das Wegwerfen von Papierbelegen nach dem Scannen.
+  - **Steuer-Fristen**: Erinnerung an Vorauszahlungen (Einkommensteuer, auf Wunsch Gewerbesteuer), Umsatzsteuer-Voranmeldung und Steuererklärung – auf der Startseite und als Benachrichtigung.
   - **DATEV-Export**: Buchungsstapel (SKR 03 oder 04), den der Steuerberater direkt in DATEV einliest – mit Vorschau jeder Buchung und auf Wunsch mit allen Belegen.
   - **An den Steuerberater senden**: Export oder DATEV-Stapel mit einem Klick über das eigene Postfach – ist der Anhang zu groß, fragt die App, ob sie ohne die Belege senden soll.
   - **Abos**: Musikpool, DJ-Software & Co. einmal anlegen – wöchentlich bis alle paar Jahre oder im eigenen Rhythmus. Fällige Abbuchungen erscheinen zum Bestätigen; kommt die Rechnung als Mail oder PDF, hängt die App sie an, statt doppelt zu buchen. Preisänderungen ab einem Datum, Kündigung mit Enddatum, 10-Tage-Regel automatisch. Mit Mindestlaufzeit und Kündigungsfrist erinnert die App rechtzeitig, bevor sich ein Abo verlängert.
@@ -348,6 +358,14 @@ Das QR-Symbol bei einer offenen Rechnung zeigt den GiroCode groß an – der Kun
 
 ![Screenshot: Angebote](docs/bilder/angebote.png)
 
+### Angebot mit Auswahl
+
+Manche Kunden wollen erst sehen, was es zusätzlich gibt. Setze im Angebot bei einer Position den Haken **Wahl-Position (optional)** – z. B. „Lichtpaket“ oder „Verlängerungsstunde“. Die Position zählt dann nicht zum Gesamtbetrag; unter der Summe steht z. B. „Dazu 1 Wahl-Position über zusammen 150,00 € – nicht in der Summe“. Im PDF erscheinen solche Positionen nach der Summe unter **Auf Wunsch zusätzlich buchbar (nicht im Gesamtbetrag enthalten)**. Nachlass und Zuschläge rechnen nur mit den festen Positionen.
+
+Wird aus dem Angebot eine Rechnung (**→ Rechnung**) oder ein Vertrag, fragt die App: **Was wurde gebucht?** Angekreuzte Extras kommen als normale Positionen mit, die übrigen fallen weg; im Vertrag stecken sie in der Gage. In Rechnungen gibt es keine optionalen Positionen.
+
+![Screenshot: Angebot mit Auswahl](docs/bilder/angebot-auswahl.png)
+
 ### Verträge
 
 Unter **Dokumente → Neuer Vertrag** ein Angebot wählen – Kunde, Termin, Ort, Spielzeit und Gage übernimmt die App daraus – oder **Ohne Angebot** und die Angaben im Vertrag selbst eintragen (bekannte Kunden werden mit Anschrift vorgeschlagen). Links stellst du ein, was in diesen Vertrag gehört: Aufbauzeit, Ansprechpartner vor Ort, Anzahlung (Prozent, Rest per Rechnung oder bar), Verpflegung, wer die GEMA anmeldet, und welche Abschnitte drinstehen. Rechts steht der Vertrag so, wie er als PDF herauskommt.
@@ -481,6 +499,20 @@ Belege in das Feld ziehen – PDFs, Fotos oder Kauf-Mails als .eml/.msg. **Apple
 ![Screenshot: Ausgaben](docs/bilder/ausgaben.png)
 
 ![Screenshot: Beleg prüfen](docs/bilder/beleg-pruefen.png)
+
+#### Bewirtung und Geschenke
+
+**Bewirtung (Geschäftsessen)**: Lädst du z. B. ein Brautpaar zum Vorgespräch ins Restaurant ein, wähle die Kategorie **Bewirtung**. Dann fragt das Formular nach dem **Anlass** und den **bewirteten Personen** (auch dich selbst) – ohne diese Angaben erkennt das Finanzamt die Ausgabe nicht an, darum sind sie Pflicht. In der EÜR zählen **70 %** des Nettobetrags, die Umsatzsteuer voll; der Rest steht als „nicht abziehbar“ dabei. **Bewirtungsblatt zum Unterschreiben (PDF)** erstellt den Vordruck mit allen Angaben zum Ausdrucken und Unterschreiben – zum Beleg legen.
+
+**Geschenke an Geschäftspartner**: Mit der Kategorie **Geschenke** gibst du den **Empfänger** an (Vorschläge aus bisherigen Empfängern). Je Empfänger und Jahr sind Geschenke bis **50 €** abziehbar – die App zählt mit und zeigt schon beim Eintragen, wie viel dieser Empfänger im Jahr bekommen hat. Wird die Grenze überschritten, zählt kein Geschenk an ihn in diesem Jahr als Ausgabe (so will es das Steuerrecht). Bei Kleinunternehmern gilt der Bruttobetrag, sonst netto.
+
+Die Prüfliste vor dem Export meldet Bewirtungen ohne Angaben, Geschenke ohne Empfänger und Überschreitungen. Im DATEV-Export landen beide auf den passenden Konten (abziehbar und nicht abziehbar getrennt).
+
+![Screenshot: Bewirtung](docs/bilder/bewirtung.png)
+
+#### Verlauf einer Ausgabe
+
+Im geöffneten Beleg zeigt **Verlauf**, wann die Ausgabe angelegt (mit oder ohne Beleg), geändert – z. B. „Betrag: 84,50 € → 90,00 €“ –, übernommen, in den Papierkorb gelegt, zurückgeholt oder endgültig gelöscht wurde und wann der Beleg dazukam. Erfasst wird jede Änderung, egal ob im Formular, durch Paperless, das Postfach oder ein Abo. Für Ausgaben aus der Zeit vor 1.23 beginnt der Verlauf mit „angelegt (nachträglich ermittelt)“. Der Verlauf ist auch im Export für die Betriebsprüfung.
 
 #### Was die App aus einem Beleg liest
 
@@ -674,9 +706,31 @@ Kommt eine Betriebsprüfung, darf das Finanzamt die Daten als Datei verlangen (�
 - **Tabellen** (CSV, UTF-8): Rechnungen, Rechnungspositionen, Zahlungseingänge, sonstige Einnahmen, Ausgaben, Fahrten und der Änderungsverlauf der Rechnungen,
 - **index.xml** mit der Beschreibung jeder Tabelle und Spalte nach dem Beschreibungsstandard des Finanzamts, dazu die passende `gdpdu-01-09-2004.dtd` – Prüfprogramme wie IDEA lesen damit alles auf einmal ein,
 - die **Rechnungen als PDF** und die **Belege** der Ausgaben (Dateiname beginnt mit der Nummer der Ausgabe aus der Tabelle),
+- die **Verfahrensdokumentation** als PDF und der Änderungsverlauf der Ausgaben,
 - eine **LIESMICH.txt** mit Inhalt und Zeilenzahlen.
 
 Die Daten sind dieselben wie in der App; es wird nichts verändert. Keine Steuerberatung – bei einer Prüfung am besten zusammen mit dem Steuerberater herausgeben.
+
+#### Verfahrensdokumentation
+
+Die GoBD verlangen eine Beschreibung, wie du deine Buchführung machst: wie Rechnungen entstehen, wie Belege hereinkommen und geprüft werden, wo alles liegt, wie es gesichert wird. Unter **Finanzen → EÜR & Export → Verfahrensdokumentation** schreibt die App diese Beschreibung aus deinen Einstellungen (Nummernkreis, Paperless, Postfach, Sicherung, Kleinunternehmer …). Unter **Eigene Ergänzungen** trägst du ein, was die App nicht wissen kann, z. B. wer dir hilft. Abschnitt „Ersetzendes Scannen“ beschreibt, wie Papierbelege erfasst werden – damit darfst du das Papier nach dem Scannen und Prüfen wegwerfen (außer Belegen, die im Original aufbewahrt werden müssen).
+
+**PDF ansehen** zeigt die aktuelle Fassung, **In Unterlagen ablegen** speichert sie mit Datum unter Dokumente → Unterlagen – so ist belegt, welche Fassung wann galt. Nach größeren Änderungen (neuer Scanner, Paperless, Steuerberater) einfach neu ablegen.
+
+![Screenshot: Verfahrensdokumentation](docs/bilder/verfahrensdoku.png)
+
+#### Steuer-Fristen
+
+Unter **⚙ Einstellungen → Finanzen & Fahrten → Steuer-Fristen** schaltest du ein, woran die App erinnern soll:
+
+- **Einkommensteuer-Vorauszahlung** am 10.3., 10.6., 10.9. und 10.12. – wenn das Finanzamt sie festgesetzt hat (Betrag laut Bescheid auf Wunsch),
+- **Gewerbesteuer-Vorauszahlung** am 15.2., 15.5., 15.8. und 15.11. (nur, wenn die Gemeinde welche festgesetzt hat),
+- **Umsatzsteuer-Voranmeldung** am 10. des Folgemonats bzw. -quartals – nur ohne Kleinunternehmerregelung,
+- **Steuererklärung**: 31.07. des Folgejahres, mit Steuerberater Ende Februar des übernächsten Jahres (automatisch mit Steuerberatung, wenn eine Steuerberater-Mail eingetragen ist; umschaltbar).
+
+Fällt ein Termin auf ein Wochenende oder einen Feiertag, gilt der nächste Werktag. Kurz vorher erscheint die Frist auf der Startseite unter „Heute wichtig“ und als Benachrichtigung „Steuer-Frist naht“. Ein Klick zeigt Datum und Betrag, **✓ Erledigt** blendet sie aus, **Zum Export** führt zu EÜR & Export. Keine Steuerberatung – maßgeblich sind deine Bescheide.
+
+![Screenshot: Steuer-Fristen](docs/bilder/steuerfristen.png)
 
 ## Einstellungen
 
@@ -983,12 +1037,16 @@ rechnungen/
     pruefung.py          Prüfung im Hintergrund: Sicherungen, Datencheck, Speicher, alte Sicherungen aufräumen
     betriebspruefung.py  Export für die Betriebsprüfung (CSV + index.xml nach GDPdU-Beschreibungsstandard)
     neuigkeiten.py       „Was ist neu?“ nach einem Update (Texte in neuigkeiten.md)
+    steuerfristen.py     Steuer-Fristen: Vorauszahlungen, Umsatzsteuer-Voranmeldung, Steuererklärung (Werktag, Feiertage)
+    nachweise.py         Verlauf je Ausgabe, Geschenke je Empfänger, Bewirtungsblatt (PDF)
+    verfahren.py         Verfahrensdokumentation (GoBD) aus den Einstellungen, PDF, Ablage in den Unterlagen
     pdf_stile.py         PDF-Stile Klassisch, Kräftig, Farbig (Akzentfarbe, Logo) für Rechnungen, Angebote, Mahnungen
     static/              Oberfläche (HTML, CSS, JavaScript; vertraege.js = Dokumente, kundenakte.js = Kundenakte und Vertrag → Rechnung,
                          rundgang.js = Rundgang und Schnellsuche, einrichtung.js = Einrichtungs-Assistent, sicherung.js = Sicherungs-Passwort, handy.js = Menüleiste unten,
                          einstellungen.js = Einstellungen nach Themen, Postfach, Handbuch, stundenlohn.js = Stundenlohn und DATEV,
                          steuerberater.js = An den Steuerberater senden und Garantien, design.js = Seitenkopf, Akzentfarbe,
                          unterlagen.js = Unterlagen, aufbewahrung.js = Aufbewahrungsfristen und alte Kundendaten, zuschlaege.js = Zuschläge, pruefung.js = Prüfung & Speicher und Betriebsprüfung, neuigkeiten.js = Was ist neu?,
+                         wahl.js = Angebot mit Auswahl, nachweise.js = Bewirtung, Geschenke, Verlauf je Ausgabe, steuerfristen.js = Steuer-Fristen und Verfahrensdokumentation,
                          design.css = Aussehen seit 1.19.4, fonts/ = Schriften Inter und Libre Baskerville,
                          pdfstile/ = Vorschaubilder der PDF-Stile, erzeugt von docs/pdfstil_bilder.py)
 desktop/

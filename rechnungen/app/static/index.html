@@ -179,6 +179,7 @@
             <span class="mini-hinweis">z. B. Stammkunden- oder Freitagsrabatt – als eigene Zeile auf Angebot und Rechnung</span></div>
           <div id="ust-zeilen" class="ust-zeilen hidden"></div>
           <div class="total"><span class="total-titel">Gesamt<span class="nur-ust"> (brutto)</span>:</span> <span id="gesamt">0,- Euro</span></div>
+          <p class="mini-hinweis nur-angebot wahl-summe" id="wahl-summe" hidden></p>
           <div id="rechnungsart-box" class="rechnungsart-box nur-rechnung">
             <div class="rechnungsart-kopf"><h3>Art der Rechnung</h3>
               <div class="rechnungsart-wahl" role="radiogroup" aria-label="Art der Rechnung">
@@ -520,6 +521,32 @@
             </div>
           </div>
         </div>
+        <div class="card" id="steuerfristen-karte" data-thema="fahrten">
+          <h2>Steuer-Fristen <span class="h2-sub">Erinnerung auf der Startseite und als Benachrichtigung</span></h2>
+          <label class="inline"><input type="checkbox" id="sf-an"> An Steuer-Fristen erinnern</label>
+          <div id="sf-felder">
+            <label>Steuererklärung
+              <select id="sf-beratung">
+                <option value="auto">automatisch – mit Steuerberatung, wenn unten eine Steuerberater-Mail steht</option>
+                <option value="nein">mache ich selbst – Abgabe bis 31.07. des Folgejahres</option>
+                <option value="ja">mit Steuerberatung – Abgabe bis Ende Februar des übernächsten Jahres</option>
+              </select></label>
+            <div class="row sf-zeile">
+              <label class="inline"><input type="checkbox" id="sf-est"> Einkommensteuer-Vorauszahlungen <span class="opt">(10.03., 10.06., 10.09., 10.12.)</span></label>
+              <label>Betrag je Termin <span class="opt">(laut Bescheid, optional)</span><input id="sf-est-betrag" inputmode="decimal" placeholder="z. B. 450"></label>
+            </div>
+            <div class="row sf-zeile">
+              <label class="inline"><input type="checkbox" id="sf-gewst"> Gewerbesteuer-Vorauszahlungen <span class="opt">(15.02., 15.05., 15.08., 15.11.)</span></label>
+              <label>Betrag je Termin <span class="opt">(optional)</span><input id="sf-gewst-betrag" inputmode="decimal"></label>
+            </div>
+            <label id="sf-ust-label" hidden>Umsatzsteuer-Voranmeldung
+              <select id="sf-ust"><option value="quartal">vierteljährlich</option><option value="monat">monatlich</option></select></label>
+            <h3 class="sf-kopf">Nächste Fristen</h3>
+            <ul class="sf-liste" id="sf-liste"></ul>
+          </div>
+          <p class="hint">Fällt eine Frist auf ein Wochenende oder einen Feiertag, gilt der nächste Werktag. Erinnert wird eine Woche vorher, an die Steuererklärung 30 Tage vorher. Ob und wie viel du vorauszahlen musst, steht in deinem Steuerbescheid. Keine Steuerberatung.</p>
+          <p class="mini-hinweis" id="sf-status" role="status"></p>
+        </div>
         <div class="card" id="ruecklage-karte" data-thema="fahrten">
           <h2>Rücklage fürs Finanzamt <span class="h2-sub">unter Finanzen und auf der Startseite</span></h2>
           <label>Vom Gewinn zurücklegen <span class="opt">(%, 0 = nicht anzeigen)</span>
@@ -848,7 +875,8 @@
     <section id="tab-beleg" class="tab">
       <div class="kopf">
         <div><h2 id="beleg-titel">Beleg prüfen</h2><p class="hint" id="beleg-fortschritt"></p></div>
-        <button type="button" class="secondary" id="beleg-schliessen">✕ Schließen</button>
+        <div class="knopf-zeile"><button type="button" class="secondary" id="beleg-verlauf" hidden title="Wann wurde was geändert?">Verlauf</button>
+          <button type="button" class="secondary" id="beleg-schliessen">✕ Schließen</button></div>
       </div>
       <div class="card">
         <div class="pruefen">
@@ -884,6 +912,19 @@
               <label>Kategorie<select name="kategorie" required></select></label>
               <p class="erkannt" id="erkannt-kategorie"></p>
               <label>Beschreibung<input name="beschreibung" placeholder="z. B. 2 × XLR-Kabel 10 m"></label>
+            </div>
+            <div class="nachweis-felder einzeln" id="bewirtung-felder" hidden>
+              <div class="row">
+                <label>Anlass der Bewirtung<input name="bewirtung_anlass" maxlength="2000" placeholder="z. B. Vorgespräch Hochzeit Muster"></label>
+                <label>Bewirtete Personen <span class="opt">(alle, auch du)</span><input name="bewirtung_personen" maxlength="2000" placeholder="z. B. Anna und Ben Muster, ich"></label>
+              </div>
+              <p class="mini-hinweis">70 % zählen als Ausgabe. Zum Beleg gehört die Rechnung des Restaurants aus der Kasse.
+                <a href="#" id="bewirtung-blatt">Bewirtungsblatt zum Unterschreiben (PDF)</a></p>
+            </div>
+            <div class="nachweis-felder einzeln" id="geschenk-felder" hidden>
+              <label>Empfänger des Geschenks<input name="geschenk_empfaenger" list="geschenk-namen" maxlength="200" placeholder="z. B. Club Nord"></label>
+              <datalist id="geschenk-namen"></datalist>
+              <p class="mini-hinweis" id="geschenk-stand" role="status">Bis 50 € je Empfänger und Jahr zählen Geschenke als Ausgabe – darüber gar nicht.</p>
             </div>
             <button type="button" class="link teile-an" id="teile-an">⤷ Auf mehrere Kategorien aufteilen</button>
             <p class="hint teil-info hidden" id="teil-info"></p>
@@ -1028,6 +1069,18 @@
             <p class="mini-hinweis">Der DATEV-Buchungsstapel ist für Steuerberater, die mit DATEV arbeiten: Er liest ihn direkt ein, statt abzutippen – auf Wunsch mit allen Belegen. Vorher siehst du jede Buchung mit ihren Konten. Berater- und Mandantennummer trägst du unter ⚙ Einstellungen → Finanzen &amp; Fahrten ein; dann liegt er auch im Export (Ordner „DATEV“).</p>
             <p class="mini-hinweis">„Für die Betriebsprüfung“: Kommt eine Prüfung vom Finanzamt, möchte es die Daten oft als Datei (Datenträgerüberlassung). Das Paket enthält alle Rechnungen, Zahlungen, Ausgaben und Fahrten des Jahres als Tabellen mit Beschreibung (index.xml nach dem Beschreibungsstandard), die Rechnungen als PDF und die Belege.</p>
             <p class="mini-hinweis">Derselbe Export steht auch unter ⚙ Einstellungen → Datensicherung &amp; Export.</p>
+          </div>
+          <div class="card" id="vd-karte">
+            <h2>Verfahrensdokumentation <span class="h2-sub">beschreibt, wie du deine Buchführung machst (GoBD)</span></h2>
+            <p class="hint">Das Finanzamt kann bei einer Prüfung verlangen, dass du beschreibst, wie Belege hereinkommen, wo sie liegen, wie gesichert und wie lange aufbewahrt wird. Die App schreibt das aus deinen Einstellungen – mit dieser Beschreibung darfst du Papierbelege nach dem Einscannen wegwerfen. Sie liegt auch im Export für die Betriebsprüfung.</p>
+            <details class="vd-vorschau"><summary>Text ansehen</summary><div id="vd-text"></div></details>
+            <label>Eigene Ergänzungen <span class="opt">(optional – z. B. „Bareinnahmen nur mit Quittung“)</span>
+              <textarea id="vd-notiz" rows="3" maxlength="4000"></textarea></label>
+            <div class="knopf-zeile">
+              <button type="button" class="secondary" id="vd-pdf">PDF ansehen</button>
+              <button type="button" id="vd-ablegen" title="Speichert die aktuelle Fassung unter Unterlagen → Finanzamt &amp; Steuer">In Unterlagen ablegen</button>
+            </div>
+            <p class="mini-hinweis" id="vd-fassungen"></p>
           </div>
           <div class="card">
             <div class="row between"><h2>Sonstige Einnahmen</h2><button type="button" class="small secondary" id="einnahme-neu">＋ Einnahme</button></div>
@@ -1430,6 +1483,21 @@
       Diese Übersicht findest du wieder unter ⚙ Einstellungen → Über die App.</p>
     <div class="actions"><button type="button" id="neu-ok">Alles klar</button></div>
   </dialog>
+  <dialog id="wahl-dialog" class="dialog" aria-labelledby="wahl-titel">
+    <h2 id="wahl-titel">Was hat der Kunde gebucht?</h2>
+    <p class="hint" id="wahl-info">Das Angebot enthält Wahl-Positionen. Hake an, was dazugebucht wurde – der Rest bleibt weg.</p>
+    <div class="wahl-liste" id="wahl-liste"></div>
+    <div class="actions"><button type="button" class="secondary" id="wahl-abbrechen">Abbrechen</button>
+      <button type="button" id="wahl-ok">Übernehmen</button></div>
+  </dialog>
+  <dialog id="sf-dialog" class="dialog" aria-labelledby="sf-titel">
+    <h2 id="sf-titel">Steuer-Frist</h2>
+    <p id="sf-text"></p>
+    <p class="hint" id="sf-tipp"></p>
+    <div class="actions"><button type="button" class="secondary" id="sf-spaeter">Später</button>
+      <button type="button" class="secondary" id="sf-export" hidden>Zum Export</button>
+      <button type="button" id="sf-erledigt">✓ Erledigt</button></div>
+  </dialog>
   <dialog id="verlauf-dialog" class="dialog verlauf-dialog" aria-labelledby="verlauf-titel">
     <h2 id="verlauf-titel">Verlauf</h2>
     <p class="hint" id="verlauf-info"></p>
@@ -1744,6 +1812,7 @@
       <div class="pos-foot">
         <label><span class="nur-rechnung">Lieferdatum</span><span class="nur-angebot">Datum der Veranstaltung</span> <input type="date" class="lieferdatum"></label>
         <label>Preis <span class="nur-ust">netto </span>(€) <input type="number" step="0.01" min="0" class="preis"></label>
+        <label class="nur-angebot wahl-label" title="Steht mit Preis im Angebot, zählt aber nicht zur Summe – beim Übernehmen in die Rechnung wählst du, was gebucht wurde"><input type="checkbox" class="wahl"> Wahl-Position <small>(optional)</small></label>
       </div>
     </div>
   </template>
@@ -1752,6 +1821,9 @@
   <script src="static/app.js"></script>
   <script src="static/finanzen.js"></script>
   <script src="static/vertraege.js"></script>
+  <script src="static/wahl.js"></script>
+  <script src="static/nachweise.js"></script>
+  <script src="static/steuerfristen.js"></script>
   <script src="static/kundenakte.js"></script>
   <script src="static/sicherung.js"></script>
   <script src="static/handy.js"></script>

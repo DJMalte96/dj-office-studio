@@ -48,11 +48,12 @@ function toast(msg, error = false) {
   toast._t = setTimeout(() => t.classList.add("hidden"), error ? 6000 : 3000);
 }
 
+const ZAHL_GANZ = new Intl.NumberFormat("de-DE");
+const ZAHL_CENT = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 function fmtEuro(v) {
   v = Math.round((Number(v) || 0) * 100) / 100;
-  const s = Number.isInteger(v)
-    ? v.toLocaleString("de-DE") + ",-"
-    : v.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const s = Number.isInteger(v) ? ZAHL_GANZ.format(v) + ",-" : ZAHL_CENT.format(v);
   return s + " Euro";
 }
 
@@ -755,6 +756,12 @@ function addPosition(p = {}) {
     $(".preis", pos).readOnly = true;
     $(".preis", pos).title = "Wird aus dem Prozentsatz auf die übrigen Positionen berechnet";
   }
+  if (p.optional) {                 // seit 1.23: Wahl-Position im Angebot (zählt nicht zur Summe)
+    pos.classList.add("optional");
+    $(".wahl", pos).checked = true;
+  }
+  if (p.nachlass || p.zuschlag || p.anzahlung_id) $(".wahl-label", pos).hidden = true;
+  else $(".wahl", pos).addEventListener("change", e => { pos.classList.toggle("optional", e.target.checked); updateTotal(); });
   if (p.anzahlung_id) {             // Abzug einer Anzahlung (Schlussrechnung) – Betrag kommt aus der Anzahlungsrechnung
     pos.dataset.anzahlung = p.anzahlung_id;
     pos.classList.add("abzug");
@@ -807,7 +814,7 @@ function nlRechnen() {
   const p = nlPos();
   if (!p) return;
   const andere = $$("#positionen .pos").filter(x => x !== p && !x.dataset.anzahlung);
-  const basis = andere.reduce((s, x) => s + (Number($(".preis", x).value) || 0), 0);
+  const basis = andere.filter(x => !wahlPos(x)).reduce((s, x) => s + (Number($(".preis", x).value) || 0), 0);
   const wert = Number(p.dataset.nlWert) || 0;
   const betrag = p.dataset.nlArt === "prozent" ? Math.round(basis * wert) / 100 : Math.min(Math.max(basis, 0), wert);
   $(".beschreibung", p).value = `${p.dataset.nlText || "Nachlass"}${p.dataset.nlArt === "prozent" ? ` ${String(wert).replace(".", ",")} %` : ""}`;
@@ -865,7 +872,11 @@ new MutationObserver(pflichtfelder).observe($("#positionen"), { childList: true 
 function updateTotal() {
   if (typeof zsRechnen === "function") zsRechnen();   // seit 1.22 (zuschlaege.js) – vor dem Nachlass
   nlRechnen();
-  const netto = $$("#positionen .preis").reduce((s, i) => s + (Number(i.value) || 0), 0);
+  const netto = $$("#positionen .pos").filter(x => !wahlPos(x)).reduce((s, x) => s + (Number($(".preis", x).value) || 0), 0);
+  const wahl = $$("#positionen .pos").filter(wahlPos), ws = $("#wahl-summe");
+  ws.hidden = !wahl.length;
+  ws.textContent = wahl.length ? `Dazu ${wahl.length === 1 ? "1 Wahl-Position" : `${wahl.length} Wahl-Positionen`} über zusammen `
+    + `${euroCent(wahl.reduce((s, x) => s + (Number($(".preis", x).value) || 0), 0))}${istUst() ? " netto" : ""} – nicht in der Summe` : "";
   const ust = istUst() ? Math.round(netto * ustSatz()) / 100 : 0;
   $("#ust-zeilen").classList.toggle("hidden", !istUst());
   if (istUst()) {
@@ -875,6 +886,7 @@ function updateTotal() {
   $("#gesamt").textContent = fmtEuro(netto + ust);
 }
 const istUst = () => !!state.absender && !state.absender.kleinunternehmer;
+const wahlPos = x => istAngebot() && x.classList.contains("optional");   // seit 1.23: Wahl-Position (nur im Angebot)
 const ustSatz = () => Number(state.absender?.ust_satz) || 19;
 
 // ---------- Art der Rechnung: normal / Anzahlung / Schluss (seit 1.11) ----------
@@ -1107,6 +1119,7 @@ function readForm() {
       anzahlung_id: pos.dataset.anzahlung ? Number(pos.dataset.anzahlung) : undefined,
       nachlass: pos.dataset.nlArt ? { art: pos.dataset.nlArt, wert: Number(pos.dataset.nlWert) || 0 } : undefined,
       zuschlag: pos.dataset.zsProzent ? { prozent: Number(pos.dataset.zsProzent) || 0 } : undefined,
+      optional: wahlPos(pos) || undefined,
     })),
   };
 }
@@ -1258,7 +1271,8 @@ async function kopiere(art, beleg) {
   if (beleg.zahlungsbedingung) setZahlung(beleg.zahlungsbedingung);
   if (art === "angebot") $("#a-hinweise").value = beleg.hinweise || "";
   $("#positionen").innerHTML = "";
-  beleg.positionen.filter(p => !p.anzahlung_id).forEach(p => addPosition({ beschreibung: p.beschreibung, preis: p.preis, nachlass: p.nachlass, zuschlag: p.zuschlag }));
+  beleg.positionen.filter(p => !p.anzahlung_id).forEach(p => addPosition({ beschreibung: p.beschreibung, preis: p.preis, nachlass: p.nachlass, zuschlag: p.zuschlag,
+    optional: art === "angebot" && p.optional }));
   setVeranstaltung(beleg.veranstaltungsort);
   updateTotal();
   showTab("neu");
@@ -1268,12 +1282,14 @@ async function kopiere(art, beleg) {
 
 /* Angebot → neue Rechnung: Kunde, Positionen und ggf. Zahlungsbedingung übernehmen. */
 async function angebotZuRechnung(a) {
+  const pos = await wahlFragen(a);           // seit 1.23 (wahl.js): gebuchte Wahl-Positionen auswählen
+  if (!pos) return;
   setModus("rechnung");
   await resetForm();
   fillKunde({ ...a.kunde, id: a.kunde_id });
   if (a.zahlungsbedingung) setZahlung(a.zahlungsbedingung);
   $("#positionen").innerHTML = "";
-  a.positionen.forEach(p => addPosition(p));
+  pos.forEach(p => addPosition({ ...p, optional: false }));
   setVeranstaltung(a.veranstaltungsort);
   setAusAngebot(a);
   $("#r-sprache").value = a.sprache === "en" ? "en" : "de";
@@ -1351,7 +1367,7 @@ function sortiere(list) {
 function setSortierung(feld, richtung) {
   sortierung = { feld, richtung };
   localStorage.setItem("liste-sort", JSON.stringify(sortierung));
-  renderListe();
+  renderArchiv();
 }
 
 $("#liste-sort").addEventListener("change", e => {
@@ -1604,6 +1620,11 @@ const auswahl = new Set();   // IDs der im Archiv markierten Rechnungen
 
 function renderListe() {
   renderOffen();
+  renderArchiv();
+}
+
+/* Seit 1.23: Suche, Sortierung und Auswahl zeichnen nur das Archiv neu (vorher jedes Mal auch die offenen Rechnungen). */
+function renderArchiv() {
   const q = $("#liste-suche").value.trim().toLowerCase();
   const list = sortiere(state.rechnungen.filter(r => !istOffen(r) &&
     (!q || [rechnungsName(r), r.nummer, r.kunde.name, r.kunde.ort, ...r.positionen.map(p => p.beschreibung)]
@@ -1658,10 +1679,10 @@ $("#auswahl-alle").addEventListener("change", e => {
     const id = Number(tr.dataset.id);
     if (e.target.checked) auswahl.add(id); else auswahl.delete(id);
   });
-  renderListe();
+  renderArchiv();
 });
 
-$("#btn-auswahl-aufheben").addEventListener("click", () => { auswahl.clear(); renderListe(); });
+$("#btn-auswahl-aufheben").addEventListener("click", () => { auswahl.clear(); renderArchiv(); });
 
 $("#btn-auswahl-paperless").addEventListener("click", async e => {
   const ok = await anPaperless({ btn: e.currentTarget, ids: [...auswahl], art: "rechnung",
@@ -1676,7 +1697,7 @@ $("#btn-auswahl-download").addEventListener("click", () => {
   toast(auswahl.size === 1 ? "PDF wird heruntergeladen …"
                            : `${auswahl.size} Rechnungen werden als ZIP heruntergeladen …`);
 });
-$("#liste-suche").addEventListener("input", renderListe);
+$("#liste-suche").addEventListener("input", renderArchiv);
 
 async function setBezahlt(id, bezahlt) {
   const inv = state.rechnungen.find(r => r.id === id);
@@ -2119,6 +2140,8 @@ async function zeigeVerlauf(inv) {
         <b>${esc(e.text)}</b>
         ${e.details.length > 1 ? `<ul>${e.details.map(d => `<li>${esc(d)}</li>`).join("")}</ul>` : ""}</div>
     </li>`).join("") || `<li class="hint">Noch keine Einträge.</li>`;
+  $("#verlauf-nach").textContent = "Einträge mit „nachträglich ermittelt“ hat die App aus den gespeicherten Daten zusammengesetzt – "
+    + "die Rechnung stammt aus der Zeit vor Version 1.21. Seitdem schreibt die App jede Änderung direkt mit.";
   $("#verlauf-nach").hidden = !liste.some(e => e.nachtraeglich);
   $("#verlauf-dialog").showModal();
 }
@@ -2716,8 +2739,8 @@ const tageText = n => n === 0 ? "heute" : n === 1 ? "gestern" : `vor ${n} Tagen`
    Wirkt auch in ruhigen Zeiten nicht leer: leere Spalten fallen weg, „Dein Jahr“ ist immer gefüllt. */
 const TAG_KURZ = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 const isoLokal = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const euroGanz = v => Math.round(Number(v) || 0).toLocaleString("de-DE") + " €";
-const euroCent = v => (Number(v) || 0).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+const euroGanz = v => ZAHL_GANZ.format(Math.round(Number(v) || 0)) + " €";
+const euroCent = v => ZAHL_CENT.format(Number(v) || 0) + " €";
 let startTag = null;          // in der 14-Tage-Leiste angeklickter Tag
 
 function sicherungStand() {
@@ -2733,6 +2756,12 @@ function sicherungStand() {
 
 async function renderStart() {
   const box = $("#start");
+  // seit 1.23: alles gleichzeitig laden (vorher nacheinander – spürbar langsamer auf dem Raspberry Pi)
+  const zweite = Promise.all([
+    api("vertraege").catch(() => []), api("barzahlungen").catch(() => []), api("kunden/erinnerung").catch(() => ({})),
+    api("kunden").catch(() => []), api("ausgaben/fehlende-belege").catch(() => ({ anzahl: 0, jahre: [] })),
+    api("abos/kuendigungen").catch(() => []), api("garantien").catch(() => []), api("unterlagen/fristen").catch(() => []),
+    api("pruefung/kurz").catch(() => ({ probleme: [] })), api("steuerfristen").catch(() => ({ fristen: [] }))]);
   let eu, faellig, abos, abschluss;
   try {
     [state.rechnungen, state.angebote, , eu, faellig, abos, abschluss] = await Promise.all([api("rechnungen"), api("angebote"), ladeAbsender(),
@@ -2775,13 +2804,11 @@ async function renderStart() {
   if (ohneDatum) wichtig.push(["gelb", "📅 Bezahlt-Datum fehlt", `data-start="bezahlt-am"`]);
   const baldAb = angebote.filter(a => a.rest !== null && a.rest >= 0 && a.rest <= 3).length;
   if (baldAb) wichtig.push(["gelb", `✎ ${baldAb} Angebot${baldAb === 1 ? " läuft" : "e laufen"} bald ab`, `data-start="angebote"`]);
-  [ka.vertraege, ka.bar, ka.ruhe, ka.kunden] = await Promise.all([api("vertraege").catch(() => []), api("barzahlungen").catch(() => []),
-    api("kunden/erinnerung").catch(() => ({})), api("kunden").catch(() => [])]);
-  const fehlend = await api("ausgaben/fehlende-belege").catch(() => ({ anzahl: 0, jahre: [] }));   // seit 1.19
+  const [vertraege, bar, ruhe, kundenListe, fehlend, kuend, garant, unterlagenFristen, pruefKurz, steuer] = await zweite;
+  [ka.vertraege, ka.bar, ka.ruhe, ka.kunden] = [vertraege, bar, ruhe, kundenListe];
   if (fehlend.anzahl) wichtig.push(["gelb", `📎 ${fehlend.anzahl} Beleg${fehlend.anzahl === 1 ? " fehlt" : "e fehlen"} noch`, `data-start="ohne-beleg" data-jahr="${esc(fehlend.jahre[0] || "")}"`]);
-  const [kuend, garant] = await Promise.all([api("abos/kuendigungen").catch(() => []), api("garantien").catch(() => [])]);   // seit 1.19
   for (const k of kuend.slice(0, 3)) wichtig.push(["gelb", `✂ ${esc(k.lieferant)} kündigen bis ${fmtDate(k.kuendigen_bis)}?`, `data-start="abos" title="${esc(`Verlängert sich am ${fmtDate(k.verlaengert_am)}`)}"`]);
-  for (const u of (await api("unterlagen/fristen").catch(() => [])).slice(0, 3))   // seit 1.20: Unterlagen mit Frist
+  for (const u of unterlagenFristen.slice(0, 3))   // seit 1.20: Unterlagen mit Frist
     wichtig.push([u.frist_stand === "abgelaufen" ? "rot" : "gelb", `📁 ${esc(u.titel)} ${u.frist_stand === "abgelaufen" ? "abgelaufen" : `bis ${fmtDate(u.gueltig_bis)}`}`, `data-start="unterlage" data-id="${u.id}"`]);
   for (const g of garant.filter(g => g.bald).slice(0, 3)) wichtig.push(["gelb", `🛡 Garantie ${esc(g.lieferant || g.beschreibung || "Gerät")} bis ${fmtDate(g.garantie_bis)}`, `data-start="garantie" data-id="${g.id}" title="${esc(g.beschreibung || "")}"`]);
   const vtOffen = ka.vertraege.filter(v => v.status === "verschickt").length;
@@ -2791,8 +2818,11 @@ async function renderStart() {
   // Nach der Feier erinnern Vertrag bzw. angenommenes Angebot an die Rechnung – siehe kaStartChips (kundenakte.js)
   for (const g of (eu?.grenzen?.hinweise || []).filter(g => g.stufe === "rot")) wichtig.push(["rot", "! Kleinunternehmer-Grenze", `data-start="finanzen" title="${esc(g.text)}"`]);
   if (sich.faellig) wichtig.push(["rot", "⇩ Sicherung fällig", `data-start="sichern"`]);
-  for (const p of (await api("pruefung/kurz").catch(() => ({ probleme: [] }))).probleme)   // seit 1.22: Prüfung im Hintergrund
+  for (const p of pruefKurz.probleme)   // seit 1.22: Prüfung im Hintergrund
     wichtig.push(["rot", `⚠ ${esc(p.text)}`, `data-start="pruefung"`]);
+  for (const f of steuer.fristen.slice(0, 3))   // seit 1.23: Steuer-Fristen
+    wichtig.push([f.tage < 0 ? "rot" : "gelb", `§ ${esc(f.titel)} ${f.tage < 0 ? "überfällig" : `bis ${fmtDate(f.datum)}`}`,
+      `data-start="steuerfrist" data-schluessel="${esc(f.schluessel)}"`]);
   const kaChips = kaStartChips(heute);   // Vertrag → Rechnung, Stammkunden (kundenakte.js)
   const erster = Object.entries(termine).filter(([t]) => t > heute).sort(([a], [b]) => a < b ? -1 : 1)[0];
 
@@ -2917,6 +2947,7 @@ $("#start").addEventListener("click", async e => {
       case "unterlage": return oeffneUnterlage(Number(b.dataset.id));
       case "einstellungen": return $("#einstellungen-btn").click();
       case "pruefung": return pruefungZeigen();   // pruefung.js
+      case "steuerfrist": return steuerfristZeigen(b.dataset.schluessel);   // seit 1.23 (steuerfristen.js)
       case "zu-karte": {
         const z = $(`#start ${b.dataset.ziel}`);
         z?.scrollIntoView({ behavior: "smooth", block: "center" });

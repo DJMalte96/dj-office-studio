@@ -18,6 +18,8 @@ from flask import Blueprint, abort, request, send_file
 
 import db
 import finanzen
+import nachweise
+import verfahren
 
 bp = Blueprint("betriebspruefung", __name__)
 DTD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "gdpdu-01-09-2004.dtd")
@@ -44,13 +46,18 @@ TABELLEN = {
         ("AusgabeID", "ganz", "Interne Nummer der Ausgabe"), ("BezahltAm", "datum", ""), ("Belegdatum", "datum", ""),
         ("Lieferant", "text", ""), ("Beschreibung", "text", ""), ("Kategorie", "text", ""), ("Brutto", "zahl", "EUR"),
         ("UStSatz", "zahl", "Prozent"), ("Privatanteil", "zahl", "Prozent"), ("Betrieblich", "zahl", "EUR"),
-        ("Belegdatei", "text", "Datei im Ordner Belege"), ("Notiz", "text", "")]),
+        ("Belegdatei", "text", "Datei im Ordner Belege"), ("Notiz", "text", ""),
+        ("Abziehbar", "zahl", "Als Betriebsausgabe abziehbar in EUR (Bewirtung 70 %, Geschenke bis 50 EUR je Empfänger)"),
+        ("BewirtungAnlass", "text", ""), ("BewirtetePersonen", "text", ""), ("GeschenkEmpfaenger", "text", "")]),
     "fahrten": ("Fahrten", "Fahrten zu Veranstaltungen", [
         ("Datum", "datum", ""), ("Anlass", "text", ""), ("Kunde", "text", ""), ("Start", "text", ""), ("Ziel", "text", ""),
         ("KmGesamt", "zahl", "Kilometer"), ("SatzProKm", "zahl", "EUR"), ("Betrag", "zahl", "EUR")]),
     "verlauf": ("Aenderungsverlauf", "Änderungen an den Rechnungen des Jahres (angelegt, geändert, verschickt, bezahlt …)", [
         ("Rechnungsnummer", "text", "Verweis auf Rechnungen"), ("Zeitpunkt", "text", "TT.MM.JJJJ HH:MM"),
         ("Ereignis", "text", ""), ("Nachtraeglich", "text", "ja: aus gespeicherten Daten ergänzt (vor 1.21)")]),
+    "verlauf_ausgaben": ("AenderungenAusgaben", "Änderungen an den Ausgaben des Jahres (seit 1.23 protokolliert)", [
+        ("AusgabeID", "ganz", "Verweis auf Ausgaben"), ("Zeitpunkt", "text", "TT.MM.JJJJ HH:MM"), ("Ereignis", "text", ""),
+        ("Details", "text", "Geänderte Angaben: alt → neu"), ("Nachtraeglich", "text", "ja: aus gespeicherten Daten ergänzt")]),
 }
 
 
@@ -94,7 +101,9 @@ def index_xml(jahr, a, vorhanden):
             continue
         primaer = art in ("rechnungen", "ausgaben")
         fremd = ("        <ForeignKey><Name>Rechnungsnummer</Name><References>Rechnungen</References></ForeignKey>\n"
-                 if art in ("positionen", "zahlungen", "verlauf") else "")
+                 if art in ("positionen", "zahlungen", "verlauf") else
+                 "        <ForeignKey><Name>AusgabeID</Name><References>Ausgaben</References></ForeignKey>\n"
+                 if art == "verlauf_ausgaben" else "")
         tabellen.append(
             f"    <Table>\n      <URL>{art}.csv</URL>\n      <Name>{name}</Name>\n      <Description>{escape(beschreibung)}</Description>\n"
             f"      <Validity><Range><From>01.01.{jahr}</From><To>31.12.{jahr}</To></Range><Format>DD.MM.YYYY</Format></Validity>\n"
@@ -158,6 +167,7 @@ def paket(jahr, ziel):
         with db.connect() as con:
             ausgaben = [finanzen._zeile(x) for x in con.execute(
                 f"SELECT * FROM ausgaben WHERE status = 'ok' AND {finanzen.AUS_JAHR} = ? ORDER BY COALESCE(bezahlt_am, belegdatum), id", (jahr,))]
+        ueber = finanzen.geschenke_im_jahr(ausgaben, bool(finanzen.einstellungen_im_jahr(jahr, a).get("kleinunternehmer")))["je_ausgabe"]
         for x in ausgaben:
             datei = ""
             pfad = finanzen._beleg_pfad(x) if x.get("beleg_datei") else None
@@ -170,15 +180,23 @@ def paket(jahr, ziel):
                 benutzt.add(datei)
                 zf.write(pfad, f"Belege/{datei}")
             betrieblich = (x["betrag"] or 0) * (1 - (x.get("privatanteil") or 0) / 100)
+            abziehbar = (0.0 if x["kategorie"] == "anschaffung" else 0.0 if ueber.get(x["id"])
+                         else betrieblich * finanzen.BEWIRTUNG_ABZIEHBAR if x["kategorie"] == "bewirtung" else betrieblich)
             t["ausgaben"].append([x["id"], x["bezahlt_am"], x["belegdatum"], x["lieferant"], x["beschreibung"],
                                   x.get("kategorie_name") or x.get("kategorie"), x["betrag"], x.get("ust_satz"),
-                                  x.get("privatanteil") or 0, round(betrieblich, 2), datei, x.get("notiz")])
+                                  x.get("privatanteil") or 0, round(betrieblich, 2), datei, x.get("notiz"), round(abziehbar, 2),
+                                  x.get("bewirtung_anlass"), x.get("bewirtung_personen"), x.get("geschenk_empfaenger")])
+            for v in nachweise.verlauf(x["id"]) or []:
+                zp = v.get("zeitpunkt") or ""
+                t["verlauf_ausgaben"].append([x["id"], f"{_datum(zp)} {zp[11:16]}".strip(), v.get("text"),
+                                              " · ".join(v.get("details") or []), "ja" if v.get("nachtraeglich") else ""])
         for f in sorted(finanzen.fahrten_liste(jahr), key=lambda f: f["datum"]):
             t["fahrten"].append([f["datum"], f["anlass"], f.get("kunde"), f["start"], f["ziel"], f["km_gesamt"], f["km_satz"], f["betrag"]])
         for art, zeilen in t.items():
             zf.writestr(f"{art}.csv", _csv(art, zeilen))
         zf.writestr("index.xml", index_xml(jahr, a, set(t)))
         zf.write(DTD, "gdpdu-01-09-2004.dtd")
+        zf.writestr("Verfahrensdokumentation.pdf", verfahren.pdf_bauen(a))   # seit 1.23: aktuelle Fassung
         zf.writestr("LIESMICH.txt", liesmich(jahr, {k: len(v) for k, v in t.items()}).encode("utf-8"))
 
 
@@ -191,6 +209,8 @@ def liesmich(jahr, anzahl):
     for art, (name, beschreibung, _) in TABELLEN.items():
         zeilen.append(f"    {art}.csv – {beschreibung} ({anzahl.get(art, 0)} Zeilen)")
     zeilen += ["- Rechnungen/: alle Rechnungen des Jahres als PDF", "- Belege/: die Belege der Ausgaben (Dateiname beginnt mit AusgabeID)",
+               "- Verfahrensdokumentation.pdf: Beschreibung des Ablaufs der Buchführung (aktuelle Fassung; frühere Fassungen",
+               "  liegen in der App unter Unterlagen)",
                "", "Die Daten entsprechen dem Stand in der App beim Erstellen. Keine Steuerberatung – bitte bei Fragen",
                "an die Steuerberatung wenden."]
     return "\r\n".join(zeilen) + "\r\n"

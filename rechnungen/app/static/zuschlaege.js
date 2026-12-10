@@ -12,7 +12,7 @@ const zsProzent = p => String(p).replace(".", ",");
 function zsRechnen() {
   const p = zsPos();
   if (!p) return;
-  const basis = $$("#positionen .pos").filter(x => x !== p && !x.dataset.anzahlung && !x.dataset.nlArt)
+  const basis = $$("#positionen .pos").filter(x => x !== p && !x.dataset.anzahlung && !x.dataset.nlArt && !wahlPos(x))
     .reduce((s, x) => s + (Number($(".preis", x).value) || 0), 0);
   const betrag = Math.round(Math.max(basis, 0) * (Number(p.dataset.zsProzent) || 0)) / 100;
   $(".preis", p).value = betrag.toFixed(2);

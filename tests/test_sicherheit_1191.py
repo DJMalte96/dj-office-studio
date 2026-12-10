@@ -81,8 +81,10 @@ def test_eingespielte_sicherung_wird_bereinigt(client, tmp_path):
         assert y == {"privatanteil": None, "kategorie": "sonstiges", "belegdatum": None, "status": "neu"}
         r = dict(con.execute("SELECT gesamt, datum FROM rechnungen").fetchone())
         assert r["gesamt"] == 0 and len(r["datum"]) == 10
-        fremd = [n for (n,) in con.execute("SELECT name FROM sqlite_master WHERE type IN ('trigger', 'view') AND name NOT LIKE 'sperre_%'")]
+        fremd = [n for (n,) in con.execute("SELECT name FROM sqlite_master WHERE type IN ('trigger', 'view') AND name NOT LIKE 'sperre_%'"
+                                                 " AND name NOT LIKE 'ausgabe_verlauf_%'")]
         assert fremd == []
+        assert con.execute("SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'ausgabe_verlauf_%'").fetchone()[0] == 3
         assert con.execute("SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'sperre_%'").fetchone()[0] > 0   # eigene wieder da
     rechnung(client, "051")
     assert db.get_settings().get("steuerberater_email", "") != "x@boese.example"

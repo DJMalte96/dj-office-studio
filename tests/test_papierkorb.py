@@ -67,7 +67,9 @@ def test_papierkorb_ist_wie_nie_dagewesen(client, saat, kleinunternehmer):
         kat = "anschaffung" if i % 3 == 0 else z.choice(list(finanzen.KATEGORIEN))
         return ausgabe(client, belegdatum=f"{z.choice(JAHRE)}-{z.randint(1, 12):02}-{z.randint(1, 28):02}",
                        lieferant=f"Laden {z.randint(1, 5)}", betrag=z.randint(100, 300000) / 100, kategorie=kat,
-                       privatanteil=z.choice((0, 0, 50)), ust_satz=z.choice(("", 7, 19)), beschreibung=f"Posten {i}")
+                       privatanteil=z.choice((0, 0, 50)), ust_satz=z.choice(("", 7, 19)), beschreibung=f"Posten {i}",
+                       bewirtung_anlass="Vorgespräch", bewirtung_personen="Kundin, ich",
+                       geschenk_empfaenger=f"Kunde {z.randint(1, 3)}")
 
     for i in range(6):
         zufall(i)

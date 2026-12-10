@@ -85,7 +85,14 @@ $("#vt-wahl").addEventListener("click", async e => {
   if (!frei && !b) return;
   $("#vt-wahl").close();
   try {
-    const j = await api("vertraege", { method: "POST", body: frei ? {} : { angebot_id: Number(b.dataset.wahlId) } });
+    let body = {};
+    if (!frei) {   // seit 1.23: Wahl-Positionen des Angebots – was wurde gebucht? (wahl.js)
+      const ang = (state.angebote || []).find(x => x.id === Number(b.dataset.wahlId));
+      const pos = ang ? await wahlFragen(ang) : null;
+      if (ang && !pos) return;
+      body = { angebot_id: Number(b.dataset.wahlId), wahl: ang ? ang.positionen.flatMap((p, i) => p.optional && pos.includes(p) ? [i] : []) : [] };
+    }
+    const j = await api("vertraege", { method: "POST", body });
     await zeigeVertragDialog(j);
     if (frei) $("#vf-name").focus();
   } catch (err) { toast(err.message, true); }

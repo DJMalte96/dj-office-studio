@@ -40,13 +40,19 @@ KATEGORIEN = {
     "versicherung": ("Versicherungen & Beiträge", "Versicherungen und Beiträge"),
     "fortbildung": ("Fortbildung", "Fortbildungskosten"),
     "buero": ("Bürobedarf & Gebühren", "Bürobedarf, Porto, Kontoführung"),
+    "bewirtung": ("Bewirtung (Geschäftsessen)", "Bewirtungsaufwendungen – 70 % abziehbar"),         # seit 1.23
+    "geschenke": ("Geschenke an Geschäftspartner", "Geschenke – bis 50 € je Empfänger und Jahr abziehbar"),
     "ust": ("Umsatzsteuer an das Finanzamt", "Gezahlte Umsatzsteuer (nur ohne Kleinunternehmerregelung)"),
     "sonstiges": ("Sonstiges", "Übrige Betriebsausgaben"),
 }
 
 FELDER = ("belegdatum", "bezahlt_am", "lieferant", "beschreibung", "kategorie", "betrag", "ust_satz", "privatanteil",
           "notiz", "rechnung_id", "waehrung", "betrag_original", "kurs", "kurs_datum",   # Fremdwährung seit 1.18
-          "beleg_erwartet", "garantie_bis")                                            # seit 1.19: Beleg kommt noch, Garantie
+          "beleg_erwartet", "garantie_bis",                                            # seit 1.19: Beleg kommt noch, Garantie
+          "bewirtung_anlass", "bewirtung_personen", "geschenk_empfaenger")             # seit 1.23
+
+BEWIRTUNG_ABZIEHBAR = 0.7          # § 4 Abs. 5 Nr. 2 EStG
+GESCHENK_GRENZE = 50.0             # § 4 Abs. 5 Nr. 1 EStG – je Empfänger und Jahr
 
 
 PAPIERKORB = "papierkorb"       # Status: zählt nirgends mit, ist aber wiederherstellbar
@@ -427,9 +433,11 @@ def _pruefen(d, ohne_beleg=False):
             w[k] = (w[k] or "").strip() or None
             if w[k] and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", w[k]):
                 fehler.append(f"Ungültiges Datum: {w[k]}")
-    for k in ("lieferant", "beschreibung", "notiz"):
+    for k in ("lieferant", "beschreibung", "notiz", "bewirtung_anlass", "bewirtung_personen", "geschenk_empfaenger"):
         if k in w:
-            w[k] = (w[k] or "").strip()
+            w[k] = " ".join(str(w[k] or "").split()) if k == "geschenk_empfaenger" else str(w[k] or "").strip()
+            if len(w[k]) > 2000:
+                fehler.append("Text zu lang")
     if "beleg_erwartet" in w:
         w["beleg_erwartet"] = 1 if w["beleg_erwartet"] in (True, 1, "1", "true", "on") else 0
     if "kategorie" in w and w["kategorie"] not in KATEGORIEN:
@@ -471,6 +479,11 @@ def _pflicht(a):
     fehlt = [t for k, t in (("belegdatum", "Belegdatum"), ("lieferant", "Lieferant"), ("betrag", "Betrag")) if a.get(k) in (None, "")]
     if not a.get("beleg_datei") and not a.get("beleg_erwartet") and not (a.get("notiz") or "").strip():
         fehlt.append("Notiz (warum kein Beleg)")
+    if a.get("kategorie") == "bewirtung":      # seit 1.23: Pflichtangaben für den Abzug
+        fehlt += [t for k, t in (("bewirtung_anlass", "Anlass der Bewirtung"), ("bewirtung_personen", "bewirtete Personen"))
+                  if not (a.get(k) or "").strip()]
+    if a.get("kategorie") == "geschenke" and not (a.get("geschenk_empfaenger") or "").strip():
+        fehlt.append("Empfänger des Geschenks")
     return fehlt
 
 
@@ -1748,6 +1761,33 @@ def _r2(v):
     return round(v + 0.0, 2)
 
 
+def _empfaenger_schluessel(name):
+    return re.sub(r"[^\w]+", " ", (name or "").casefold()).strip()
+
+
+def geschenke_im_jahr(ausgaben, ku):
+    """Seit 1.23: Geschenke eines Jahres je Empfänger. Zählt brutto (Kleinunternehmer) bzw. netto; über 50 € im Jahr ist
+    für diesen Empfänger nichts abziehbar. Ohne Empfänger zählt jedes Geschenk für sich (und fällt in der Prüfliste auf).
+    → {"empfaenger": [{name, summe, anzahl, ueber}], "je_ausgabe": {id: True wenn nicht abziehbar}}"""
+    gruppen = {}
+    for x in ausgaben:
+        if x["kategorie"] != "geschenke":
+            continue
+        brutto = (x["betrag"] or 0) * (1 - (x.get("privatanteil") or 0) / 100)
+        wert = brutto / (1 + x["ust_satz"] / 100) if x.get("ust_satz") and not ku else brutto
+        schl = _empfaenger_schluessel(x.get("geschenk_empfaenger")) or f"#{x['id']}"
+        g = gruppen.setdefault(schl, {"name": x.get("geschenk_empfaenger") or "ohne Empfänger", "summe": 0.0, "ids": []})
+        g["summe"] += wert
+        g["ids"].append(x["id"])
+    aus = {"empfaenger": [], "je_ausgabe": {}}
+    for g in sorted(gruppen.values(), key=lambda g: -g["summe"]):
+        ueber = round(g["summe"], 2) > GESCHENK_GRENZE
+        aus["empfaenger"].append({"name": g["name"], "summe": _r2(g["summe"]), "anzahl": len(g["ids"]), "ueber": ueber})
+        for i in g["ids"]:
+            aus["je_ausgabe"][i] = ueber
+    return aus
+
+
 def euer(jahr, a=None):
     """EÜR eines Jahres: Einnahmen nach Zahlungseingang, Ausgaben nach Bezahlt-Datum, Fahrten, Abschreibung.
     Kleinunternehmer rechnen brutto; Umsatzsteuerpflichtige netto mit Umsatzsteuer/Vorsteuer als eigenen Zeilen."""
@@ -1794,11 +1834,20 @@ def euer(jahr, a=None):
     with db.connect() as con:
         ausgaben = [dict(x) for x in con.execute(
             f"SELECT * FROM ausgaben WHERE status = 'ok' AND {AUS_JAHR} = ?", (str(jahr),))]
+    nicht_abziehbar = {"bewirtung": 0.0, "geschenke": 0.0}       # seit 1.23
+    geschenke = geschenke_im_jahr(ausgaben, ku)
     for x in ausgaben:
         if x["kategorie"] == "anschaffung":
             continue                          # über die Abschreibung
         brutto = (x["betrag"] or 0) * (1 - (x.get("privatanteil") or 0) / 100)
         netto = brutto / (1 + x["ust_satz"] / 100) if x.get("ust_satz") and not ku and x["kategorie"] != "ust" else brutto
+        if x["kategorie"] == "bewirtung":     # 70 % abziehbar, die Vorsteuer voll
+            ab = netto * BEWIRTUNG_ABZIEHBAR
+            nicht_abziehbar["bewirtung"] += netto - ab
+            netto, brutto = ab, ab + (brutto - netto)
+        elif x["kategorie"] == "geschenke" and geschenke["je_ausgabe"].get(x["id"]):   # über 50 €: gar nichts abziehbar
+            nicht_abziehbar["geschenke"] += brutto
+            continue
         kategorien[x["kategorie"]] = kategorien.get(x["kategorie"], 0) + netto
         vorsteuer += brutto - netto
         tag = x["bezahlt_am"] or x["belegdatum"]
@@ -1814,6 +1863,16 @@ def euer(jahr, a=None):
 
     zeilen_aus = [{"id": k, "name": KATEGORIEN[k][0], "euer": KATEGORIEN[k][1], "betrag": _r2(v)}
                   for k, v in kategorien.items() if v and k != "anschaffung"]
+    for z in zeilen_aus:
+        if z["id"] == "bewirtung" and nicht_abziehbar["bewirtung"]:
+            z["hinweis"] = f"30 % ({_euro(nicht_abziehbar['bewirtung'])}) sind nicht abziehbar"
+    if nicht_abziehbar["geschenke"]:
+        z = next((z for z in zeilen_aus if z["id"] == "geschenke"), None)
+        if not z:
+            z = {"id": "geschenke", "name": KATEGORIEN["geschenke"][0], "euer": KATEGORIEN["geschenke"][1], "betrag": 0.0}
+            zeilen_aus.append(z)
+        z["hinweis"] = (f"{_euro(nicht_abziehbar['geschenke'])} nicht abziehbar – an "
+                        + ", ".join(e["name"] for e in geschenke["empfaenger"] if e["ueber"]) + " ging mehr als 50 € im Jahr")
     if fahrtkosten:
         zeilen_aus.append({"id": "fahrten", "name": "Fahrten (Kilometerpauschale)", "euer": "Fahrten mit dem Privatfahrzeug", "betrag": _r2(fahrtkosten)})
     if afa:
@@ -1836,9 +1895,31 @@ def euer(jahr, a=None):
     return {"jahr": int(jahr), "kleinunternehmer": ku, "einnahmen": einnahmen, "ausgaben": ausgaben_summe,
             "gewinn": _r2(einnahmen - ausgaben_summe), "einnahmen_zeilen": zeilen_ein, "ausgaben_zeilen": zeilen_aus,
             "anzahl_rechnungen": anzahl, "fahrtkosten": _r2(fahrtkosten), "afa": _r2(afa), "sonstige": sonstige,
+            "nicht_abziehbar": {k: _r2(v) for k, v in nicht_abziehbar.items()},
             "monate": [{"monat": m, "einnahmen": _r2(v["einnahmen"]), "ausgaben": _r2(v["ausgaben"])} for m, v in monate.items()],
             "pruefliste": pruefliste(jahr, a, rechnungen) + grenzen_pruefliste,
             "grenzen": grenzen}
+
+
+def _pruefliste_123(jahr, a):
+    """Seit 1.23: Bewirtung ohne Anlass/Personen, Geschenke ohne Empfänger bzw. über 50 € je Empfänger."""
+    with db.connect() as con:
+        aus = [dict(x) for x in con.execute(f"SELECT * FROM ausgaben WHERE status = 'ok' AND {AUS_JAHR} = ?"
+                                            " AND kategorie IN ('bewirtung', 'geschenke')", (str(jahr),))]
+    hinweise = []
+    bew = [x for x in aus if x["kategorie"] == "bewirtung"
+           and not ((x.get("bewirtung_anlass") or "").strip() and (x.get("bewirtung_personen") or "").strip())]
+    if bew:
+        hinweise.append({"stufe": "warn", "text": f"{len(bew)} Bewirtung{'en' if len(bew) > 1 else ''} ohne Anlass oder bewirtete "
+                         "Personen – ohne diese Angaben erkennt das Finanzamt sie nicht an", "aktion": "ausgaben"})
+    ohne = [x for x in aus if x["kategorie"] == "geschenke" and not (x.get("geschenk_empfaenger") or "").strip()]
+    if ohne:
+        hinweise.append({"stufe": "warn", "text": f"{len(ohne)} Geschenk{'e' if len(ohne) > 1 else ''} ohne Empfänger", "aktion": "ausgaben"})
+    for e in geschenke_im_jahr(aus, bool(einstellungen_im_jahr(jahr, a).get("kleinunternehmer")))["empfaenger"]:
+        if e["ueber"] and e["name"] != "ohne Empfänger":
+            hinweise.append({"stufe": "info", "text": f"Geschenke an {e['name']}: {_euro(e['summe'])} – über 50 € im Jahr, "
+                             "deshalb nicht abziehbar", "aktion": "ausgaben"})
+    return hinweise
 
 
 def pruefliste(jahr, a, rechnungen=None):
@@ -1872,7 +1953,7 @@ def pruefliste(jahr, a, rechnungen=None):
         p.append(("info", f"{len(offen)} Rechnung{'' if len(offen) == 1 else 'en'} des Jahres noch offen – zählen erst bei Zahlung", None))
     if not a.get("kleinunternehmer"):
         p.append(("info", "Umsatzsteuer-Zahlungen an das Finanzamt bitte als Ausgabe (Kategorie „Umsatzsteuer an das Finanzamt“) erfassen", None))
-    return [{"stufe": s, "text": t, "aktion": x} for s, t, x in p]
+    return [{"stufe": s, "text": t, "aktion": x} for s, t, x in p] + _pruefliste_123(jahr, a)
 
 
 def jahre(heute=None):

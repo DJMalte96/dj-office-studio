@@ -2,6 +2,24 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.23.0 – 2026-12-10
+
+### Neu
+- **Steuer-Fristen** (⚙ Einstellungen → Finanzen & Fahrten): Erinnerung an die Einkommensteuer-Vorauszahlungen (10.3., 10.6., 10.9., 10.12.), auf Wunsch Gewerbesteuer-Vorauszahlungen (15.2., 15.5., 15.8., 15.11.), Umsatzsteuer-Voranmeldung (nur ohne Kleinunternehmerregelung) und die Steuererklärung (31.07. des Folgejahres, mit Steuerberater Ende Februar des übernächsten Jahres; Sonderfristen 2023/2024 berücksichtigt). Fällt ein Termin auf ein Wochenende oder einen Feiertag, gilt der nächste Werktag. Betrag der Vorauszahlung laut Bescheid optional. Hinweis auf der Startseite unter „Heute wichtig“ und als Benachrichtigung „Steuer-Frist naht“ (abschaltbar); im Dialog „Erledigt“, „Später“ und der Weg zum Export.
+- **Angebot mit Auswahl**: Positionen im Angebot lassen sich als „optional“ markieren (z. B. Lichtpaket, Verlängerungsstunde). Im PDF stehen sie unter „Auf Wunsch zusätzlich buchbar (nicht im Gesamtbetrag enthalten)“, im Editor unter der Summe. Beim Übernehmen in eine Rechnung oder einen Vertrag fragt die App, was gebucht wurde – nur das Gewählte kommt mit (im Vertrag in der Gage). Nachlass und Zuschläge rechnen nur mit den festen Positionen.
+- **Änderungsverlauf für Ausgaben**: Der Knopf „Verlauf“ im Beleg zeigt, wann eine Ausgabe angelegt, geändert (mit „vorher → nachher“), übernommen, in den Papierkorb gelegt, zurückgeholt oder endgültig gelöscht wurde und wann der Beleg kam. Erfasst wird jede Änderung, egal woher (Formular, Paperless, IMAP, Abo …). Auch im Export für die Betriebsprüfung (`verlauf_ausgaben.csv`).
+- **Bewirtung** (neue Kategorie „Bewirtung (Geschäftsessen)“): Anlass und bewirtete Personen sind Pflicht; in der EÜR zählen 70 % des Nettobetrags, die Vorsteuer voll. **Bewirtungsblatt (PDF)** zum Ausdrucken und Unterschreiben. DATEV bucht 70/30 auf 4650/4654 (SKR 03) bzw. 6640/6644 (SKR 04).
+- **Geschenke an Kunden** (neue Kategorie „Geschenke an Geschäftspartner“): mit Empfänger (Vorschläge aus den bisherigen Empfängern). Die App zählt je Empfänger und Jahr mit und warnt schon beim Eintragen, wenn die 50-€-Grenze überschritten wird – dann zählt das Geschenk nicht als Ausgabe (EÜR, DATEV-Konto 4635/6620). Die Datenprüfung meldet Bewirtungen ohne Angaben, Geschenke ohne Empfänger und Überschreitungen.
+- **Verfahrensdokumentation** (Finanzen → EÜR & Export): Die App beschreibt aus deinen Einstellungen, wie du Rechnungen schreibst, Belege erfasst, aufbewahrst und sicherst – inklusive ersetzendem Scannen (Papierbelege dürfen nach dem Scannen weg). Eigene Ergänzungen möglich; als PDF herunterladen oder mit Datum in den Unterlagen ablegen. Liegt auch im Export für die Betriebsprüfung.
+- Schnellsuche findet Steuer-Fristen, Verfahrensdokumentation und Bewirtung.
+
+### Schneller & aufgeräumt
+- Startseite lädt alles gleichzeitig statt nacheinander.
+- Kundenakte, Stammkunden-Erinnerung und Kundenliste rechnen mit einem Verzeichnis statt jeden Kunden mit jeder Rechnung zu vergleichen – spürbar bei vielen Kunden.
+- Suchen, Sortieren und Markieren im Archiv zeichnen die offenen Rechnungen nicht mehr jedes Mal neu.
+- Die Suche nach doppelten Kunden rechnet den Tippfehler-Vergleich nur noch bei gleicher Anschrift.
+- Zahlen-Formate werden einmal angelegt statt bei jedem Betrag.
+
 ## 1.22.0 – 2026-12-08
 
 ### Neu

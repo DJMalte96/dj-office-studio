@@ -58,7 +58,7 @@ def lauf(pg, URL, ok, ENGINE, B, DATEIEN):
     # ---------- Was ist neu? ----------
     pg.evaluate("einstellungenThema('app')"); pg.wait_for_timeout(300)
     pg.click("#neu-zeigen"); pg.wait_for_timeout(700)
-    ok("Was ist neu? zeigt die Version", pg.locator("#neu-dialog").is_visible() and "Version 1.22.0" in pg.inner_text("#neu-inhalt"))
+    ok("Was ist neu? zeigt die Version", pg.locator("#neu-dialog").is_visible() and "Version 1.2" in pg.inner_text("#neu-inhalt"))
     ok("fett ohne HTML aus dem Text", pg.locator("#neu-inhalt b").count() >= 1)
     pg.click("#neu-ok")
 

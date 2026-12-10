@@ -15,7 +15,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 
 from flask import Blueprint, jsonify
 
@@ -35,6 +35,7 @@ ARTEN = {   # Schlüssel → Beschriftung in den Einstellungen
     "garantie": "Garantie läuft ab",
     "unterlagen": "Frist einer Unterlage naht",   # seit 1.20
     "pruefung": "Problem bei Sicherung, Daten oder Speicher",   # seit 1.22
+    "steuer": "Steuer-Frist naht (Vorauszahlung, Steuererklärung)",   # seit 1.23
 }
 VERTRAG_TAGE = 7          # so lange nach dem Verschicken darf ein Vertrag unterwegs sein
 TAKT = 300                # Hintergrund prüft alle 5 Minuten, ob die Uhrzeit erreicht ist
@@ -144,6 +145,9 @@ def anstehend(heute=None, a=None):
                 else f"gültig bis {_de(u['gueltig_bis'])} (noch {u['frist_tage']} {'Tag' if u['frist_tage'] == 1 else 'Tage'})")
         punkte.append({"art": "unterlagen", "schluessel": f"unterlage|{u['id']}|{u['gueltig_bis']}",
                        "text": f"Unterlage „{u['titel'][:60]}“: {wann}"})
+    import steuerfristen   # seit 1.23: Vorauszahlungen, Steuererklärung
+    for f in steuerfristen.fristen(heute):
+        punkte.append({"art": "steuer", "schluessel": f"steuer|{f['schluessel']}", "wieder": 3, "text": steuerfristen.text(f)})
     import pruefung   # seit 1.22: Ergebnis der Prüfung im Hintergrund – nur wenn etwas nicht stimmt
     for p in pruefung.probleme():
         punkte.append({"art": "pruefung", "schluessel": p["schluessel"], "wieder": 7, "text": p["text"]})

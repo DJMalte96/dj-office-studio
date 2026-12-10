@@ -161,6 +161,9 @@
     ["Prüfung & Speicher (Sicherung prüfen, Datencheck)", "pruefung", "✓"],
     ["Export für die Betriebsprüfung (GoBD, index.xml)", "betriebspruefung", "⇩"],
     ["Was ist neu?", "neuigkeiten", "★"],
+    ["Steuer-Fristen (Vorauszahlung, Steuererklärung)", "steuerfristen", "§"],
+    ["Verfahrensdokumentation (GoBD, Papierbelege wegwerfen)", "verfahrensdoku", "▤"],
+    ["Bewirtung und Geschenke an Kunden", "bewirtung", "🍽"],
   ];
   let daten = null, treffer = [], aktiv = 0, textTreffer = { q: "", liste: [] }, textUhr = null;
   const norm = t => String(t ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -269,6 +272,9 @@
     if (ziel === "pruefung") return pruefungZeigen();
     if (ziel === "betriebspruefung") { showTab("euer"); return setTimeout(() => $("#euer-bp").scrollIntoView({ behavior: "smooth", block: "center" }), 600); }
     if (ziel === "neuigkeiten") return $("#neu-zeigen").click();
+    if (ziel === "steuerfristen") { showTab("einstellungen"); einstellungenThema("fahrten"); sfLaden(); return setTimeout(() => $("#steuerfristen-karte").scrollIntoView({ behavior: "smooth" }), 300); }
+    if (ziel === "verfahrensdoku") { showTab("euer"); return setTimeout(() => $("#vd-karte").scrollIntoView({ behavior: "smooth", block: "center" }), 600); }
+    if (ziel === "bewirtung") { showTab("ausgaben"); return toast("Bewirtung bzw. Geschenk: Ausgabe öffnen und die Kategorie „Bewirtung“ oder „Geschenke“ wählen."); }
     if (ziel === "aufbewahrung") { showTab("euer"); return setTimeout(() => $("#aufb-karte").scrollIntoView({ behavior: "smooth" }), 600); }
     if (ziel === "postfach") { einstellungenThema("mail"); $("#einstellungen-btn").click(); return setTimeout(() => $("#pf-karte").scrollIntoView(), 500); }
     showTab(ziel);

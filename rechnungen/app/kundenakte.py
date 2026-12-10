@@ -243,19 +243,21 @@ def duplikate():
         for tab in ("rechnungen", "angebote", "vertraege"):
             for r in con.execute(f"SELECT kunde_id, COUNT(*) n FROM {tab} WHERE kunde_id IS NOT NULL GROUP BY kunde_id"):
                 belege.setdefault(r["kunde_id"], {})[tab] = r["n"]
+    # Seit 1.23: Namen/Straßen nur einmal je Kunde aufbereiten, Tippfehler-Abstand nur bei gleicher Anschrift rechnen
+    norm = {k["id"]: (_norm(k["name"]), _norm(k["strasse"])) for k in kunden}
     paare = []
     for i, a in enumerate(kunden):
+        na, sa = norm[a["id"]]
+        if not na:
+            continue
         for b in kunden[i + 1:]:
-            if (a["id"], b["id"]) in nein:
+            nb, sb = norm[b["id"]]
+            if not nb or (a["id"], b["id"]) in nein:
                 continue
-            na, nb = _norm(a["name"]), _norm(b["name"])
-            if not na or not nb:
-                continue
-            adresse = _norm(a["strasse"]) and _norm(a["strasse"]) == _norm(b["strasse"]) and (a["plz"] or "") == (b["plz"] or "")
-            nah = na != nb and _abstand(na, nb) <= (1 if min(len(na), len(nb)) < 8 else 2)
+            adresse = sa and sa == sb and (a["plz"] or "") == (b["plz"] or "")
             if adresse and na == nb:
                 grund = "gleicher Name und gleiche Anschrift"
-            elif adresse and nah:
+            elif adresse and abs(len(na) - len(nb)) <= 2 and _abstand(na, nb) <= (1 if min(len(na), len(nb)) < 8 else 2):
                 grund = "gleiche Anschrift, fast gleicher Name (Tippfehler?)"
             elif na == nb and (a["plz"] or "") == (b["plz"] or "") and (a["plz"] or a["ort"]):
                 grund = "gleicher Name, gleiche Postleitzahl"

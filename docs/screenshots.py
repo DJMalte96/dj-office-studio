@@ -234,6 +234,15 @@ for datum, lieferant, betrag, kategorie, text, kommt in ((d(-9), "Lichtladen Bei
                                       "notiz": "" if kommt else "Automat, kein Bon", "beleg_erwartet": kommt})
 db.save_settings({"datev_berater": "1234567", "datev_mandant": "10001", "datev_skr": "03", "steuerberater_email": "kanzlei@example.de"})
 
+# seit 1.23: Bewirtung, Geschenk, Steuer-Fristen
+BEWIRTUNG = c.post("/api/ausgaben", json={"belegdatum": d(-20) if d(-20)[:4] == str(j) else f"{j}-01-10", "lieferant": "Trattoria Beispiel",
+                                          "betrag": 84.50, "kategorie": "bewirtung", "beschreibung": "Abendessen",
+                                          "bewirtung_anlass": "Vorgespräch Hochzeit Muster (Ablauf, Musikwünsche)",
+                                          "bewirtung_personen": "Anna Muster, Ben Muster, ich", "notiz": "Bewirtungsbeleg"}).get_json()["id"]
+c.post("/api/ausgaben", json={"belegdatum": f"{j}-01-12", "lieferant": "Weinhandel Probe", "betrag": 34.90, "kategorie": "geschenke",
+                              "beschreibung": "Wein als Dankeschön", "geschenk_empfaenger": "Eventagentur Beispiel", "notiz": "Kassenbon"})
+db.save_settings({"steuer_fristen": True, "steuer_est_vz": True, "steuer_est_betrag": 450, "steuer_gewst_vz": False})
+
 # seit 1.20: Unterlagen (erfundene Dokumente, ein Frist bald fällig)
 import io  # noqa: E402
 from fpdf import FPDF  # noqa: E402
@@ -323,6 +332,27 @@ with sync_playwright() as p:
     page.wait_for_timeout(3500)     # bis die Meldung unten verschwunden ist
     page.locator("#positionen").locator("xpath=ancestor::*[contains(@class,'card')][1]").screenshot(path=str(ZIEL / "zuschlag-angebot.png"))
     page.evaluate("resetForm()")
+    # seit 1.23: Angebot mit Auswahl (optionale Positionen)
+    page.evaluate("neuesAngebot()")
+    page.wait_for_timeout(900)
+    erste = page.locator("#positionen .pos").first
+    erste.locator(".tb").select_option("frei")
+    erste.locator(".beschreibung").fill("DJ – Hochzeit – 18:00 Uhr bis 2:00 Uhr")
+    erste.locator(".preis").fill("1100")
+    page.evaluate("addPosition({ beschreibung: 'Lichtpaket (Uplights, Tanzfläche)', preis: 150, optional: true })")
+    page.evaluate("addPosition({ beschreibung: 'Verlängerungsstunde', preis: 90, optional: true })")
+    page.evaluate("updateTotal()")
+    page.evaluate("document.activeElement && document.activeElement.blur()")
+    page.wait_for_timeout(3500)
+    page.evaluate("document.querySelector('#tab-neu .actions').style.visibility = 'hidden'")
+    page.locator("#positionen").locator("xpath=ancestor::*[contains(@class,'card')][1]").screenshot(path=str(ZIEL / "angebot-auswahl.png"))
+    page.evaluate("document.querySelector('#tab-neu .actions').style.visibility = ''")
+    page.evaluate("resetForm()")
+    # seit 1.23: Steuer-Fristen
+    page.evaluate("showTab('einstellungen'); einstellungenThema('fahrten')")
+    page.wait_for_timeout(900)
+    page.locator("#steuerfristen-karte").screenshot(path=str(ZIEL / "steuerfristen.png"))
+    page.evaluate("einstellungenThema('absender')")
 
     # Versand-Dialog für Rechnung 041
     oeffne(page, "Rechnungen", "liste")
@@ -433,6 +463,19 @@ with sync_playwright() as p:
     page.screenshot(path=str(ZIEL / "fahrten.png"), full_page=True)
     oeffne(page, "Finanzen", "euer")
     page.screenshot(path=str(ZIEL / "euer.png"), full_page=True)
+    # seit 1.23: Verfahrensdokumentation, Bewirtung
+    page.locator("#vd-karte summary").click()
+    page.wait_for_timeout(400)
+    page.evaluate("document.querySelector('#vd-text').style.maxHeight = '420px'; document.querySelector('#vd-text').style.overflow = 'hidden'")
+    page.locator("#vd-karte").screenshot(path=str(ZIEL / "verfahrensdoku.png"))
+    page.locator("#vd-karte summary").click()
+    page.evaluate(f"oeffneBeleg({BEWIRTUNG})")
+    page.wait_for_timeout(1500)
+    page.mouse.move(5, 890)
+    page.screenshot(path=str(ZIEL / "bewirtung.png"))
+    page.click("#beleg-schliessen")
+    page.wait_for_timeout(500)
+    oeffne(page, "Finanzen", "euer")
     # seit 1.21: Aufbewahrungsfristen und alte Kundendaten
     page.wait_for_timeout(600)
     page.locator("[data-aufb-kunde]").first.check()
