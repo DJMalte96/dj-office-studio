@@ -1559,6 +1559,9 @@ dialog.einrichtung .ein-stile button[aria-checked="true"] { border-color: var(--
 .neu-liste { margin: 8px 0 12px; padding-left: 20px; line-height: 1.5; }
 .neu-liste li { margin: 6px 0; }
 
+.sf-frage { margin: 4px 0 8px; font-weight: 600; }
+#steuerfristen-karte .sf-zeile select { margin-top: 6px; }
+.sf-vz-hinweis { margin: 4px 0 10px; }
 /* ---------- seit 1.23: Wahl-Positionen, Bewirtung & Geschenke, Steuer-Fristen, Verfahrensdokumentation ---------- */
 .wahl-label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); align-self: flex-end; margin-bottom: 10px; }
 .wahl-label input { width: auto; margin: 0; }

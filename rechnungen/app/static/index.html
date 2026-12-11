@@ -523,14 +523,17 @@
         </div>
         <div class="card" id="steuerfristen-karte" data-thema="fahrten">
           <h2>Steuer-Fristen <span class="h2-sub">Erinnerung auf der Startseite und als Benachrichtigung</span></h2>
-          <label class="inline"><input type="checkbox" id="sf-an"> An Steuer-Fristen erinnern</label>
+          <p class="sf-frage">Woran soll die App dich erinnern?</p>
           <div id="sf-felder">
-            <label>Steuererklärung
-              <select id="sf-beratung">
+            <div class="sf-zeile">
+              <label class="inline"><input type="checkbox" id="sf-erklaerung"> Steuererklärung abgeben <span class="opt">(einmal im Jahr, 30 Tage vorher)</span></label>
+              <select id="sf-beratung" aria-label="Wer macht die Steuererklärung?">
                 <option value="auto">automatisch – mit Steuerberatung, wenn unten eine Steuerberater-Mail steht</option>
                 <option value="nein">mache ich selbst – Abgabe bis 31.07. des Folgejahres</option>
                 <option value="ja">mit Steuerberatung – Abgabe bis Ende Februar des übernächsten Jahres</option>
-              </select></label>
+              </select>
+            </div>
+            <p class="hint sf-vz-hinweis">Vorauszahlungen nur einschalten, wenn dein Steuerbescheid welche festsetzt – sonst bleiben sie aus.</p>
             <div class="row sf-zeile">
               <label class="inline"><input type="checkbox" id="sf-est"> Einkommensteuer-Vorauszahlungen <span class="opt">(10.03., 10.06., 10.09., 10.12.)</span></label>
               <label>Betrag je Termin <span class="opt">(laut Bescheid, optional)</span><input id="sf-est-betrag" inputmode="decimal" placeholder="z. B. 450"></label>
@@ -540,11 +543,11 @@
               <label>Betrag je Termin <span class="opt">(optional)</span><input id="sf-gewst-betrag" inputmode="decimal"></label>
             </div>
             <label id="sf-ust-label" hidden>Umsatzsteuer-Voranmeldung
-              <select id="sf-ust"><option value="quartal">vierteljährlich</option><option value="monat">monatlich</option></select></label>
+              <select id="sf-ust"><option value="quartal">vierteljährlich</option><option value="monat">monatlich</option><option value="keine">keine (nur Jahreserklärung)</option></select></label>
             <h3 class="sf-kopf">Nächste Fristen</h3>
             <ul class="sf-liste" id="sf-liste"></ul>
           </div>
-          <p class="hint">Fällt eine Frist auf ein Wochenende oder einen Feiertag, gilt der nächste Werktag. Erinnert wird eine Woche vorher, an die Steuererklärung 30 Tage vorher. Ob und wie viel du vorauszahlen musst, steht in deinem Steuerbescheid. Keine Steuerberatung.</p>
+          <p class="hint">Fällt eine Frist auf ein Wochenende oder einen Feiertag, gilt der nächste Werktag. Erinnert wird eine Woche vorher, an die Steuererklärung 30 Tage vorher. Ob und wie viel du vorauszahlen musst, steht in deinem Steuerbescheid. Ganz ohne Erinnerung: alle Haken entfernen. Keine Steuerberatung.</p>
           <p class="mini-hinweis" id="sf-status" role="status"></p>
         </div>
         <div class="card" id="ruecklage-karte" data-thema="fahrten">

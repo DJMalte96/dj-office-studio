@@ -35,7 +35,7 @@ ARTEN = {   # Schlüssel → Beschriftung in den Einstellungen
     "garantie": "Garantie läuft ab",
     "unterlagen": "Frist einer Unterlage naht",   # seit 1.20
     "pruefung": "Problem bei Sicherung, Daten oder Speicher",   # seit 1.22
-    "steuer": "Steuer-Frist naht (Vorauszahlung, Steuererklärung)",   # seit 1.23
+    "steuer": "Steuer-Frist naht (welche, wählst du unter Finanzen & Fahrten → Steuer-Fristen)",   # seit 1.23
 }
 VERTRAG_TAGE = 7          # so lange nach dem Verschicken darf ein Vertrag unterwegs sein
 TAKT = 300                # Hintergrund prüft alle 5 Minuten, ob die Uhrzeit erreicht ist

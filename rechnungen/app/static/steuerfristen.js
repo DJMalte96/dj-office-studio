@@ -15,16 +15,16 @@ function sfListe(liste) {
       <span>${fmtDate(f.datum)}</span> <b>${esc(f.titel)}</b>${f.betrag ? ` · ${euroCent(f.betrag)}` : ""}
       ${f.erledigt ? `<small>erledigt</small> <button type="button" class="link" data-sf-zurueck="${esc(f.schluessel)}">rückgängig</button>`
         : f.bald ? `<button type="button" class="small secondary" data-sf-erledigt="${esc(f.schluessel)}">✓ erledigt</button>` : ""}</li>`).join("")
-    || `<li class="hint">Keine Fristen – Erinnerungen sind aus.</li>`;
+    || `<li class="hint">Keine Fristen – oben ist nichts angehakt.</li>`;
 }
 
 async function sfLaden() {
   let d;
   try { d = await api("steuerfristen?alle=1"); } catch (_) { return; }
   const e = d.einstellungen;
-  $("#sf-an").checked = e.an;
-  $("#sf-felder").classList.toggle("aus", !e.an);
+  $("#sf-erklaerung").checked = e.erklaerung;
   $("#sf-beratung").value = e.beratung_wahl;
+  $("#sf-beratung").disabled = !e.erklaerung;
   $("#sf-est").checked = e.est;
   $("#sf-est-betrag").value = e.est_betrag != null ? String(e.est_betrag).replace(".", ",") : "";
   $("#sf-gewst").checked = e.gewst;
@@ -37,7 +37,7 @@ async function sfLaden() {
 
 async function sfSpeichern() {
   const body = {
-    steuer_fristen: $("#sf-an").checked, steuer_est_vz: $("#sf-est").checked, steuer_gewst_vz: $("#sf-gewst").checked,
+    steuer_fristen: true, steuer_erklaerung: $("#sf-erklaerung").checked, steuer_est_vz: $("#sf-est").checked, steuer_gewst_vz: $("#sf-gewst").checked,
     steuer_est_betrag: $("#sf-est-betrag").value, steuer_gewst_betrag: $("#sf-gewst-betrag").value, steuer_ust_va: $("#sf-ust").value,
     steuer_beratung: { auto: "auto", ja: true, nein: false }[$("#sf-beratung").value],
   };
@@ -48,7 +48,7 @@ async function sfSpeichern() {
     sfLaden();
   } catch (err) { toast(err.message, true); }
 }
-for (const id of ["sf-an", "sf-est", "sf-gewst", "sf-ust", "sf-beratung", "sf-est-betrag", "sf-gewst-betrag"])
+for (const id of ["sf-erklaerung", "sf-est", "sf-gewst", "sf-ust", "sf-beratung", "sf-est-betrag", "sf-gewst-betrag"])
   $(`#${id}`).addEventListener("change", sfSpeichern);
 
 async function sfErledigt(schluessel, rueckgaengig = false) {

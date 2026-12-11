@@ -210,3 +210,28 @@ def test_betriebspruefung_mit_verfahren_und_verlauf(client):
     assert "Betrag: 100,00 € → 110,00 €" in v
     aus = zf.read("ausgaben.csv").decode("utf-8")
     assert "77,00" in aus and '"Vorgespräch"' in aus
+
+
+def test_steuer_fristen_einzeln_waehlbar(client, app_modul):
+    """Seit 1.23.1: ohne Vorauszahlungen trotzdem an die Steuererklärung erinnern – jede Art einzeln abschaltbar."""
+    import db
+    import meldungen
+    import steuerfristen as sf
+    e = client.get("/api/steuerfristen").get_json()["einstellungen"]
+    assert e["erklaerung"] and not e["est"] and not e["gewst"]                       # Standard: nur die Steuererklärung
+    f = sf.fristen(date(2027, 7, 5))
+    assert [x["art"] for x in f] == ["erklaerung"] and f[0]["titel"] == "Steuererklärung 2026"
+    assert [p for p in meldungen.anstehend(date(2027, 7, 5)) if p["art"] == "steuer"]
+    assert not sf.fristen(date(2027, 6, 5))                                         # keine Vorauszahlung im Juni
+
+    client.put("/api/steuerfristen/einstellungen", json={"steuer_fristen": True, "steuer_erklaerung": False, "steuer_est_vz": True})
+    assert [x["art"] for x in sf.fristen(date(2027, 7, 5), alle=True)] and \
+        {x["art"] for x in sf.fristen(date(2027, 7, 5), alle=True)} == {"est"}      # nur noch Vorauszahlungen
+
+    db.save_settings({"kleinunternehmer": False})
+    client.put("/api/steuerfristen/einstellungen", json={"steuer_est_vz": False, "steuer_ust_va": "keine"})
+    assert sf.fristen(date(2027, 7, 5), alle=True) == []                          # alles abgehakt: keine Erinnerung
+    assert client.put("/api/steuerfristen/einstellungen", json={"steuer_ust_va": "jährlich"}).status_code == 400
+
+    db.save_settings({"steuer_fristen": False, "steuer_erklaerung": True})          # alter Hauptschalter aus 1.23.0
+    assert sf.einstellungen()["erklaerung"] is False and sf.fristen(date(2027, 7, 5), alle=True) == []

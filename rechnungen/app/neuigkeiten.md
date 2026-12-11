@@ -2,6 +2,9 @@
 
 Wird nach einem Update einmal in der App gezeigt. Je Version eine Überschrift „## x.y.z“ und Punkte mit „- “.
 
+## 1.23.1
+- **Steuer-Fristen einzeln wählen:** Unter Einstellungen → Finanzen & Fahrten hakst du an, woran die App erinnern soll. Die Steuererklärung ist schon angehakt – Vorauszahlungen nur, wenn du welche zahlen musst.
+
 ## 1.23.0
 - **Steuer-Fristen nicht mehr verpassen:** Unter Einstellungen → Finanzen & Fahrten einschalten, welche Termine für dich gelten (z. B. Vorauszahlungen, Steuererklärung). Die App erinnert ein paar Tage vorher auf der Startseite und per Benachrichtigung.
 - **Angebote mit Extras zur Auswahl:** Markiere z. B. das Lichtpaket als „optional“. Es steht dann extra im Angebot und zählt nicht zum Preis. Wird das Angebot zur Rechnung oder zum Vertrag, kreuzt du einfach an, was gebucht wurde.

@@ -172,7 +172,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
   - **EÜR & Export**: Einnahmen-Überschuss-Rechnung nach Zahlungseingang und -ausgang mit Vorschlag für die Zeilen der Anlage EÜR, Prüfliste vor dem Export (ungeprüfte Belege, fehlende Bezahlt-Daten, fehlende Kilometer …) und ein ZIP für den Steuerberater mit allen Tabellen, Rechnungen und Belegen. Sonstige Einnahmen ohne Rechnung (z. B. Verkauf eines alten Geräts) lassen sich ergänzen.
   - **Export für die Betriebsprüfung**: alle Daten eines Jahres als Tabellen mit Beschreibung (index.xml nach dem Beschreibungsstandard für die Datenträgerüberlassung), dazu Rechnungen und Belege – so, wie das Finanzamt sie bei einer Prüfung anfordert.
   - **Verfahrensdokumentation** (GoBD): Die App beschreibt aus deinen Einstellungen, wie du Belege erfasst, aufbewahrst und sicherst – als PDF und in den Unterlagen; erlaubt das Wegwerfen von Papierbelegen nach dem Scannen.
-  - **Steuer-Fristen**: Erinnerung an Vorauszahlungen (Einkommensteuer, auf Wunsch Gewerbesteuer), Umsatzsteuer-Voranmeldung und Steuererklärung – auf der Startseite und als Benachrichtigung.
+  - **Steuer-Fristen**: Erinnerung an die Steuererklärung und – nur wenn gewählt – an Vorauszahlungen (Einkommensteuer, Gewerbesteuer) und die Umsatzsteuer-Voranmeldung, auf der Startseite und als Benachrichtigung.
   - **DATEV-Export**: Buchungsstapel (SKR 03 oder 04), den der Steuerberater direkt in DATEV einliest – mit Vorschau jeder Buchung und auf Wunsch mit allen Belegen.
   - **An den Steuerberater senden**: Export oder DATEV-Stapel mit einem Klick über das eigene Postfach – ist der Anhang zu groß, fragt die App, ob sie ohne die Belege senden soll.
   - **Abos**: Musikpool, DJ-Software & Co. einmal anlegen – wöchentlich bis alle paar Jahre oder im eigenen Rhythmus. Fällige Abbuchungen erscheinen zum Bestätigen; kommt die Rechnung als Mail oder PDF, hängt die App sie an, statt doppelt zu buchen. Preisänderungen ab einem Datum, Kündigung mit Enddatum, 10-Tage-Regel automatisch. Mit Mindestlaufzeit und Kündigungsfrist erinnert die App rechtzeitig, bevor sich ein Abo verlängert.
@@ -721,12 +721,14 @@ Die GoBD verlangen eine Beschreibung, wie du deine Buchführung machst: wie Rech
 
 #### Steuer-Fristen
 
-Unter **⚙ Einstellungen → Finanzen & Fahrten → Steuer-Fristen** schaltest du ein, woran die App erinnern soll:
+Unter **⚙ Einstellungen → Finanzen & Fahrten → Steuer-Fristen** hakst du an, woran die App erinnern soll – jede Frist einzeln:
 
+- **Steuererklärung abgeben** – von Anfang an angehakt: 31.07. des Folgejahres, mit Steuerberater Ende Februar des übernächsten Jahres (automatisch mit Steuerberatung, wenn eine Steuerberater-Mail eingetragen ist; umschaltbar),
 - **Einkommensteuer-Vorauszahlung** am 10.3., 10.6., 10.9. und 10.12. – wenn das Finanzamt sie festgesetzt hat (Betrag laut Bescheid auf Wunsch),
 - **Gewerbesteuer-Vorauszahlung** am 15.2., 15.5., 15.8. und 15.11. (nur, wenn die Gemeinde welche festgesetzt hat),
-- **Umsatzsteuer-Voranmeldung** am 10. des Folgemonats bzw. -quartals – nur ohne Kleinunternehmerregelung,
-- **Steuererklärung**: 31.07. des Folgejahres, mit Steuerberater Ende Februar des übernächsten Jahres (automatisch mit Steuerberatung, wenn eine Steuerberater-Mail eingetragen ist; umschaltbar).
+- **Umsatzsteuer-Voranmeldung** am 10. des Folgemonats bzw. -quartals – nur ohne Kleinunternehmerregelung; „keine“, wenn du nur die Jahreserklärung abgibst.
+
+Vorauszahlungen sind aus, bis du sie anhakst – musst du nichts vorauszahlen, erinnert die App trotzdem an die Steuererklärung. Ganz ohne Erinnerung: alle Haken entfernen.
 
 Fällt ein Termin auf ein Wochenende oder einen Feiertag, gilt der nächste Werktag. Kurz vorher erscheint die Frist auf der Startseite unter „Heute wichtig“ und als Benachrichtigung „Steuer-Frist naht“. Ein Klick zeigt Datum und Betrag, **✓ Erledigt** blendet sie aus, **Zum Export** führt zu EÜR & Export. Keine Steuerberatung – maßgeblich sind deine Bescheide.
 

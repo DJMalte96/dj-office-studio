@@ -92,6 +92,8 @@ def lauf(pg, URL, ok, ENGINE, B, DATEIEN):
     # ---------- Steuer-Fristen ----------
     pg.evaluate("showTab('einstellungen'); einstellungenThema('fahrten')"); pg.wait_for_timeout(800)
     ok("Karte Steuer-Fristen", pg.locator("#steuerfristen-karte").is_visible())
+    ok("Steuererklärung von Anfang an angehakt, Vorauszahlungen nicht",
+       pg.is_checked("#sf-erklaerung") and not pg.is_checked("#sf-est") and "Steuererklärung" in pg.inner_text("#sf-liste"))
     pg.check("#sf-est"); pg.wait_for_timeout(900)
     ok("Vorauszahlungen gespeichert", pg.request.get(URL + "api/steuerfristen").json()["einstellungen"]["est"] is True)
     ok("Liste zeigt Vorauszahlung", "Vorauszahlung" in pg.inner_text("#sf-liste"))

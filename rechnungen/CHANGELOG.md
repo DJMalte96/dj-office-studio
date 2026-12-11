@@ -2,6 +2,12 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.23.1 – 2026-12-11
+
+### Geändert
+- **Steuer-Fristen einzeln wählen**: Die Steuererklärung hat einen eigenen Haken (von Anfang an an), die Vorauszahlungen bleiben aus, bis man sie anhakt – wer nichts vorauszahlen muss, wird trotzdem an die Steuererklärung erinnert. Der Hauptschalter „An Steuer-Fristen erinnern“ entfällt; ganz ohne Erinnerung: alle Haken entfernen. Umsatzsteuer-Voranmeldung zusätzlich mit „keine (nur Jahreserklärung)“. Wer den Hauptschalter in 1.23.0 ausgeschaltet hatte, behält alles aus.
+- Benachrichtigung „Steuer-Frist naht“ sagt, wo man auswählt, woran erinnert wird.
+
 ## 1.23.0 – 2026-12-10
 
 ### Neu

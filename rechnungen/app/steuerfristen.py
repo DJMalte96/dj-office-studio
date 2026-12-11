@@ -1,8 +1,9 @@
 """Seit 1.23: Steuer-Fristen – die App erinnert rechtzeitig an Vorauszahlungen und an die Abgabe der Steuererklärung.
 
+Jede Art ist einzeln wählbar (seit 1.23.1): Steuererklärung von Anfang an an, Vorauszahlungen erst, wenn man sie einschaltet.
 - Einkommensteuer-Vorauszahlungen: 10.03., 10.06., 10.09., 10.12. (nur wenn eingeschaltet – steht im Steuerbescheid)
 - Gewerbesteuer-Vorauszahlungen: 15.02., 15.05., 15.08., 15.11. (nur wenn eingeschaltet)
-- Umsatzsteuer-Voranmeldung (nur ohne Kleinunternehmerregelung): 10. nach Ablauf des Monats bzw. Quartals
+- Umsatzsteuer-Voranmeldung (nur ohne Kleinunternehmerregelung): 10. nach Ablauf des Monats bzw. Quartals – oder „keine“
 - Steuererklärung des Vorjahres: 31.07. – mit Steuerberatung Ende Februar des übernächsten Jahres
   (Sonderfristen: 2023 → 31.07.2025 mit Beratung, 2024 → 30.04.2026 mit Beratung)
 
@@ -47,11 +48,13 @@ def einstellungen(s=None):
     if beratung not in (True, False):      # nicht gewählt: Steuerberater-Mail eingetragen → mit Beratung
         beratung = bool(s.get("steuerberater_email") or s.get("datev_berater"))
     wahl = {True: "ja", False: "nein"}.get(s.get("steuer_beratung"), "auto")
-    return {"an": s.get("steuer_fristen", True) is not False, "est": bool(s.get("steuer_est_vz")), "beratung_wahl": wahl,
-            "est_betrag": s.get("steuer_est_betrag") or None, "gewst": bool(s.get("steuer_gewst_vz")),
+    an = s.get("steuer_fristen", True) is not False   # alter Hauptschalter (1.23.0): aus = alles aus
+    ust = s.get("steuer_ust_va") if s.get("steuer_ust_va") in ("monat", "quartal", "keine") else "quartal"
+    return {"an": an, "erklaerung": an and s.get("steuer_erklaerung", True) is not False,
+            "est": an and bool(s.get("steuer_est_vz")), "beratung_wahl": wahl,
+            "est_betrag": s.get("steuer_est_betrag") or None, "gewst": an and bool(s.get("steuer_gewst_vz")),
             "gewst_betrag": s.get("steuer_gewst_betrag") or None, "beratung": beratung,
-            "ust": s.get("steuer_ust_va") if s.get("steuer_ust_va") in ("monat", "quartal") else "quartal",
-            "kleinunternehmer": s.get("kleinunternehmer", True) is not False}
+            "ust": ust if an else "keine", "kleinunternehmer": s.get("kleinunternehmer", True) is not False}
 
 
 def fristen(heute=None, s=None, alle=False):
@@ -60,8 +63,6 @@ def fristen(heute=None, s=None, alle=False):
     heute = heute or date.today()
     s = s if s is not None else db.get_settings()
     e = einstellungen(s)
-    if not e["an"]:
-        return []
     land = s.get("bundesland") or ""
     erledigt = set(s.get(ERLEDIGT) or [])
     roh = []
@@ -73,15 +74,16 @@ def fristen(heute=None, s=None, alle=False):
             for m in (2, 5, 8, 11):
                 roh.append(("gewst", f"Gewerbesteuer-Vorauszahlung {('I', 'II', 'III', 'IV')[(m + 1) // 3 - 1]}/{j}", date(j, m, 15),
                             e["gewst_betrag"]))
-        if not e["kleinunternehmer"]:
+        if not e["kleinunternehmer"] and e["ust"] != "keine":
             for m in range(1, 13):
                 if e["ust"] == "quartal" and m % 3:
                     continue
                 folge = date(j + (m == 12), m % 12 + 1, 10)
                 zeitraum = f"{m:02d}/{j}" if e["ust"] == "monat" else f"Q{m // 3}/{j}"
                 roh.append(("ust", f"Umsatzsteuer-Voranmeldung {zeitraum}", folge, None))
-        roh.append(("erklaerung", f"Steuererklärung {j - 1}" + (" (mit Steuerberatung)" if e["beratung"] else ""),
-                    erklaerung_frist(j - 1, e["beratung"]), None))
+        if e["erklaerung"]:
+            roh.append(("erklaerung", f"Steuererklärung {j - 1}" + (" (mit Steuerberatung)" if e["beratung"] else ""),
+                        erklaerung_frist(j - 1, e["beratung"]), None))
     aus = []
     for art, titel, datum, betrag in roh:
         datum = _werktag(datum, land)
@@ -137,14 +139,14 @@ def einstellungen_api():
     if not isinstance(d, dict):
         return jsonify({"error": "Ungültige Angaben"}), 400
     werte = {}
-    for k in ("steuer_fristen", "steuer_est_vz", "steuer_gewst_vz"):
+    for k in ("steuer_fristen", "steuer_erklaerung", "steuer_est_vz", "steuer_gewst_vz"):
         if k in d:
             werte[k] = bool(d[k])
     if "steuer_beratung" in d:
         werte["steuer_beratung"] = None if d["steuer_beratung"] in (None, "", "auto") else bool(d["steuer_beratung"])
     if "steuer_ust_va" in d:
-        if d["steuer_ust_va"] not in ("monat", "quartal"):
-            return jsonify({"error": "Bitte monatlich oder vierteljährlich wählen"}), 400
+        if d["steuer_ust_va"] not in ("monat", "quartal", "keine"):
+            return jsonify({"error": "Bitte monatlich, vierteljährlich oder keine wählen"}), 400
         werte["steuer_ust_va"] = d["steuer_ust_va"]
     for k in ("steuer_est_betrag", "steuer_gewst_betrag"):
         if k in d:
