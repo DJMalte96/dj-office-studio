@@ -107,15 +107,14 @@ function setAusVertrag(v, was) {
   box.classList.remove("hidden");
   box.textContent = `${was} aus ${v.name} – Kunde, Termin, Ort und Gage übernommen.`;
   if (was === "Anzahlungsrechnung") return;
-  box.insertAdjacentHTML("beforeend", `<span class="rv-leiste">Länger gespielt oder etwas dazugekommen?
-    <button type="button" class="small secondary" data-rv-pos="verlaengerung">＋ Verlängerung</button>
+  box.insertAdjacentHTML("beforeend", `<span class="rv-leiste">${ueLeiste()}
     <button type="button" class="small secondary" data-rv-pos="position">＋ weitere Position</button></span>`);
 }
 $("#aus-angebot").addEventListener("click", e => {
   const b = e.target.closest("[data-rv-pos]");
   if (!b) return;
-  const pos = b.dataset.rvPos === "verlaengerung" ? rvPosition({ beschreibung: "Verlängerung – 1 Stunde", preis: "" }) : rvPosition({});
-  $(b.dataset.rvPos === "verlaengerung" ? ".preis" : ".beschreibung", pos).focus();
+  if (b.dataset.rvPos === "ueberstunden") return ueberstundenHinzu();   // seit 1.24 (preisliste.js)
+  $(".beschreibung", rvPosition({})).focus();
 });
 /* Weitere Leistung am Tag der Feier – vor dem Abzug der Anzahlung, damit die Rechnung in der üblichen Reihenfolge steht. */
 function rvPosition(p) {

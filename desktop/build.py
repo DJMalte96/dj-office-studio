@@ -44,7 +44,7 @@ args += ["--exclude-module", "msoffcrypto", "--hidden-import", "sicherung", "--h
          "--hidden-import", "beleginhalt", "--hidden-import", "lernen",
          "--hidden-import", "unterlagen", "--hidden-import", "aufbewahrung", "--hidden-import", "selbstupdate",
          # seit 1.22: Zuschläge, „Was ist neu?“, Prüfung im Hintergrund, Export für die Betriebsprüfung
-         "--hidden-import", "zuschlaege", "--hidden-import", "neuigkeiten", "--hidden-import", "pruefung", "--hidden-import", "betriebspruefung",
+         "--hidden-import", "zuschlaege", "--hidden-import", "preisliste", "--hidden-import", "neuigkeiten", "--hidden-import", "pruefung", "--hidden-import", "betriebspruefung",
          "--hidden-import", "nachweise", "--hidden-import", "verfahren", "--hidden-import", "steuerfristen",
          "--add-data", f"{APP / 'neuigkeiten.md'}{SEP}.", "--add-data", f"{APP / 'gdpdu-01-09-2004.dtd'}{SEP}."]
 # factur-x: nur das Schema für EN 16931 und die XMP-Vorlagen mitnehmen – die übrigen Schemata haben so lange Dateinamen,

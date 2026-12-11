@@ -2,8 +2,13 @@
 
 Wird nach einem Update einmal in der App gezeigt. Je Version eine Überschrift „## x.y.z“ und Punkte mit „- “.
 
-## 1.23.1
+## 1.24.0
+- **Preiskalkulator:** Unter Angebote → Preiskalkulator trägst du deine Preise ein – z. B. Hochzeit 900 € inkl. 6 Stunden, jede weitere Stunde 90 €, oder einen Kofferjob pauschal. Je Jahr eine eigene Liste; fürs nächste Jahr erhöhst du alles mit einem Klick um ein paar Prozent.
+- **Preise schlägt die App jetzt vor:** Im Angebot Rechnungsposten und Uhrzeiten wählen – der Preis aus deiner Liste steht schon da. Extras wie das Lichtpaket fügst du mit „＋ Extra“ hinzu.
+- **Länger gespielt?** In der Rechnung aus einem Angebot oder Vertrag trägst du ein, bis wann du gespielt hast – die Überstunden kommen als eigene Zeile dazu.
+- **Zuschläge und Anfahrt** findest du jetzt auch im Preiskalkulator, je Jahr.
 - **Steuer-Fristen einzeln wählen:** Unter Einstellungen → Finanzen & Fahrten hakst du an, woran die App erinnern soll. Die Steuererklärung ist schon angehakt – Vorauszahlungen nur, wenn du welche zahlen musst.
+- **Kirchensteuer bei den Vorauszahlungen:** Trag Einkommensteuer, Kirchensteuer und Soli aus deinem Bescheid einzeln ein – die Erinnerung zeigt alles einzeln und die Summe.
 
 ## 1.23.0
 - **Steuer-Fristen nicht mehr verpassen:** Unter Einstellungen → Finanzen & Fahrten einschalten, welche Termine für dich gelten (z. B. Vorauszahlungen, Steuererklärung). Die App erinnert ein paar Tage vorher auf der Startseite und per Benachrichtigung.

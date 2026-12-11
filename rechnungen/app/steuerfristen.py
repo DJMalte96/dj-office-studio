@@ -1,7 +1,8 @@
 """Seit 1.23: Steuer-Fristen – die App erinnert rechtzeitig an Vorauszahlungen und an die Abgabe der Steuererklärung.
 
 Jede Art ist einzeln wählbar (seit 1.23.1): Steuererklärung von Anfang an an, Vorauszahlungen erst, wenn man sie einschaltet.
-- Einkommensteuer-Vorauszahlungen: 10.03., 10.06., 10.09., 10.12. (nur wenn eingeschaltet – steht im Steuerbescheid)
+- Einkommensteuer-Vorauszahlungen: 10.03., 10.06., 10.09., 10.12. (nur wenn eingeschaltet – steht im Steuerbescheid);
+  Kirchensteuer und Solidaritätszuschlag sind an denselben Tagen fällig und stehen einzeln dabei (seit 1.23.1)
 - Gewerbesteuer-Vorauszahlungen: 15.02., 15.05., 15.08., 15.11. (nur wenn eingeschaltet)
 - Umsatzsteuer-Voranmeldung (nur ohne Kleinunternehmerregelung): 10. nach Ablauf des Monats bzw. Quartals – oder „keine“
 - Steuererklärung des Vorjahres: 31.07. – mit Steuerberatung Ende Februar des übernächsten Jahres
@@ -52,7 +53,8 @@ def einstellungen(s=None):
     ust = s.get("steuer_ust_va") if s.get("steuer_ust_va") in ("monat", "quartal", "keine") else "quartal"
     return {"an": an, "erklaerung": an and s.get("steuer_erklaerung", True) is not False,
             "est": an and bool(s.get("steuer_est_vz")), "beratung_wahl": wahl,
-            "est_betrag": s.get("steuer_est_betrag") or None, "gewst": an and bool(s.get("steuer_gewst_vz")),
+            "est_betrag": s.get("steuer_est_betrag") or None, "kist_betrag": s.get("steuer_kist_betrag") or None,
+            "soli_betrag": s.get("steuer_soli_betrag") or None, "gewst": an and bool(s.get("steuer_gewst_vz")),
             "gewst_betrag": s.get("steuer_gewst_betrag") or None, "beratung": beratung,
             "ust": ust if an else "keine", "kleinunternehmer": s.get("kleinunternehmer", True) is not False}
 
@@ -65,11 +67,14 @@ def fristen(heute=None, s=None, alle=False):
     e = einstellungen(s)
     land = s.get("bundesland") or ""
     erledigt = set(s.get(ERLEDIGT) or [])
+    est_teile = [(n, e[k]) for n, k in (("Einkommensteuer", "est_betrag"), ("Kirchensteuer", "kist_betrag"),
+                                         ("Solidaritätszuschlag", "soli_betrag")) if e[k]]
+    est_summe = round(sum(b for _, b in est_teile), 2) or None
     roh = []
     for j in (heute.year - 1, heute.year, heute.year + 1):
         if e["est"]:
             for m in (3, 6, 9, 12):
-                roh.append(("est", f"Einkommensteuer-Vorauszahlung {('I', 'II', 'III', 'IV')[m // 3 - 1]}/{j}", date(j, m, 10), e["est_betrag"]))
+                roh.append(("est", f"Einkommensteuer-Vorauszahlung {('I', 'II', 'III', 'IV')[m // 3 - 1]}/{j}", date(j, m, 10), est_summe))
         if e["gewst"]:
             for m in (2, 5, 8, 11):
                 roh.append(("gewst", f"Gewerbesteuer-Vorauszahlung {('I', 'II', 'III', 'IV')[(m + 1) // 3 - 1]}/{j}", date(j, m, 15),
@@ -92,6 +97,7 @@ def fristen(heute=None, s=None, alle=False):
         schl = f"{art}|{datum.isoformat()}"
         tage = (datum - heute).days
         x = {"schluessel": schl, "art": art, "titel": titel, "datum": datum.isoformat(), "betrag": betrag,
+             "teile": [list(t) for t in est_teile] if art == "est" and len(est_teile) > 1 else [],
              "erledigt": schl in erledigt, "tage": tage, "bald": tage <= VORLAUF[art]}
         if alle or (x["bald"] and not x["erledigt"]):
             aus.append(x)
@@ -107,6 +113,8 @@ def text(f):
     else:
         wann = f"fällig am {formate.datum(f['datum'])} (noch {f['tage']} {'Tag' if f['tage'] == 1 else 'Tage'})"
     betrag = f" – {formate.euro(f['betrag'])}" if f.get("betrag") else ""
+    if f.get("teile"):   # Einkommensteuer 400,00 € + Kirchensteuer 36,00 € = 436,00 €
+        betrag = " – " + " + ".join(f"{n} {formate.euro(b)}" for n, b in f["teile"]) + f" = {formate.euro(f['betrag'])}"
     return f"{f['titel']}{betrag}: {wann}"
 
 
@@ -148,7 +156,7 @@ def einstellungen_api():
         if d["steuer_ust_va"] not in ("monat", "quartal", "keine"):
             return jsonify({"error": "Bitte monatlich, vierteljährlich oder keine wählen"}), 400
         werte["steuer_ust_va"] = d["steuer_ust_va"]
-    for k in ("steuer_est_betrag", "steuer_gewst_betrag"):
+    for k in ("steuer_est_betrag", "steuer_kist_betrag", "steuer_soli_betrag", "steuer_gewst_betrag"):
         if k in d:
             try:
                 v = None if d[k] in (None, "") else round(float(str(d[k]).replace(",", ".")), 2)

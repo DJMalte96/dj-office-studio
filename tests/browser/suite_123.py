@@ -94,9 +94,14 @@ def lauf(pg, URL, ok, ENGINE, B, DATEIEN):
     ok("Karte Steuer-Fristen", pg.locator("#steuerfristen-karte").is_visible())
     ok("Steuererklärung von Anfang an angehakt, Vorauszahlungen nicht",
        pg.is_checked("#sf-erklaerung") and not pg.is_checked("#sf-est") and "Steuererklärung" in pg.inner_text("#sf-liste"))
+    ok("Kleinunternehmer: keine Umsatzsteuer-Voranmeldung", not pg.locator("#sf-ust").is_visible())
     pg.check("#sf-est"); pg.wait_for_timeout(900)
     ok("Vorauszahlungen gespeichert", pg.request.get(URL + "api/steuerfristen").json()["einstellungen"]["est"] is True)
     ok("Liste zeigt Vorauszahlung", "Vorauszahlung" in pg.inner_text("#sf-liste"))
+    pg.fill("#sf-est-betrag", "400"); pg.dispatch_event("#sf-est-betrag", "change"); pg.wait_for_timeout(700)
+    pg.fill("#sf-kist-betrag", "36"); pg.dispatch_event("#sf-kist-betrag", "change"); pg.wait_for_timeout(900)
+    ok("Kirchensteuer einzeln", "Einkommensteuer 400,00 € + Kirchensteuer 36,00 €" in pg.inner_text("#sf-liste")
+       and "436,00 €" in pg.inner_text("#sf-liste"))
     alle = pg.request.get(URL + "api/steuerfristen?alle=1").json()["fristen"]
     if alle:
         pg.evaluate(f"steuerfristZeigen({alle[0]['schluessel']!r})"); pg.wait_for_timeout(500)

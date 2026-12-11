@@ -49,6 +49,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 
 - [Angebote](#angebote)
 - [Angebot mit Auswahl](#angebot-mit-auswahl)
+- [Preiskalkulator](#preiskalkulator)
 - [Bei Angeboten nachfragen](#nachfragen)
 - [Booking-Verträge](#verträge)
 - [Vertragsvorlage](#vertragsvorlage)
@@ -131,6 +132,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
   - **Anzahlungs- und Schlussrechnung**: bei Bedarf erst eine Anzahlung (z. B. 30 %) abrechnen, nach der Feier zieht die Schlussrechnung sie ab
   - **Nachlass** als eigene Zeile – Prozent oder fester Betrag, z. B. Stammkunden- oder Freitagsrabatt
   - **Zuschläge für besondere Termine**: z. B. Silvester +50 %, gesetzliche Feiertage (bundesweit oder je Bundesland) oder Sonntag – kommt automatisch als eigene Zeile dazu, sobald der Tag der Feier passt
+  - **Preiskalkulator**: deine Preisliste je Jahr (Grundpreis + Überstunden, stundenweise, pauschal), Extras, Zuschläge und Anfahrt – der Editor schlägt den Preis für die Dauer der Feier vor, **＋ Extra** fügt Lichtpaket & Co. hinzu, **＋ Überstunden** rechnet längeres Spielen nach
   - **E-Rechnung (ZUGFeRD)** für Firmen und Vereine: das PDF enthält zusätzlich die maschinenlesbare Rechnung (EN 16931) für deren Buchhaltung – bei Firmen und Vereinen schon vorausgewählt
 - **PDF** im A4-Layout mit Absenderzeile, Adressfeld, Positionstabelle, QR-Code zum Bezahlen und Fußzeile (Bankverbindung, Steuernummer, Kleinunternehmer-Hinweis nach § 19 UStG bzw. Umsatzsteuer). Vorschau vor dem Speichern; beim Speichern wird eine Kopie im PDF-Ordner abgelegt (Home Assistant: `/share/rechnungen`, Desktop: `Dokumente/DJ Office Studio/PDFs`).
 - **Offene Rechnungen** auf einen Blick: eine Summenzeile mit Anzahl, Gesamtbetrag und nächster Frist; darunter je Rechnung Rechnungsname (z. B. `Rechnung_037_311026`), Betrag, verbleibende Zeit („noch 5 Tage“, „3 Tage überfällig“), ein Haken zum Abhaken, wenn bezahlt wurde, und Buttons für **Zahlungserinnerung / Mahnung**, QR-Code zum Bezahlen, Senden per E-Mail, Kopieren, Festschreiben (🔒) und Löschen bzw. Stornieren (✕). Das Zahlungsziel wird aus der Zahlungsbedingung gelesen (z. B. „innerhalb der nächsten 8 Tage“) und ab dem Rechnungsdatum gerechnet – bei „… 7 Tage nach der Veranstaltung“ ab dem Tag der Feier.
@@ -144,8 +146,8 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - **QR-Code zum Bezahlen (GiroCode)**: Auf Rechnungen, Zahlungserinnerungen und Mahnungen steht neben der Zahlungsbedingung ein QR-Code. Der Kunde scannt ihn mit seiner Banking-App, und Empfänger, IBAN, Betrag und Verwendungszweck („Rechnung 037“) sind schon ausgefüllt. Bei offenen Rechnungen zeigt die App den Code auch groß auf dem Bildschirm an, z. B. wenn direkt nach der Feier bezahlt wird. Nicht auf Angeboten, Stornorechnungen und bei „Bar erhalten“ / „Bereits bezahlt“; abschaltbar unter ⚙ Einstellungen.
 - **Datensicherung & Export**: Unter ⚙ Einstellungen alle Daten samt Ausgaben-Belegen als eine Sicherungsdatei herunterladen bzw. wieder einspielen. Die Startseite zeigt, wie lange die letzte Sicherung her ist, und erinnert nach einstellbarer Zeit (Standard 30 Tage) an eine neue. Dazu ein **Export für den Steuerberater**: alle Rechnungen eines Jahres als Excel-Tabelle (CSV, mit Bezahlt-Datum, Stornos und ggf. Umsatzsteuer) plus PDFs, dazu EÜR, Ausgaben, Fahrten, Anlagenverzeichnis und alle Belege – als ein ZIP. Die Desktop-Version sichert zusätzlich automatisch einmal pro Tag.
 - **Booking-Verträge** (Menü Dokumente): aus einem Angebot oder ohne Angebot, mit deiner Vorlage (Verpflegung, Ersatz-DJ, GEMA, Schäden durch Gäste und 16 weitere Bausteine, eigene Abschnitte, eigener Vertrag zum Hochladen), PDF, Versand per Mail und Unterschrift (Datei, Mail-Bestätigung oder vor Ort – auch direkt auf dem Handy oder Tablet mit dem Finger, beide Unterschriften landen im PDF).
-- **Vom Vertrag zur Rechnung**: Vor der Feier erinnert die Startseite an die vereinbarte Anzahlung, danach an die Rechnung – ein Klick übernimmt Kunde, Termin, Ort und Gage (mit Anzahlung als Schlussrechnung), Verlängerung oder weitere Posten lassen sich vor dem Speichern ergänzen. **Bar bezahlt** (Quittung von Hand auf dem Quittungsblock) wird nur für die Kundenakte vermerkt – Betrag, Tag, Nummer vom Block, auf Wunsch ein Foto vom Durchschlag; in EÜR, Export und Kleinunternehmer-Grenze zählt es nicht.
-- **Anfahrt** als Position mit einem Klick (Kilometer aus OpenStreetMap oder von Hand, Preis je km und Freikilometer einstellbar).
+- **Vom Vertrag zur Rechnung**: Vor der Feier erinnert die Startseite an die vereinbarte Anzahlung, danach an die Rechnung – ein Klick übernimmt Kunde, Termin, Ort und Gage (mit Anzahlung als Schlussrechnung), Überstunden (nach dem Satz aus dem Preiskalkulator) oder weitere Posten lassen sich vor dem Speichern ergänzen. **Bar bezahlt** (Quittung von Hand auf dem Quittungsblock) wird nur für die Kundenakte vermerkt – Betrag, Tag, Nummer vom Block, auf Wunsch ein Foto vom Durchschlag; in EÜR, Export und Kleinunternehmer-Grenze zählt es nicht.
+- **Anfahrt** als Position mit einem Klick (Kilometer aus OpenStreetMap oder von Hand, Preis je km und Freikilometer je Jahr im Preiskalkulator).
 - **Belege auf Englisch**: Rechnung, Angebot, Mahnung und E-Mail auf Englisch – pro Beleg wählbar.
 - **Teilzahlungen**: Raten und Anzahlungen ohne eigene Rechnung eintragen – die Rechnung zeigt den Rest, die EÜR zählt jede Zahlung an ihrem Tag.
 - **Verzugszinsen** in der Mahnung auf Wunsch (§ 288 BGB, bei Unternehmen mit 40-€-Pauschale) und ein **Papierkorb** für gelöschte Angebote und Verträge.
@@ -252,7 +254,7 @@ Kundennamen eintippen und einen Vorschlag übernehmen (oder neue Adresse eingebe
 
 ### Anfahrt
 
-**＋ Anfahrt** neben „Position hinzufügen“ rechnet die Anfahrt zum Veranstaltungsort als eigene Position, z. B. **Anfahrt Eichdorf – 2 × 38 km à 0,50 €**. Die Entfernung kommt aus OpenStreetMap, wenn das unter ⚙ Einstellungen → Fahrten eingeschaltet ist – sonst trägst du sie im Fenster selbst ein. Preis je Kilometer (Standard 0,50 €), **Freikilometer** (z. B. die ersten 20 km frei) und ob Hin- und Rückfahrt zählen, stellst du unter ⚙ Einstellungen → Rechnungen & Angebote → **Anfahrt berechnen** ein. Das ist der Preis für den Kunden – die Kilometerpauschale für deine EÜR bleibt davon unberührt.
+**＋ Anfahrt** neben „Position hinzufügen“ rechnet die Anfahrt zum Veranstaltungsort als eigene Position, z. B. **Anfahrt Eichdorf – 2 × 38 km à 0,50 €**. Die Entfernung kommt aus OpenStreetMap, wenn das unter ⚙ Einstellungen → Fahrten eingeschaltet ist – sonst trägst du sie im Fenster selbst ein. Preis je Kilometer (Standard 0,50 €), **Freikilometer** (z. B. die ersten 20 km frei) und ob Hin- und Rückfahrt zählen, stellst du im **Preiskalkulator** ein (Angebote → Preiskalkulator, je Jahr – es gilt das Jahr der Feier). Das ist der Preis für den Kunden – die Kilometerpauschale für deine EÜR bleibt davon unberührt.
 
 ### Belege auf Englisch
 
@@ -270,7 +272,7 @@ Unter den Positionen fügt **＋ Nachlass** eine Zeile hinzu: Wert eintragen, **
 
 ### Zuschläge für besondere Termine
 
-Unter **⚙ Einstellungen → Rechnungen & Angebote → Zuschläge für besondere Termine** legst du einmal fest, wann ein Aufschlag fällig ist:
+Im **Preiskalkulator** (Angebote → Preiskalkulator) legst du je Jahr fest, wann ein Aufschlag fällig ist – es gilt das Jahr der Feier:
 
 - **an einem Tag** – z. B. Silvester (31.12.) +50 % oder Heiligabend (24.12.) +30 %,
 - **an gesetzlichen Feiertagen** – bundesweit oder mit den Feiertagen deines Bundeslands (z. B. Fronleichnam in Bayern),
@@ -278,9 +280,30 @@ Unter **⚙ Einstellungen → Rechnungen & Angebote → Zuschläge für besonder
 
 **Beispiele einfügen** schlägt Silvester, Heiligabend und Feiertage vor; Namen und Prozente sind frei änderbar. Trägst du danach im Angebot oder in der Rechnung den **Tag der Feier** ein, kommt der passende Zuschlag als eigene Zeile dazu, z. B. „Zuschlag Silvester (31.12.) 50 %  +450,00 €“. Der Betrag richtet sich nach den übrigen Positionen und rechnet beim Ändern der Preise mit; ein **Nachlass** gilt auch auf den Zuschlag. Passen mehrere Regeln, gilt die mit dem höchsten Zuschlag – addiert wird nichts. Mit **✕** entfernst du den Zuschlag; für diesen Tag schlägt die App ihn dann nicht wieder vor. Änderst du den Tag, passt sich der Zuschlag an oder verschwindet. Bereits geschriebene Angebote und Rechnungen ändern sich nicht; wird aus dem Angebot eine Rechnung, kommt der Zuschlag mit.
 
-![Screenshot: Zuschläge einstellen](docs/bilder/zuschlaege.png)
+![Screenshot: Zuschläge im Preiskalkulator](docs/bilder/zuschlaege.png)
 
 ![Screenshot: Angebot mit Zuschlag für Silvester](docs/bilder/zuschlag-angebot.png)
+
+### Preiskalkulator
+
+Unter **Angebote → Preiskalkulator** steht deine Preisliste – nur für dich, Kunden sehen sie nicht. Oben wählst du das **Jahr**; es gilt immer das **Jahr der Feier**: Eine Hochzeit im Juni 2027 bekommt die Preise 2027, auch wenn du das Angebot schon 2026 schreibst. Gibt es für ein Jahr keine eigene Liste, gilt die des letzten Jahres davor. Gespeichert wird beim Tippen.
+
+- **Leistungen** mit Preisart:
+  - **Grundpreis + Überstunden** – z. B. Hochzeit 900 € inkl. 6 Std., jede weitere Stunde 90 €,
+  - **Stundenweise** – z. B. 85 € je Std., mindestens 3 Std.,
+  - **Pauschal** – z. B. Kofferjob 350 € bis 5 Std., darüber 60 € je Stunde.
+
+  Daneben stehen ein Beispiel („8 Std. = 1.080 €“), der Preis aus dem Vorjahr und was du laut deinen Rechnungen **bisher im Schnitt** genommen hast. Eine Leistung gehört zum gleichnamigen Rechnungsposten – heißt er anders, wählst du ihn unter dem Namen aus.
+- **Extras** – z. B. Lichtpaket, zweites Funkmikrofon oder Nebelmaschine, pauschal oder je Stunde. „Als Wahl-Position“ stehen sie im Angebot zum Ankreuzen.
+- **Zuschläge für besondere Termine** und **Anfahrt** (Preis je km, Freikilometer, hin und zurück) – siehe [Zuschläge](#zuschläge-für-besondere-termine) und [Anfahrt](#anfahrt).
+
+**＋ 2028** legt das nächste Jahr als Kopie an – auf Wunsch mit Preiserhöhung, z. B. „alle Preise um 5 % erhöhen und auf volle 5 € runden“. Zuschläge und Anfahrt werden übernommen, wie sie sind; danach änderst du jeden Preis einzeln.
+
+**Im Angebot und in der Rechnung:** Wählst du einen Rechnungsposten und trägst die Uhrzeiten ein, setzt die App den Preis aus der Liste des Jahres der Feier ein, z. B. Hochzeit 17:00–1:00 Uhr = 8 Std. → 1.080 €. Einen selbst eingetragenen Preis überschreibt sie nicht; der Preis-Spickzettel zeigt die Liste trotzdem zum Übernehmen an. **＋ Extra** neben „＋ Anfahrt“ fügt ein Extra hinzu (je Stunde gerechnet mit der Dauer der Feier). In einer Rechnung aus einem Angebot oder Vertrag trägst du bei **Länger gespielt? bis …** das tatsächliche Ende ein; **＋ Überstunden** fügt dann z. B. „Überstunden – 1,5 weitere Stunden (bis 2:15 Uhr) à 90,00 €“ hinzu – angefangene halbe Stunden zählen voll, die Zeile lässt sich ändern oder mit ✕ entfernen.
+
+Bereits geschriebene Angebote, Verträge und Rechnungen ändern sich nie, wenn du Preise anpasst – die Liste macht nur Vorschläge.
+
+![Screenshot: Preiskalkulator](docs/bilder/preiskalkulator.png)
 
 ### Preis-Spickzettel
 
@@ -405,7 +428,7 @@ Unter **Dokumente → Unterlagen** liegt alles, was man fürs Gewerbe aufheben m
 
 Ist bei einem unterschriebenen Vertrag eine Anzahlung vereinbart, zeigt die Startseite **€ Anzahlung anfordern** – ein Klick bereitet die Anzahlungsrechnung vor. Nach dem Tag der Feier erscheint **✎ Rechnung schreiben: Feier … war am …**. Die App fragt dann, wie bezahlt wurde:
 
-- **Rechnung schreiben** – Kunde, Termin, Spielzeit, Ort und Gage kommen aus dem Vertrag; gibt es eine Anzahlung, wird es die Schlussrechnung und zieht sie ab. **＋ Verlängerung** und **＋ weitere Position** ergänzen, was dazugekommen ist. Gespeichert gehört die Rechnung zum Vertrag.
+- **Rechnung schreiben** – Kunde, Termin, Spielzeit, Ort und Gage kommen aus dem Vertrag; gibt es eine Anzahlung, wird es die Schlussrechnung und zieht sie ab. **＋ Überstunden** (mit dem tatsächlichen Ende, Satz aus dem Preiskalkulator) und **＋ weitere Position** ergänzen, was dazugekommen ist. Gespeichert gehört die Rechnung zum Vertrag.
 - **Bar bezahlt** – die Quittung schreibst du wie gewohnt von Hand auf den Quittungsblock, die App erzeugt keine. Sie vermerkt nur Betrag (nach einer bezahlten Anzahlung ist der Rest vorausgefüllt), Tag, auf Wunsch die Nummer vom Block und ein Foto vom Durchschlag. Der Vermerk steht in der Kundenakte, erledigt die Erinnerung und markiert das Angebot als angenommen – in EÜR, Export und Kleinunternehmer-Grenze zählt er nicht. Bei Firmen und Vereinen weist die App darauf hin, dass sie meist eine richtige Rechnung brauchen.
 
 Dasselbe gilt für ein **angenommenes Angebot ohne Vertrag**: Nach der Feier (bis 60 Tage danach) erinnert die Startseite, bis es eine Rechnung oder eine Barzahlung dazu gibt.
@@ -724,7 +747,7 @@ Die GoBD verlangen eine Beschreibung, wie du deine Buchführung machst: wie Rech
 Unter **⚙ Einstellungen → Finanzen & Fahrten → Steuer-Fristen** hakst du an, woran die App erinnern soll – jede Frist einzeln:
 
 - **Steuererklärung abgeben** – von Anfang an angehakt: 31.07. des Folgejahres, mit Steuerberater Ende Februar des übernächsten Jahres (automatisch mit Steuerberatung, wenn eine Steuerberater-Mail eingetragen ist; umschaltbar),
-- **Einkommensteuer-Vorauszahlung** am 10.3., 10.6., 10.9. und 10.12. – wenn das Finanzamt sie festgesetzt hat (Betrag laut Bescheid auf Wunsch),
+- **Einkommensteuer-Vorauszahlung** am 10.3., 10.6., 10.9. und 10.12. – wenn das Finanzamt sie festgesetzt hat. Beträge laut Vorauszahlungsbescheid auf Wunsch einzeln für **Einkommensteuer, Kirchensteuer und Solidaritätszuschlag** (am selben Tag fällig); die Erinnerung zeigt z. B. „Einkommensteuer 400,00 € + Kirchensteuer 36,00 € = 436,00 €“,
 - **Gewerbesteuer-Vorauszahlung** am 15.2., 15.5., 15.8. und 15.11. (nur, wenn die Gemeinde welche festgesetzt hat),
 - **Umsatzsteuer-Voranmeldung** am 10. des Folgemonats bzw. -quartals – nur ohne Kleinunternehmerregelung; „keine“, wenn du nur die Jahreserklärung abgibst.
 
@@ -1036,6 +1059,7 @@ rechnungen/
     aufbewahrung.py      Aufbewahrungsfristen je Jahr, „Jahr aufräumen“, alte Kundendaten löschen (DSGVO)
     selbstupdate.py      Selbst-Update der Desktop-App: Paket laden, Prüfsumme, Sicherung, Tausch-Skript
     zuschlaege.py        Zuschläge für besondere Termine, gesetzliche Feiertage je Bundesland
+    preisliste.py        Preiskalkulator: Preisliste je Jahr (Leistungen, Extras, Zuschläge, Anfahrt), neues Jahr mit Erhöhung
     pruefung.py          Prüfung im Hintergrund: Sicherungen, Datencheck, Speicher, alte Sicherungen aufräumen
     betriebspruefung.py  Export für die Betriebsprüfung (CSV + index.xml nach GDPdU-Beschreibungsstandard)
     neuigkeiten.py       „Was ist neu?“ nach einem Update (Texte in neuigkeiten.md)
@@ -1047,7 +1071,7 @@ rechnungen/
                          rundgang.js = Rundgang und Schnellsuche, einrichtung.js = Einrichtungs-Assistent, sicherung.js = Sicherungs-Passwort, handy.js = Menüleiste unten,
                          einstellungen.js = Einstellungen nach Themen, Postfach, Handbuch, stundenlohn.js = Stundenlohn und DATEV,
                          steuerberater.js = An den Steuerberater senden und Garantien, design.js = Seitenkopf, Akzentfarbe,
-                         unterlagen.js = Unterlagen, aufbewahrung.js = Aufbewahrungsfristen und alte Kundendaten, zuschlaege.js = Zuschläge, pruefung.js = Prüfung & Speicher und Betriebsprüfung, neuigkeiten.js = Was ist neu?,
+                         unterlagen.js = Unterlagen, aufbewahrung.js = Aufbewahrungsfristen und alte Kundendaten, zuschlaege.js = Zuschläge, preisliste.js = Preiskalkulator, Extras und Überstunden, pruefung.js = Prüfung & Speicher und Betriebsprüfung, neuigkeiten.js = Was ist neu?,
                          wahl.js = Angebot mit Auswahl, nachweise.js = Bewirtung, Geschenke, Verlauf je Ausgabe, steuerfristen.js = Steuer-Fristen und Verfahrensdokumentation,
                          design.css = Aussehen seit 1.19.4, fonts/ = Schriften Inter und Libre Baskerville,
                          pdfstile/ = Vorschaubilder der PDF-Stile, erzeugt von docs/pdfstil_bilder.py)

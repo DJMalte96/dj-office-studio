@@ -43,6 +43,7 @@
         <div class="menu-liste">
           <button type="button" data-tab="angebot-neu"><svg class="nav-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Neues Angebot</button>
           <button type="button" data-tab="angebote"><svg class="nav-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a2 2 0 0 1 2-2h11"/></svg>Angebote</button>
+          <button type="button" data-tab="preise"><svg class="nav-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h2M14 11h2M8 15h2M14 15h2M8 19h2M14 19h2"/></svg>Preiskalkulator</button>
         </div>
       </div>
       <div class="menu" id="menu-dokumente">
@@ -174,7 +175,8 @@
           <div id="termin-warnung" class="termin-warnung hidden" role="status"></div>
           <div id="positionen"></div>
           <div class="pos-knoepfe"><button type="button" id="pos-add" class="secondary">+ Position hinzufügen</button>
-            <button type="button" id="anfahrt-add" class="secondary">＋ Anfahrt</button></div>
+            <button type="button" id="anfahrt-add" class="secondary">＋ Anfahrt</button>
+            <button type="button" id="extra-add" class="secondary" hidden>＋ Extra</button></div>
           <div class="nachlass-box" id="nachlass-box"><button type="button" class="secondary small" id="nl-add">＋ Nachlass</button>
             <span class="mini-hinweis">z. B. Stammkunden- oder Freitagsrabatt – als eigene Zeile auf Angebot und Rechnung</span></div>
           <div id="ust-zeilen" class="ust-zeilen hidden"></div>
@@ -292,6 +294,20 @@
         <p id="angebote-summe" class="hint"></p>
       </div>
       <div class="card papierkorb-dok hidden" id="ang-papierkorb" data-pk="angebote"></div>
+    </section>
+
+    <!-- ================= Angebote: Preiskalkulator (seit 1.24) ================= -->
+    <section id="tab-preise" class="tab">
+      <div class="card" id="kalk-karte">
+        <div class="kalk-kopf">
+          <div><h2>Preiskalkulator</h2>
+            <p class="hint">Deine Preise je Jahr an einem Ort – nur für dich. Angebot und Rechnung schlagen sie dir vor; bereits geschriebene Belege ändern sich nie.</p></div>
+          <span class="mini-hinweis kalk-status" id="kalk-status" role="status"></span>
+        </div>
+        <div class="kalk-jahre" id="kalk-jahre"></div>
+        <div class="kalk-neu" id="kalk-neu" hidden></div>
+        <div id="kalk-inhalt"></div>
+      </div>
     </section>
 
     <!-- ================= Dokumente: Verträge (seit 1.13) ================= -->
@@ -451,23 +467,10 @@
               <input name="nachfassen_tage" type="number" min="0" step="1"></label>
             <p class="hint">Gezählt ab dem Versand per Mail, sonst ab dem Angebotsdatum. Die Startseite erinnert einmal pro Angebot, solange es gültig ist.</p>
           </div>
-          <div class="card" data-thema="belege-re" id="anfahrt-karte">
-            <h2>Anfahrt berechnen <span class="h2-sub">Knopf „＋ Anfahrt“ im Angebot und in der Rechnung</span></h2>
-            <div class="row">
-              <label>Preis je Kilometer <span class="opt">(€)</span><input name="anfahrt_satz" inputmode="decimal" placeholder="0,50"></label>
-              <label>Freikilometer <span class="opt">(gesamt, 0 = keine)</span><input name="anfahrt_frei_km" type="number" min="0" step="1"></label>
-            </div>
-            <label class="inline"><input type="checkbox" name="anfahrt_hin_rueck"> Hin- und Rückfahrt berechnen</label>
-            <p class="hint">Die Entfernung zum Veranstaltungsort kommt aus OpenStreetMap, wenn das unter Fahrten eingeschaltet ist – sonst trägst du sie ein. Das ist der Preis für den Kunden, unabhängig von der Kilometerpauschale für deine eigene EÜR.</p>
-          </div>
-          <div class="card" data-thema="belege-re" id="zuschlag-karte">
-            <h2>Zuschläge für besondere Termine <span class="h2-sub">kommen automatisch ins Angebot, wenn der Tag der Feier passt</span></h2>
-            <div id="zs-liste" class="zs-liste"></div>
-            <div class="row"><button type="button" class="small secondary" id="zs-neu">＋ Zuschlag</button>
-              <button type="button" class="small secondary" id="zs-beispiele">Beispiele einfügen</button></div>
-            <label class="zs-land-label">Gesetzliche Feiertage für <select id="zs-land"></select></label>
-            <div class="row"><button type="button" class="small" id="zs-speichern">Zuschläge speichern</button><span class="mini-hinweis" id="zs-status"></span></div>
-            <p class="hint">Trägst du im Angebot oder in der Rechnung den Tag der Feier ein, kommt ein passender Zuschlag als eigene Zeile dazu – mit ✕ entfernst du ihn wieder. Passen mehrere, gilt der höchste; Zuschläge werden nicht addiert. Bereits geschriebene Belege ändern sich nicht.</p>
+          <div class="card" data-thema="belege-re" id="kalk-verweis">
+            <h2>Anfahrt und Zuschläge <span class="h2-sub">stehen seit 1.24 im Preiskalkulator – je Jahr</span></h2>
+            <p class="hint">Preis je Kilometer, Freikilometer und die Zuschläge für Silvester, Feiertage &amp; Co. pflegst du jetzt zusammen mit deinen Preisen unter Angebote → Preiskalkulator.</p>
+            <button type="button" class="small secondary" data-tab-sprung="preise">Zum Preiskalkulator</button>
           </div>
           <div class="card" data-thema="belege">
             <h2>Ablage &amp; Paperless</h2>
@@ -536,11 +539,20 @@
             <p class="hint sf-vz-hinweis">Vorauszahlungen nur einschalten, wenn dein Steuerbescheid welche festsetzt – sonst bleiben sie aus.</p>
             <div class="row sf-zeile">
               <label class="inline"><input type="checkbox" id="sf-est"> Einkommensteuer-Vorauszahlungen <span class="opt">(10.03., 10.06., 10.09., 10.12.)</span></label>
-              <label>Betrag je Termin <span class="opt">(laut Bescheid, optional)</span><input id="sf-est-betrag" inputmode="decimal" placeholder="z. B. 450"></label>
+            </div>
+            <div class="sf-betraege" id="sf-est-betraege">
+              <p class="hint">Beträge je Termin laut Vorauszahlungsbescheid (optional) – Kirchensteuer und Soli sind am selben Tag fällig:</p>
+              <div class="row">
+                <label>Einkommensteuer<input id="sf-est-betrag" inputmode="decimal" placeholder="z. B. 400"></label>
+                <label>Kirchensteuer<input id="sf-kist-betrag" inputmode="decimal" placeholder="z. B. 36"></label>
+                <label>Solidaritätszuschlag<input id="sf-soli-betrag" inputmode="decimal" placeholder="meist 0"></label>
+              </div>
             </div>
             <div class="row sf-zeile">
               <label class="inline"><input type="checkbox" id="sf-gewst"> Gewerbesteuer-Vorauszahlungen <span class="opt">(15.02., 15.05., 15.08., 15.11.)</span></label>
-              <label>Betrag je Termin <span class="opt">(optional)</span><input id="sf-gewst-betrag" inputmode="decimal"></label>
+            </div>
+            <div class="sf-betraege" id="sf-gewst-betraege">
+              <div class="row"><label>Betrag je Termin <span class="opt">(laut Bescheid der Gemeinde, optional)</span><input id="sf-gewst-betrag" inputmode="decimal"></label></div>
             </div>
             <label id="sf-ust-label" hidden>Umsatzsteuer-Voranmeldung
               <select id="sf-ust"><option value="quartal">vierteljährlich</option><option value="monat">monatlich</option><option value="keine">keine (nur Jahreserklärung)</option></select></label>
@@ -1581,8 +1593,16 @@
       <p class="hint" id="anf-ziel"></p>
       <label>Entfernung einfach <span class="opt">(km)</span><input id="anf-km" type="number" min="0" step="0.1" inputmode="decimal"></label>
       <p class="anf-vorschau" id="anf-vorschau" role="status"></p>
-      <p class="mini-hinweis">Preis je Kilometer und Freikilometer stellst du unter ⚙ Einstellungen → Rechnungen &amp; Angebote ein.</p>
+      <p class="mini-hinweis" id="anf-satz-hinweis">Preis je Kilometer und Freikilometer stellst du im Preiskalkulator ein – es gilt das Jahr der Feier.</p>
       <div class="actions"><button type="button" class="secondary" data-anf="zu">Abbrechen</button><button type="button" data-anf="ok" id="anf-ok">Als Position übernehmen</button></div>
+    </form>
+  </dialog>
+  <dialog id="extra-dialog" class="dialog">
+    <form method="dialog" autocomplete="off">
+      <h2>Extra hinzufügen</h2>
+      <p class="hint" id="extra-jahr"></p>
+      <div class="extra-liste" id="extra-liste"></div>
+      <div class="actions"><button type="button" class="secondary" data-extra-zu>Schließen</button></div>
     </form>
   </dialog>
   <dialog id="mahn-dialog" class="dialog">
@@ -1842,6 +1862,7 @@
   <script src="static/einrichtung.js"></script>
   <script src="static/rundgang.js"></script>
   <script src="static/zuschlaege.js"></script>
+  <script src="static/preisliste.js"></script>
   <script src="static/pruefung.js"></script>
   <script src="static/neuigkeiten.js"></script>
 </body>

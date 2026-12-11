@@ -1264,7 +1264,7 @@ dialog.handbuch[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); 
 .kunden-export .hint { margin: 0; }
 .pos-knoepfe { display: flex; gap: 10px; flex-wrap: wrap; }
 .pos-knoepfe #pos-add { flex: 1 1 auto; width: auto; }
-.pos-knoepfe #anfahrt-add { border-style: dashed; padding: 11px 18px; }
+.pos-knoepfe #anfahrt-add, .pos-knoepfe #extra-add { border-style: dashed; padding: 11px 18px; }
 .anf-vorschau, .mahn-vorschau { margin: 10px 0; padding: 10px 14px; border-radius: 10px; background: var(--input-bg); border: 1px solid var(--border); font-size: 14px; }
 .mahn-vorschau:empty { display: none; }
 .mahn-vorschau.fehler { color: var(--danger); background: var(--danger-soft); border-color: transparent; }
@@ -1562,6 +1562,10 @@ dialog.einrichtung .ein-stile button[aria-checked="true"] { border-color: var(--
 .sf-frage { margin: 4px 0 8px; font-weight: 600; }
 #steuerfristen-karte .sf-zeile select { margin-top: 6px; }
 .sf-vz-hinweis { margin: 4px 0 10px; }
+#sf-ust-label[hidden], .sf-betraege[hidden] { display: none; }
+.sf-liste li .sf-teile { order: 5; flex-basis: 100%; padding-left: 92px; color: var(--muted); }
+.sf-betraege { margin: 0 0 10px 28px; }
+.sf-betraege .hint { margin-top: 0; }
 /* ---------- seit 1.23: Wahl-Positionen, Bewirtung & Geschenke, Steuer-Fristen, Verfahrensdokumentation ---------- */
 .wahl-label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); align-self: flex-end; margin-bottom: 10px; }
 .wahl-label input { width: auto; margin: 0; }
@@ -1591,3 +1595,62 @@ body.modus-angebot .pos.optional::before { content: "+"; background: transparent
 #vd-text { max-height: 360px; overflow: auto; padding: 4px 12px; border: 1px solid var(--border); border-radius: 10px; margin-top: 8px; font-size: 13.5px; }
 #vd-text h3 { font-size: 14px; margin: 12px 0 4px; }
 #vd-text p { margin: 0 0 6px; }
+
+/* ---------- Preiskalkulator (seit 1.24) ---------- */
+.kalk-kopf { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.kalk-kopf h2 { margin: 0; }
+.kalk-status { white-space: nowrap; padding-top: 6px; }
+.kalk-status.fehler { color: var(--danger, #c0392b); white-space: normal; max-width: 340px; text-align: right; }
+.kalk-jahre { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 14px 0 6px; }
+.kalk-jahre .kalk-j { border-radius: 999px; padding: 6px 16px; font-weight: 700; background: var(--input-bg); color: var(--text); border: 1px solid var(--border); }
+.kalk-jahre .kalk-j.an { background: var(--chip-bg); color: var(--chip-fg); border-color: var(--chip-bg); }
+.kalk-jahre small { color: var(--muted); margin-left: 6px; }
+.kalk-neu { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 14px; border-radius: 12px; background: var(--primary-soft); margin: 8px 0 16px; font-size: 14px; }
+.kalk-neu[hidden] { display: none; }
+.kalk-neu input { width: 64px; text-align: right; padding: 5px 8px; margin: 0; }
+.kalk-neu select { width: auto; padding: 5px 8px; margin: 0; }
+.kalk-hinweis { padding: 10px 14px; border-radius: 12px; background: var(--gelb-soft, var(--primary-soft)); font-size: 14px; }
+.kalk-abschnitt { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin: 22px 0 8px; }
+.kalk-abschnitt h3 { margin: 0; }
+.kalk-abschnitt .hint { margin: 2px 0 0; }
+.kalk-knoepfe { display: flex; gap: 8px; flex-wrap: wrap; }
+.kalk-tab { width: 100%; border-collapse: collapse; font-size: 14px; }
+.kalk-tab th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.kalk-tab td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.kalk-tab td.num, .kalk-tab th.num { text-align: right; }
+.kalk-tab input, .kalk-tab select { padding: 6px 9px; font-size: 14px; margin: 0; width: auto; }
+.kalk-tab .kl-name, .kalk-tab .ke-name, .kalk-tab .zs-name { width: 100%; min-width: 150px; font-weight: 600; }
+.kalk-tab .kl-tb { display: block; margin-top: 4px; font-size: 12px; padding: 3px 6px; color: var(--muted); max-width: 100%; }
+.kalk-tab input.b { width: 80px; text-align: right; }
+.kalk-tab input.h { width: 52px; text-align: right; }
+.kalk-felder { display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; }
+.kalk-felder span { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.kalk-felder [hidden] { display: none; }
+.kalk-bsp, .kalk-bisher, .kalk-vj { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.kalk-vj.hoch { color: var(--primary-d); font-weight: 600; }
+.kalk-anfahrt td:first-child { width: 160px; }
+.kalk-land { display: inline-flex; gap: 6px; align-items: center; margin: 10px 0 0; font-size: 14px; }
+.kalk-land select { width: auto; margin: 0; }
+.kalk-fuss { margin: 18px 0 0; text-align: right; }
+.extra-liste { display: grid; gap: 8px; margin: 10px 0; }
+.extra-wahl { display: flex; justify-content: space-between; gap: 12px; text-align: left; background: var(--input-bg); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; }
+.extra-wahl:hover { border-color: var(--primary-d); }
+.extra-wahl span { color: var(--muted); white-space: nowrap; }
+.ue-bis-feld { display: inline-flex; gap: 6px; align-items: center; }
+.ue-bis-feld input { width: auto; margin: 0; padding: 4px 8px; }
+#extra-add[hidden] { display: none; }
+.tabelle-scroll { overflow-x: auto; }
+.link-btn { background: none; border: 0; padding: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 13px; box-shadow: none; }
+.kalk-tab td { padding: 6px 5px; }
+.kalk-tab th { padding: 6px 5px; }
+.kalk-tab .kl-name { min-width: 120px; }
+.kalk-tab .kl-tb { border: 0; background: transparent; box-shadow: none; padding: 2px 0; font-size: 11.5px; }
+.kalk-tab .kl-art { font-size: 13px; padding: 6px 6px; }
+.kalk-tab input.b { width: 66px; }
+.kalk-tab input.h { width: 44px; }
+.kalk-tab input.zs-tag { width: 72px; text-align: left; }
+.kalk-felder { gap: 4px; }
+.kalk-felder span { font-size: 12.5px; }
+.kalk-knoepfe { flex-wrap: nowrap; }
+.kalk-jahre .kalk-j { padding: 5px 14px; font-size: 14px; box-shadow: none; }
+.kalk-knoepfe button, .kalk-abschnitt > button { white-space: nowrap; }

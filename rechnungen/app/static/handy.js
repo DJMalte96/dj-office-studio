@@ -11,14 +11,14 @@ const HANDY_ICON = {
 };
 const HANDY_GRUPPEN = {
   rechnungen: [["Rechnungen", [["＋", "Neue Rechnung", "neu"], ["☰", "Rechnungen", "liste"]]]],
-  angebote: [["Angebote", [["✎", "Neues Angebot", "angebot-neu"], ["❐", "Angebote", "angebote"]]]],
+  angebote: [["Angebote", [["✎", "Neues Angebot", "angebot-neu"], ["❐", "Angebote", "angebote"], ["€", "Preiskalkulator", "preise"]]]],
   finanzen: [["Finanzen", [["◔", "Übersicht", "finanzen"], ["↧", "Ausgaben", "ausgaben"], ["➜", "Fahrten", "fahrten"],
     ["▣", "Anschaffungen", "anschaffungen"], ["§", "EÜR & Export", "euer"]]]],
   mehr: [["Dokumente", [["＋", "Neuer Vertrag", "vertrag-neu"], ["✍", "Verträge", "vertraege"], ["§", "Vertragsvorlage", "vertragsvorlage"], ["📁", "Unterlagen", "unterlagen"]]],
     ["Stammdaten", [["◉", "Kunden", "kunden"], ["♪", "Rechnungsposten", "textbausteine"], ["€", "Zahlungsbedingungen", "zahlungsbedingungen"]]],
     ["App", [["◐", "Hell / Dunkel", ":theme"]]]],
 };
-const HANDY_ZU = { start: "start", neu: "rechnungen", liste: "rechnungen", "angebot-neu": "angebote", angebote: "angebote",
+const HANDY_ZU = { start: "start", neu: "rechnungen", liste: "rechnungen", "angebot-neu": "angebote", angebote: "angebote", preise: "angebote",
   finanzen: "finanzen", ausgaben: "finanzen", fahrten: "finanzen", anschaffungen: "finanzen", euer: "finanzen" };
 
 document.body.insertAdjacentHTML("beforeend", `<div class="unten-schleier"></div><div class="unten-blatt" role="menu"></div>

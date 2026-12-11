@@ -150,6 +150,7 @@
 
   const SEITEN = [
     ["Neue Rechnung", "neu", "＋"], ["Neues Angebot", "angebot-neu", "✎"], ["Rechnungen", "liste", "☰"], ["Angebote", "angebote", "❐"],
+    ["Preiskalkulator (Preisliste je Jahr, Extras, Anfahrt)", "preise", "€"],
     ["Finanzen – Übersicht", "finanzen", "◔"], ["Ausgaben", "ausgaben", "↧"], ["Fahrten", "fahrten", "➜"], ["Anschaffungen", "anschaffungen", "▣"],
     ["EÜR & Export", "euer", "§"], ["Kunden", "kunden", "◉"], ["Rechnungsposten", "textbausteine", "♪"], ["Zahlungsbedingungen", "zahlungsbedingungen", "€"],
     ["Neuer Vertrag", "vertrag-neu", "✍"], ["Verträge", "vertraege", "✍"], ["Vertragsvorlage", "vertragsvorlage", "§"], ["Unterlagen (Gewerbeanmeldung, Bescheide …)", "unterlagen", "📁"],
@@ -157,7 +158,7 @@
     ["Einrichtung wiederholen", "einrichtung", "✓"],
     ["Handbuch (Anleitung)", "handbuch", "📖"], ["Belege aus dem Postfach", "postfach", "✉"],
     ["Aufbewahrungsfristen, Jahr aufräumen, alte Kundendaten (DSGVO)", "aufbewahrung", "⌛"],
-    ["Zuschläge für Silvester, Feiertage, Sonntag", "zuschlaege", "％"],
+    ["Zuschläge für Silvester, Feiertage, Sonntag (Preiskalkulator)", "zuschlaege", "％"],
     ["Prüfung & Speicher (Sicherung prüfen, Datencheck)", "pruefung", "✓"],
     ["Export für die Betriebsprüfung (GoBD, index.xml)", "betriebspruefung", "⇩"],
     ["Was ist neu?", "neuigkeiten", "★"],
@@ -268,7 +269,7 @@
     if (ziel === "einrichtung") return window.einrichtungStarten?.();
     if (ziel === "einstellungen") return $("#einstellungen-btn").click();
     if (ziel === "handbuch") return handbuch();
-    if (ziel === "zuschlaege") { showTab("einstellungen"); einstellungenThema("belege-re"); return setTimeout(() => $("#zuschlag-karte").scrollIntoView({ behavior: "smooth" }), 300); }
+    if (ziel === "zuschlaege") { showTab("preise"); return setTimeout(() => $("#kalk-zuschlaege")?.scrollIntoView({ behavior: "smooth" }), 300); }
     if (ziel === "pruefung") return pruefungZeigen();
     if (ziel === "betriebspruefung") { showTab("euer"); return setTimeout(() => $("#euer-bp").scrollIntoView({ behavior: "smooth", block: "center" }), 600); }
     if (ziel === "neuigkeiten") return $("#neu-zeigen").click();

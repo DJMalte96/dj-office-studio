@@ -235,3 +235,17 @@ def test_steuer_fristen_einzeln_waehlbar(client, app_modul):
 
     db.save_settings({"steuer_fristen": False, "steuer_erklaerung": True})          # alter Hauptschalter aus 1.23.0
     assert sf.einstellungen()["erklaerung"] is False and sf.fristen(date(2027, 7, 5), alle=True) == []
+
+
+def test_vorauszahlung_mit_kirchensteuer(client, app_modul):
+    """Seit 1.23.1: Kirchensteuer und Soli stehen bei der Einkommensteuer-Vorauszahlung einzeln dabei."""
+    import steuerfristen as sf
+    assert client.put("/api/steuerfristen/einstellungen", json={"steuer_est_vz": True, "steuer_est_betrag": "400",
+                                                              "steuer_kist_betrag": "36,00", "steuer_soli_betrag": ""}).status_code == 200
+    f = sf.fristen(date(2027, 6, 5))[0]
+    assert f["betrag"] == 436 and f["teile"] == [["Einkommensteuer", 400.0], ["Kirchensteuer", 36.0]]
+    assert "Einkommensteuer 400,00 € + Kirchensteuer 36,00 € = 436,00 €" in sf.text(f)
+    client.put("/api/steuerfristen/einstellungen", json={"steuer_kist_betrag": ""})
+    f = sf.fristen(date(2027, 6, 5))[0]
+    assert f["betrag"] == 400 and f["teile"] == [] and sf.text(f).startswith("Einkommensteuer-Vorauszahlung II/2027 – 400,00 €")
+    assert client.put("/api/steuerfristen/einstellungen", json={"steuer_soli_betrag": "viel"}).status_code == 400

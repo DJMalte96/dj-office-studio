@@ -4,15 +4,18 @@
 
 const sfState = { fristen: [], aktuell: null, laden: null };
 const SF_TIPP = {
-  est: "Die Vorauszahlung überweist du ans Finanzamt (oder es bucht per Lastschrift ab). Als Ausgabe zählt sie nicht – sie ist eine Vorauszahlung auf deine Einkommensteuer.",
+  est: "Die Vorauszahlung überweist du ans Finanzamt (oder es bucht per Lastschrift ab) – Kirchensteuer und Soli in derselben Zahlung. Als Betriebsausgabe zählt sie nicht – sie ist eine Vorauszahlung auf deine Steuer.",
   gewst: "Die Gewerbesteuer geht an die Gemeinde (Steueramt), nicht ans Finanzamt.",
   ust: "Die Voranmeldung schickst du über ELSTER; die gezahlte Umsatzsteuer trägst du als Ausgabe „Umsatzsteuer an das Finanzamt“ ein.",
   erklaerung: "Für die Steuererklärung brauchst du die EÜR und den Export unter Finanzen → EÜR & Export – mit Steuerberatung schickst du ihm den Export.",
 };
 
+/* „Einkommensteuer 400,00 € + Kirchensteuer 36,00 €“ (seit 1.23.1) */
+const sfTeile = f => (f.teile || []).map(([n, b]) => `${esc(n)} ${euroCent(b)}`).join(" + ");
+
 function sfListe(liste) {
   $("#sf-liste").innerHTML = liste.slice(0, 6).map(f => `<li class="${f.erledigt ? "erledigt" : f.tage < 0 ? "rot" : f.bald ? "gelb" : ""}">
-      <span>${fmtDate(f.datum)}</span> <b>${esc(f.titel)}</b>${f.betrag ? ` · ${euroCent(f.betrag)}` : ""}
+      <span>${fmtDate(f.datum)}</span> <b>${esc(f.titel)}</b>${f.betrag ? ` · ${euroCent(f.betrag)}` : ""}${f.teile?.length ? ` <small class="sf-teile">${sfTeile(f)}</small>` : ""}
       ${f.erledigt ? `<small>erledigt</small> <button type="button" class="link" data-sf-zurueck="${esc(f.schluessel)}">rückgängig</button>`
         : f.bald ? `<button type="button" class="small secondary" data-sf-erledigt="${esc(f.schluessel)}">✓ erledigt</button>` : ""}</li>`).join("")
     || `<li class="hint">Keine Fristen – oben ist nichts angehakt.</li>`;
@@ -26,9 +29,13 @@ async function sfLaden() {
   $("#sf-beratung").value = e.beratung_wahl;
   $("#sf-beratung").disabled = !e.erklaerung;
   $("#sf-est").checked = e.est;
-  $("#sf-est-betrag").value = e.est_betrag != null ? String(e.est_betrag).replace(".", ",") : "";
+  const betrag = (id, v) => {   // ein Feld, in dem gerade getippt wird, nicht überschreiben
+    if (document.activeElement !== $(id)) $(id).value = v != null ? String(v).replace(".", ",") : "";
+  };
+  for (const k of ["est", "kist", "soli", "gewst"]) betrag(`#sf-${k}-betrag`, e[`${k}_betrag`]);
+  $("#sf-est-betraege").hidden = !e.est;
+  $("#sf-gewst-betraege").hidden = !e.gewst;
   $("#sf-gewst").checked = e.gewst;
-  $("#sf-gewst-betrag").value = e.gewst_betrag != null ? String(e.gewst_betrag).replace(".", ",") : "";
   $("#sf-ust").value = e.ust;
   $("#sf-ust-label").hidden = e.kleinunternehmer;
   sfState.fristen = d.fristen.filter(f => f.datum >= today() || !f.erledigt);
@@ -38,7 +45,8 @@ async function sfLaden() {
 async function sfSpeichern() {
   const body = {
     steuer_fristen: true, steuer_erklaerung: $("#sf-erklaerung").checked, steuer_est_vz: $("#sf-est").checked, steuer_gewst_vz: $("#sf-gewst").checked,
-    steuer_est_betrag: $("#sf-est-betrag").value, steuer_gewst_betrag: $("#sf-gewst-betrag").value, steuer_ust_va: $("#sf-ust").value,
+    steuer_est_betrag: $("#sf-est-betrag").value, steuer_kist_betrag: $("#sf-kist-betrag").value,
+    steuer_soli_betrag: $("#sf-soli-betrag").value, steuer_gewst_betrag: $("#sf-gewst-betrag").value, steuer_ust_va: $("#sf-ust").value,
     steuer_beratung: { auto: "auto", ja: true, nein: false }[$("#sf-beratung").value],
   };
   try {
@@ -48,7 +56,7 @@ async function sfSpeichern() {
     sfLaden();
   } catch (err) { toast(err.message, true); }
 }
-for (const id of ["sf-erklaerung", "sf-est", "sf-gewst", "sf-ust", "sf-beratung", "sf-est-betrag", "sf-gewst-betrag"])
+for (const id of ["sf-erklaerung", "sf-est", "sf-gewst", "sf-ust", "sf-beratung", "sf-est-betrag", "sf-kist-betrag", "sf-soli-betrag", "sf-gewst-betrag"])
   $(`#${id}`).addEventListener("change", sfSpeichern);
 
 async function sfErledigt(schluessel, rueckgaengig = false) {
@@ -74,7 +82,8 @@ async function steuerfristZeigen(schluessel) {
   sfState.aktuell = f;
   $("#sf-titel").textContent = f.titel;
   $("#sf-text").textContent = `${f.tage < 0 ? `Seit ${fmtDate(f.datum)} fällig` : f.tage === 0 ? "Heute fällig" : `Fällig am ${fmtDate(f.datum)} – noch ${f.tage} ${f.tage === 1 ? "Tag" : "Tage"}`}`
-    + (f.betrag ? ` · ${euroCent(f.betrag)} laut Bescheid` : "") + ".";
+    + (f.teile?.length ? ` · ${f.teile.map(([n, b]) => `${n} ${euroCent(b)}`).join(" + ")} = ${euroCent(f.betrag)} laut Bescheid`
+      : f.betrag ? ` · ${euroCent(f.betrag)} laut Bescheid` : "") + ".";
   $("#sf-tipp").textContent = SF_TIPP[f.art] || "";
   $("#sf-export").hidden = f.art !== "erklaerung";
   $("#sf-dialog").showModal();

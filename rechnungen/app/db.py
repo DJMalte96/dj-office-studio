@@ -387,6 +387,12 @@ CREATE TABLE IF NOT EXISTS jahr_einstellungen (
     kleinunternehmer INTEGER NOT NULL,
     fahrzeug TEXT NOT NULL
 );
+-- seit 1.24: Preiskalkulator – eine Preisliste je Jahr (JSON, siehe preisliste.py)
+CREATE TABLE IF NOT EXISTS preislisten (
+    jahr INTEGER PRIMARY KEY,
+    daten TEXT NOT NULL,
+    geaendert TEXT
+);
 """
 
 # ---------- Sperre abgeschlossener Jahre (seit 1.8) ----------

@@ -31,6 +31,7 @@ import unterlagen
 import aufbewahrung
 import selbstupdate
 import zuschlaege
+import preisliste
 import neuigkeiten
 import pruefung
 import betriebspruefung
@@ -72,6 +73,7 @@ app.register_blueprint(unterlagen.bp)   # Unterlagen: Gewerbeanmeldung, Bescheid
 app.register_blueprint(aufbewahrung.bp)  # Aufbewahrungsfristen, alte Kundendaten löschen (seit 1.21)
 app.register_blueprint(meldungen.bp)   # Benachrichtigungen (seit 1.17)
 app.register_blueprint(zuschlaege.bp)   # Zuschläge für besondere Termine (seit 1.22)
+app.register_blueprint(preisliste.bp)   # Preiskalkulator (seit 1.24)
 app.register_blueprint(nachweise.bp)    # Verlauf je Ausgabe, Geschenke, Bewirtungsbeleg (seit 1.23)
 app.register_blueprint(verfahren.bp)    # Verfahrensdokumentation (seit 1.23)
 app.register_blueprint(steuerfristen.bp)  # Steuer-Fristen (seit 1.23)

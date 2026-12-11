@@ -52,11 +52,16 @@ def lauf(pg, URL, ok, ENGINE, B, DATEIEN):
     pg.click("[data-zahlweg=rechnung]"); pg.wait_for_timeout(2000)
     ok(f"Schlussrechnung: {pg.inner_text('#gesamt')}", "630," in pg.inner_text("#gesamt") and pg.locator("#rechnungsart-box [value=schluss]").is_checked())
     ok("Hinweis aus Vertrag", "Schlussrechnung aus Vertrag zu Angebot 010" in pg.inner_text("#aus-angebot"))
-    pg.click("[data-rv-pos=verlaengerung]"); pg.wait_for_timeout(200)
+    # seit 1.24: „＋ Überstunden“ – ohne Preisliste bleibt der Preis offen
+    plan = pg.evaluate("(ueZeit($('#positionen .pos .beschreibung').value) || [])[2] || ''")
+    if plan:
+        h, m = plan.split(":")
+        pg.fill("#ue-bis", f"{(int(h) + 1) % 24:02d}:{m}")
+    pg.click("[data-rv-pos=ueberstunden]"); pg.wait_for_timeout(300)
     pg.keyboard.type("80"); pg.wait_for_timeout(400)
-    ok(f"Verlängerung dazu: {pg.inner_text('#gesamt')}", "710," in pg.inner_text("#gesamt"))
+    ok(f"Überstunden dazu: {pg.inner_text('#gesamt')}", "710," in pg.inner_text("#gesamt"))
     reihe = pg.evaluate("$$('#positionen .pos').map(p => [$('.beschreibung', p).value.slice(0, 12), $('.lieferdatum', p).value])")
-    ok(f"Verlängerung vor dem Abzug, am Tag der Feier: {reihe}", reihe[1][0].startswith("Verlängerung") and reihe[1][1] == reihe[0][1]
+    ok(f"Überstunden vor dem Abzug, am Tag der Feier: {reihe}", reihe[1][0].startswith("Überstunden") and reihe[1][1] == reihe[0][1]
        and reihe[2][0].startswith("abzüglich"))
     shot(pg, "#rechnung", "k2_schluss")
     pg.locator("#rechnung button[type=submit]").first.click(); pg.wait_for_timeout(2500); pg.keyboard.press("Escape")

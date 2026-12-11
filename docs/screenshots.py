@@ -190,10 +190,24 @@ with db.connect() as con:
 inv041 = next(r for r in c.get("/api/rechnungen").get_json() if r["nummer"] == "041")
 inv041["positionen"][0]["preis"] = float(inv041["positionen"][0]["preis"]) + 50
 c.put(f"/api/rechnungen/{inv041['id']}", json=inv041)
-# seit 1.22: Zuschläge – Beispiele, Feiertage in Bayern
-c.put("/api/zuschlaege", json={"bundesland": "BY", "regeln": [
-    {"name": "Silvester", "art": "datum", "wert": "12-31", "prozent": 50}, {"name": "Heiligabend", "art": "datum", "wert": "12-24", "prozent": 30},
-    {"name": "Feiertag", "art": "feiertag", "wert": "", "prozent": 25}]})
+# seit 1.22: Zuschläge – Beispiele, Feiertage in Bayern; seit 1.24 im Preiskalkulator je Jahr (erfundene Preise)
+def _preise(h, g, f, st, k, licht, km):
+    return {"leistungen": [
+        {"name": "Hochzeit", "art": "grund", "preis": h[0], "stunden": 6, "weitere": h[1]},
+        {"name": "Geburtstag", "art": "grund", "preis": g[0], "stunden": 5, "weitere": g[1]},
+        {"name": "Firmenfeier", "art": "grund", "preis": f[0], "stunden": 5, "weitere": f[1]},
+        {"name": "DJ stundenweise", "art": "stunde", "preis": st, "stunden": 3},
+        {"name": "Kofferjob", "art": "pauschal", "preis": k[0], "stunden": 5, "weitere": k[1]}],
+        "extras": [{"name": "Lichtpaket (Uplights, Tanzfläche)", "preis": licht, "je": "pauschal", "wahl": True},
+                   {"name": "Zweites Funkmikrofon", "preis": 30, "je": "pauschal", "wahl": False},
+                   {"name": "Nebelmaschine", "preis": 15, "je": "stunde", "wahl": True}],
+        "zuschlaege": [{"name": "Silvester", "art": "datum", "wert": "12-31", "prozent": 50},
+                       {"name": "Heiligabend", "art": "datum", "wert": "12-24", "prozent": 30},
+                       {"name": "Feiertag", "art": "feiertag", "wert": "", "prozent": 25}],
+        "anfahrt": {"satz": km, "frei_km": 20, "hin_rueck": True}}
+_jahr = date.today().year
+c.put(f"/api/preislisten/{_jahr - 1}", json={"liste": _preise((800, 80), (500, 70), (680, 85), 75, (320, 50), 140, 0.45)})
+c.put(f"/api/preislisten/{_jahr}", json={"liste": _preise((855, 85), (525, 75), (715, 90), 80, (335, 55), 150, 0.50), "bundesland": "BY"})
 # seit 1.22: Speicher – feste Werte statt der Platte des Rechners, auf dem die Bilder entstehen
 import pruefung  # noqa: E402
 from collections import namedtuple  # noqa: E402
@@ -241,7 +255,7 @@ BEWIRTUNG = c.post("/api/ausgaben", json={"belegdatum": d(-20) if d(-20)[:4] == 
                                           "bewirtung_personen": "Anna Muster, Ben Muster, ich", "notiz": "Bewirtungsbeleg"}).get_json()["id"]
 c.post("/api/ausgaben", json={"belegdatum": f"{j}-01-12", "lieferant": "Weinhandel Probe", "betrag": 34.90, "kategorie": "geschenke",
                               "beschreibung": "Wein als Dankeschön", "geschenk_empfaenger": "Eventagentur Beispiel", "notiz": "Kassenbon"})
-db.save_settings({"steuer_fristen": True, "steuer_est_vz": True, "steuer_est_betrag": 450, "steuer_gewst_vz": False})
+db.save_settings({"steuer_fristen": True, "steuer_est_vz": True, "steuer_est_betrag": 400, "steuer_kist_betrag": 36, "steuer_gewst_vz": False})
 
 # seit 1.20: Unterlagen (erfundene Dokumente, ein Frist bald fällig)
 import io  # noqa: E402
@@ -302,10 +316,17 @@ with sync_playwright() as p:
     page.evaluate("document.querySelector('[name=pdf_ordner]').value = '/share/rechnungen'")   # üblicher Pfad statt Temp-Ordner
     page.mouse.move(5, 890)
     page.screenshot(path=str(ZIEL / "einstellungen.png"), full_page=True)
-    # seit 1.22: Zuschläge, Prüfung & Speicher, Was ist neu?
-    page.evaluate("einstellungenThema('belege-re')")
-    page.wait_for_timeout(500)
-    page.locator("#zuschlag-karte").screenshot(path=str(ZIEL / "zuschlaege.png"))
+    # seit 1.24: Preiskalkulator (mit den Zuschlägen); seit 1.22: Prüfung & Speicher, Was ist neu?
+    page.evaluate("showTab('preise')")
+    page.wait_for_timeout(1200)
+    page.mouse.move(5, 890)
+    page.locator("#kalk-karte").screenshot(path=str(ZIEL / "preiskalkulator.png"))
+    _box = page.evaluate("""() => { const r = s => document.querySelector(s).getBoundingClientRect(), y = window.scrollY;
+      const von = document.querySelectorAll('#kalk-inhalt .kalk-abschnitt')[2].getBoundingClientRect(), bis = r('#kalk-inhalt .kalk-land'), k = r('#kalk-karte');
+      return { x: k.x, y: von.y + y - 14, width: k.width, height: bis.bottom - von.y + 28 }; }""")
+    page.screenshot(path=str(ZIEL / "zuschlaege.png"), full_page=True, clip=_box)
+    page.click("#einstellungen-btn")
+    page.wait_for_timeout(800)
     page.evaluate("pruefungZeigen()")
     page.wait_for_timeout(800)
     page.click("#pruef-jetzt")

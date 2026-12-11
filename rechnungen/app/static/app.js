@@ -163,6 +163,7 @@ function showTab(name) {
   document.body.classList.toggle("auf-start", name === "start");
   if (name === "liste") loadListe();
   if (name === "angebote") loadAngebote();
+  if (name === "preise" && typeof kalkTab === "function") kalkTab();   // preisliste.js (seit 1.24)
   if (name === "einstellungen") ladeEinstellungen();
   $("#einstellungen-btn").classList.toggle("active", name === "einstellungen");
   if (name === "start") renderStart();
@@ -310,7 +311,6 @@ async function ladeEinstellungen() {
   if (typeof stundenEinstellungen === "function") stundenEinstellungen(werte);   // stundenlohn.js (seit 1.19)
   if (typeof pdfStilLaden === "function") pdfStilLaden(werte);   // einstellungen.js (seit 1.19.6)
   form.elements.km_satz.value = Number(werte.km_satz || 0.3).toFixed(2).replace(".", ",");
-  form.elements.anfahrt_satz.value = Number(werte.anfahrt_satz || 0.5).toFixed(2).replace(".", ",");
   if (typeof nrBeispiel === "function") nrBeispiel();   // einstellungen.js
   zeigeUstFelder();
   waehleAnbieter(ANBIETER.find(a => a.server && a.server === werte.smtp_server)?.id
@@ -1073,6 +1073,7 @@ function spickzettel(pos) {
       if (Math.abs(abw) >= 15) zeilen.push(`<span class="spick-abw">Dein Preis liegt ${Math.abs(abw)} % ${abw < 0 ? "unter" : "über"} deinem Schnitt.</span>`);
     }
   }
+  if (typeof kalkZeile === "function") { const z = kalkZeile(pos); if (z) zeilen.push(z); }   // seit 1.24: Preisliste (preisliste.js)
   const name = $("#k-name").value.trim().toLowerCase();
   const echt = r => r.positionen.find(p => !p.anzahlung_id && Number(p.preis) > 0);
   const zuletzt = name && gueltigeRechnungen().filter(r => r.id !== ausser && r.rechnungsart !== "anzahlung" && echt(r)
@@ -1204,6 +1205,10 @@ function setAusAngebot(a) {
   $("#aus-angebot").classList.toggle("hidden", !a);
   $("#aus-angebot").textContent = a
     ? `Aus Angebot ${a.nummer} übernommen – beim Speichern wird das Angebot als „angenommen“ markiert.` : "";
+  if (typeof ka === "object") ka.feierAm = "";
+  if (a && typeof ueLeiste === "function")   // seit 1.24: Überstunden nach der Preisliste
+    $("#aus-angebot").insertAdjacentHTML("beforeend", `<span class="rv-leiste">${ueLeiste()}
+      <button type="button" class="small secondary" data-rv-pos="position">＋ weitere Position</button></span>`);
 }
 
 function setZahlung(text) {
@@ -3007,8 +3012,11 @@ $("#start").addEventListener("click", async e => {
 const anf = { ziel: "" };
 const kmText = x => String(Math.round(x * 10) / 10).replace(".", ",");
 function anfahrtRechnen(kmEinfach) {
-  const a = state.absender || {}, satz = Number(a.anfahrt_satz || 0.5), frei = Number(a.anfahrt_frei_km || 0);
-  const hinRueck = a.anfahrt_hin_rueck !== false, km = Math.round(kmEinfach * (hinRueck ? 2 : 1) * 10) / 10;
+  // seit 1.24: aus der Preisliste des Jahres der Feier (preisliste.js), sonst wie bisher aus den Einstellungen
+  const a = typeof kalkAnfahrt === "function" ? kalkAnfahrt() : { satz: state.absender?.anfahrt_satz, frei_km: state.absender?.anfahrt_frei_km,
+    hin_rueck: state.absender?.anfahrt_hin_rueck };
+  const satz = Number(a.satz ?? 0.5), frei = Number(a.frei_km || 0);
+  const hinRueck = a.hin_rueck !== false, km = Math.round(kmEinfach * (hinRueck ? 2 : 1) * 10) / 10;
   const berechnet = Math.max(0, Math.round((km - frei) * 10) / 10);
   const preis = Math.round(berechnet * satz * 100) / 100;
   const satzText = satz.toFixed(2).replace(".", ",") + " €";

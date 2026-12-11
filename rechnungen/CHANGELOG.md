@@ -2,11 +2,26 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
-## 1.23.1 – 2026-12-11
+## 1.24.0 – 2026-12-11
+
+### Neu
+- **Preiskalkulator** (Angebote → Preiskalkulator, nur für dich): eine Preisliste je Jahr – es gilt das Jahr der Feier, fehlt es, das letzte Jahr davor. Leistungen mit Preisart **Grundpreis + Überstunden** (z. B. 900 € inkl. 6 Std., weitere 90 €), **stundenweise** (je Std., mit Mindeststunden) oder **pauschal** (z. B. Kofferjob bis 5 Std., darüber je Stunde). Je Zeile ein Beispiel („8 Std. = 1.080 €“), der Preis des Vorjahres und der Schnitt aus deinen bisherigen Rechnungen. Dazu **Extras** (pauschal oder je Stunde, im Angebot normal oder als Wahl-Position). Gespeichert wird beim Tippen.
+- **Neues Jahr mit Preiserhöhung**: „＋ 2028“ übernimmt das Vorjahr, auf Wunsch um z. B. 5 % erhöht und auf volle 1, 5 oder 10 € gerundet. Zuschläge und Anfahrt bleiben, wie sie sind.
+- **Preis-Vorschlag im Editor**: Rechnungsposten und Uhrzeiten gewählt → der Preis aus der Liste des Jahres der Feier wird eingesetzt (ein selbst eingetragener Preis bleibt); der Preis-Spickzettel zeigt die Liste zusätzlich zum Übernehmen.
+- **＋ Extra** im Angebot und in der Rechnung: Extra aus der Liste übernehmen – je Stunde mit der Dauer der Feier gerechnet, im Angebot auf Wunsch als Wahl-Position.
+- **＋ Überstunden** in der Rechnung aus einem Angebot oder Vertrag: tatsächliches Ende eintragen, die App fügt z. B. „Überstunden – 1,5 weitere Stunden (bis 2:15 Uhr) à 90,00 €“ hinzu (angefangene halbe Stunden zählen voll, Satz aus der Preisliste). Ersetzt „＋ Verlängerung“.
+- Schnellsuche und Handy-Menü finden den Preiskalkulator.
 
 ### Geändert
+- **Zuschläge für besondere Termine** und **Anfahrt** (Preis je km, Freikilometer, hin und zurück) stehen jetzt im Preiskalkulator je Jahr statt in den Einstellungen. Bisherige Einstellungen gelten weiter, bis die erste Preisliste gespeichert ist, und werden in sie übernommen.
+- Bereits geschriebene Angebote, Verträge und Rechnungen ändern sich nie durch die Preisliste.
 - **Steuer-Fristen einzeln wählen**: Die Steuererklärung hat einen eigenen Haken (von Anfang an an), die Vorauszahlungen bleiben aus, bis man sie anhakt – wer nichts vorauszahlen muss, wird trotzdem an die Steuererklärung erinnert. Der Hauptschalter „An Steuer-Fristen erinnern“ entfällt; ganz ohne Erinnerung: alle Haken entfernen. Umsatzsteuer-Voranmeldung zusätzlich mit „keine (nur Jahreserklärung)“. Wer den Hauptschalter in 1.23.0 ausgeschaltet hatte, behält alles aus.
+- **Kirchensteuer und Solidaritätszuschlag** bei den Einkommensteuer-Vorauszahlungen: eigene Betragsfelder (laut Vorauszahlungsbescheid, je Termin). Liste, Startseite, Dialog und Benachrichtigung zeigen die Teile einzeln und die Summe, z. B. „Einkommensteuer 400,00 € + Kirchensteuer 36,00 € = 436,00 €“. Die Betragsfelder erscheinen nur, wenn die Vorauszahlung angehakt ist (auch bei der Gewerbesteuer).
 - Benachrichtigung „Steuer-Frist naht“ sagt, wo man auswählt, woran erinnert wird.
+
+### Behoben
+- Die Auswahl „Umsatzsteuer-Voranmeldung“ war bei Kleinunternehmern sichtbar (Erinnerungen kamen trotzdem keine).
+- Tippte man in den Betragsfeldern schnell weiter, konnte das Nachladen nach dem Speichern die gerade getippte Eingabe überschreiben.
 
 ## 1.23.0 – 2026-12-10
 

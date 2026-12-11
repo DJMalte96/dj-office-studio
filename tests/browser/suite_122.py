@@ -1,4 +1,4 @@
-"""Seit 1.22: Zuschläge (Einstellungen + automatisch im Angebot), Prüfung & Speicher, „Was ist neu?“,
+"""Seit 1.22: Zuschläge (seit 1.24 im Preiskalkulator + automatisch im Angebot), Prüfung & Speicher, „Was ist neu?“,
 Export für die Betriebsprüfung. Erfundene Daten."""
 SZENARIO = "basis"
 
@@ -8,21 +8,22 @@ def lauf(pg, URL, ok, ENGINE, B, DATEIEN):
     pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d => d.close())")
 
     # ---------- Zuschläge einstellen ----------
-    pg.evaluate("showTab('einstellungen'); einstellungenThema('belege-re')"); pg.wait_for_timeout(600)
-    ok("Karte Zuschläge sichtbar", pg.locator("#zuschlag-karte").is_visible())
-    pg.click("#zs-beispiele")
-    ok("Beispiele eingefügt", pg.locator("#zs-liste .zs-zeile").count() == 3)
-    pg.select_option("#zs-land", "BY")
-    pg.click("#zs-speichern"); pg.wait_for_timeout(700)
-    ok("gespeichert", "gespeichert" in pg.inner_text("#zs-status"))
-    regeln = pg.request.get(URL + "api/zuschlaege").json()
-    ok("Regeln beim Server", [r["name"] for r in regeln["regeln"]] == ["Silvester", "Heiligabend", "Feiertag"] and regeln["bundesland"] == "BY")
+    pg.evaluate("showTab('preise')"); pg.wait_for_timeout(1200)
+    ok("Preiskalkulator: Zuschläge sichtbar", pg.locator("#kalk-zuschlaege").is_visible())
+    pg.click("[data-kalk-add=beispiele]")
+    ok("Beispiele eingefügt", pg.locator("#kalk-zuschlaege tbody tr").count() == 3)
+    pg.select_option("#kalk-land", "BY"); pg.wait_for_timeout(1500)
+    ok(f"gespeichert: {pg.inner_text('#kalk-status')}", "gespeichert" in pg.inner_text("#kalk-status"))
+    d = pg.request.get(URL + "api/preislisten").json()
+    listen = list(d["listen"].values())
+    ok("Regeln beim Server", len(listen) == 1 and [r["name"] for r in listen[0]["zuschlaege"]] == ["Silvester", "Heiligabend", "Feiertag"]
+       and d["bundesland"] == "BY")
     # Wochentag-Regel: Auswahl wechselt die Felder
-    pg.click("#zs-neu")
-    z = pg.locator("#zs-liste .zs-zeile").last
+    pg.click("[data-kalk-add=zuschlag]")
+    z = pg.locator("#kalk-zuschlaege tbody tr").last
     z.locator(".zs-art").select_option("wochentag")
     ok("Wochentag statt Tag", z.locator(".zs-wt").is_visible() and not z.locator(".zs-tag").is_visible())
-    z.locator(".zs-weg").click()
+    z.locator(".kalk-weg").click(); pg.wait_for_timeout(1200)
 
     # ---------- Angebot: Tag der Feier → Zuschlag als eigene Zeile ----------
     pg.evaluate("neuesAngebot()"); pg.wait_for_timeout(900)
