@@ -19,6 +19,7 @@ den neuen Vorauszahlungen.
 import calendar
 import os
 import re
+from collections import Counter
 import tempfile
 from datetime import date, timedelta
 
@@ -69,25 +70,69 @@ def _iso(m):
         return None
 
 
+def _zahlen_am_ende(zeile, hoechstens=3):
+    """Die Beträge am Ende einer Tabellenzeile („… 10.184,00 0,00 916,56“) – von hinten, bis etwas
+    kommt, das kein Betrag ist (Punkte, Lesefehler, Text)."""
+    zahlen = []
+    for wort in reversed(zeile.replace("€", " ").replace("EUR", " ").split()):
+        if len(zahlen) == hoechstens or not re.fullmatch(_ZAHL, wort):
+            break
+        zahlen.insert(0, _zahl(wort))
+    return zahlen
+
+
 def lesen(text):
     """Text eines Einkommensteuerbescheids → {feld: wert} mit dem, was sich sicher genug finden ließ."""
     t = re.sub(r"[ \t ]+", " ", text or "")
     aus = {}
-    m = re.search(r"(?:Bescheid|Einkommensteuer\w*)\s+(?:für|f\.)\s+(?:das\s+Jahr\s+|den\s+Veranlagungszeitraum\s+)?(20\d\d)", t, re.I)
-    if m:
-        aus["jahr"] = int(m.group(1))
+    # Gescannte Bescheide: die Überschrift steht oft mehrmals da, die Texterkennung verliest sich
+    # mal („Bescheid für 203232“) – also nur glatte Jahreszahlen nehmen und die häufigste gewinnt.
+    jahre = re.findall(r"(?:Bescheid|Einkommensteuer\w*)\s+(?:für|f\.)\s+(?:das\s+Jahr\s+|den\s+Veranlagungszeitraum\s+)?(20\d\d)(?!\d)", t, re.I)
+    if jahre:
+        aus["jahr"] = int(Counter(jahre).most_common(1)[0][0])
     m = re.search(r"Datum\s*:?\s*" + _DATUM, t) or re.search(r"\bvom\s+" + _DATUM, t)
     if m and _iso(m):
         aus["datum"] = _iso(m)
-    m = re.search(r"[Ff]estgesetzt\s+werden\s*:?\s*((?:(?:" + _ZAHL + r")\s*(?:€|EUR)?\s*){1,3})", t)
+    zeilen = t.splitlines()
+    # Tabelle der Festsetzung: „Festgesetzt werden ....... 10.184,00 0,00 916,56“ – Punkte und
+    # Lesefehler dazwischen, die Beträge (mit Cent) stehen am Ende der Zeile.
+    for z in zeilen:
+        if re.match(r"\s*Festgesetzt\s+werden", z, re.I):
+            zahlen = _zahlen_am_ende(z)
+            if zahlen:
+                for k, v in zip(("est", "soli", "kist"), zahlen):
+                    aus[k] = v
+                break
+    if "est" not in aus:
+        m = re.search(r"[Ff]estgesetzt\s+werden\s*:?\s*((?:(?:" + _ZAHL + r")\s*(?:€|EUR)?\s*){1,3})", t)
+        if m:
+            zahlen = [_zahl(x) for x in re.findall(_ZAHL, m.group(1))]
+            for k, v in zip(("est", "soli", "kist"), zahlen):
+                aus[k] = v
+    # „Einkünfte aus Gewerbebetrieb“ – der Betrag steht oft erst in der nächsten Zeile
+    # („als Einzelunternehmer - -549“) und darf negativ sein.
+    m = re.search(r"Einkünfte\s+aus\s+Gewerbebetrieb([^\n]*(?:\n[^\n]*){0,2})", t)
     if m:
-        zahlen = [_zahl(x) for x in re.findall(_ZAHL, m.group(1))]
-        for k, v in zip(("est", "soli", "kist"), zahlen):
-            aus[k] = v
-    m = re.search(r"Einkünfte\s+aus\s+Gewerbebetrieb[^\d\n-]{0,40}(" + _ZAHL + ")", t)
+        z = re.search(r"(?<![\d.,\w])-?\s?\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?(?![\d.,])", m.group(1))
+        if z:
+            aus["gewinn"] = _zahl(z.group(0).replace(" ", ""))
+    # Erstattung oder Nachzahlung: am sichersten die Summe im Satz („Das Guthaben von 1.508,18 €
+    # wird erstattet“), sonst die Zeile „zu viel entrichtet“ / „noch zu entrichten“ zusammenzählen.
+    m = re.search(r"Guthaben\s+von\s+(" + _ZAHL + ")", t, re.I)
     if m:
-        aus["gewinn"] = _zahl(m.group(1))
-    m = re.search(r"(Nachzahlung|noch\s+zu\s+zahlen|Bitte\s+zahlen\s+Sie|Erstattung|wird\s+erstattet|zu\s+erstatten)[^\d\n]{0,60}(" + _ZAHL + ")", t, re.I)
+        aus["nachzahlung"] = -abs(_zahl(m.group(1)))
+    if "nachzahlung" not in aus:
+        for z in zeilen:
+            art = re.search(r"zu\s+viel\s+entrichtet|zu\s+erstatten|noch\s+zu\s+entrichten|noch\s+zu\s+zahlen|nachzuzahlen", z, re.I)
+            zahlen = [abs(x) for x in _zahlen_am_ende(z)] if art else []
+            if zahlen:
+                summe = round(sum(zahlen), 2)
+                aus["nachzahlung"] = -summe if re.search(r"viel|erstatten", art.group(0), re.I) else summe
+                break
+    if "nachzahlung" in aus:
+        m = None
+    else:
+        m = re.search(r"(Nachzahlung|noch\s+zu\s+zahlen|Bitte\s+zahlen\s+Sie|Erstattung|wird\s+erstattet|zu\s+erstatten)[^\d\n]{0,60}(" + _ZAHL + r")(?![.\d])", t, re.I)
     if m:
         betrag = abs(_zahl(m.group(2)))
         aus["nachzahlung"] = -betrag if re.match(r"erstatt|zu\s+erstatten|wird\s+erstattet", m.group(1), re.I) else betrag

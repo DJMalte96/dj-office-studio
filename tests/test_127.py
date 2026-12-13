@@ -422,3 +422,39 @@ def test_bescheid_datum_deutsch(client):
     assert r.status_code == 201, r.get_json()
     assert (r.get_json()["datum"], r.get_json()["zahlen_bis"]) == (f"{Y}-05-12", f"{Y}-06-15")
     assert client.post("/api/steuerbescheide", json={"jahr": str(Y - 1), "datum": "31.02.2026"}).status_code == 400
+
+
+# So sieht ein gescannter Bescheid nach der Texterkennung aus (erfundene Zahlen): Punkte-Zeilen mit
+# Lesefehlern, „Werden“ groß, verlesene Jahreszahl in der ersten Überschrift, Verlust in der Folgezeile,
+# Erstattung nur als „Guthaben von … wird erstattet“.
+BESCHEID_GESCANNT = f"""Finanzamt Musterstadt
+Bescheid für {Y - 1}{str(Y - 1)[-2:]}
+Einkommensteuer, Solidaritätszuschlag und
+Kirchensteuer vom 03.11.{Y}
+Einkommen- Solidaritäts-| Kirchenst.
+€ € €
+Festgesetzt Werden. 0.0... 0 20er 7.210,00 0,00 648,90
+ab Steuerabzug vom-Lohn.. : was. u. ee de esse 8.100,00 0,00 729,00
+verbleibende Steuer: ......... u. cn... een -890,00 0,00 -80,10
+Abrechnung (Stichtag 20.10.{Y})
+mithin sind zu viel entrichtet.................ccuceeeen 890,00 0,00 80,10
+Das Guthaben von 970,10 € wird erstattet auf das Konto mit der
+Berechnung des zu versteuernden Einkommens
+Einkünfte aus Gewerbebetrieb
+als Einzelunternehmer - -1.234
+Einkünfte -1.234 -1.234
+Bescheid für {Y - 1} über Einkommensteuer,
+Kirchensteuer vom 03.11.{Y}
+Bescheid für {Y - 1} über Einkommensteuer, Solidaritätszuschlag und
+"""
+
+
+def test_bescheid_gescannt_lesen():
+    import steuerbescheid as b
+    assert b.lesen(BESCHEID_GESCANNT) == {"jahr": Y - 1, "datum": f"{Y}-11-03", "est": 7210, "soli": 0,
+                                         "kist": 648.9, "gewinn": -1234, "nachzahlung": -970.1}
+    # ohne Satz mit dem Guthaben: Summe der Zeile „zu viel entrichtet“ bzw. „noch zu entrichten“
+    ohne = BESCHEID_GESCANNT.replace("Das Guthaben von 970,10 € wird erstattet auf das Konto mit der\n", "")
+    assert b.lesen(ohne)["nachzahlung"] == -970.1
+    nach = ohne.replace("zu viel entrichtet", "noch zu entrichten")
+    assert b.lesen(nach)["nachzahlung"] == 970.1

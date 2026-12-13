@@ -2,6 +2,11 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.27.4 – 2026-12-13
+
+### Behoben
+- **Gescannte Steuerbescheide werden ausgelesen:** Bei echten Bescheiden vom Finanzamt (eingescannt, Text per Texterkennung) wurden bisher nur Jahr und Datum gefunden. Jetzt liest die App auch die festgesetzte Einkommensteuer, den Solidaritätszuschlag und die Kirchensteuer aus der Tabelle (trotz Punkte-Zeilen und Lesefehlern), die Einkünfte aus Gewerbebetrieb aus der Folgezeile (auch einen Verlust mit Minus) und die Erstattung aus „Das Guthaben von … wird erstattet“ bzw. die Summe aus „zu viel entrichtet“ oder „noch zu entrichten“. Eine verlesene Jahreszahl in der Überschrift (z. B. „203232“) führt nicht mehr zu einem falschen Jahr.
+
 ## 1.27.3 – 2026-12-13
 
 ### Neu

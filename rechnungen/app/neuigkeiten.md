@@ -2,6 +2,9 @@
 
 Wird nach einem Update einmal in der App gezeigt. Je Version eine Überschrift „## x.y.z“ und Punkte mit „- “.
 
+## 1.27.4
+- **Steuerbescheid auslesen:** Auch eingescannte Bescheide vom Finanzamt werden jetzt erkannt – Steuer, Soli, Kirchensteuer, Gewinn bzw. Verlust und Erstattung oder Nachzahlung stehen gleich in den Feldern.
+
 ## 1.27.3
 - **Steuerbescheid unter Unterlagen:** Lädst du deinen Steuerbescheid bei den Unterlagen hoch, erkennt die App ihn und liest die Zahlen gleich aus – das Dokument steht dabei direkt neben den Feldern.
 - **Behoben:** Das Speichern eines Steuerbescheids klappte nicht. Jetzt schon.
