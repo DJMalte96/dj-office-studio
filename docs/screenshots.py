@@ -258,6 +258,10 @@ BEWIRTUNG = c.post("/api/ausgaben", json={"belegdatum": d(-20) if d(-20)[:4] == 
 c.post("/api/ausgaben", json={"belegdatum": f"{j}-01-12", "lieferant": "Weinhandel Probe", "betrag": 34.90, "kategorie": "geschenke",
                               "beschreibung": "Wein als Dankeschön", "geschenk_empfaenger": "Eventagentur Beispiel", "notiz": "Kassenbon"})
 db.save_settings({"steuer_fristen": True, "steuer_est_vz": True, "steuer_est_betrag": 400, "steuer_kist_betrag": 36, "steuer_gewst_vz": False})
+# seit 1.26: Steuer-Schätzung (erfundenes Gehalt) und ein geplanter Investitionsabzug
+c.put("/api/steuer-schaetzung", json={"andere": 32000, "abzuege": 4800, "kist": 8})
+c.post("/api/iab", json={"beschreibung": "Line-Array-Anlage", "jahr": j, "kosten": 6400, "prozent": 50,
+                         "notiz": "Angebot vom Musterhaus Technik"})
 
 # seit 1.20: Unterlagen (erfundene Dokumente, ein Frist bald fällig)
 import io  # noqa: E402
@@ -337,6 +341,17 @@ with sync_playwright() as p:
     page.wait_for_timeout(800)
     page.locator("#schnell-dialog").screenshot(path=str(ZIEL / "schnell-angebot.png"))
     page.evaluate("document.querySelector('#schnell-dialog').close()")
+    # seit 1.26: Preisblatt für Kunden – Dialog und die erste Seite des PDFs
+    page.click("#pb-oeffnen")
+    page.wait_for_timeout(300)
+    page.fill("#pb-hinweis", "Bei Buchung bis 31.03. gibt es 5 % Frühbucher-Rabatt.")
+    page.locator("#pb-dialog").screenshot(path=str(ZIEL / "preisblatt-auswahl.png"))
+    page.evaluate("document.querySelector('#pb-dialog').close()")
+    _blatt = c.post(f"/api/preislisten/{_jahr}/blatt", json={"hinweis": "Bei Buchung bis 31.03. gibt es 5 % Frühbucher-Rabatt."}).data
+    import pypdfium2  # noqa: E402
+    _doc = pypdfium2.PdfDocument(_blatt)
+    _doc[0].render(scale=1.1).to_pil().save(ZIEL / "preisblatt.png")
+    _doc.close()
     page.click("#einstellungen-btn")
     page.wait_for_timeout(800)
     page.evaluate("pruefungZeigen()")
@@ -418,6 +433,11 @@ with sync_playwright() as p:
     # Finanzen
     oeffne(page, "Finanzen", "finanzen")
     page.screenshot(path=str(ZIEL / "finanzen.png"), full_page=True)
+    page.wait_for_timeout(600)   # seit 1.26: Steuer-Schätzung
+    page.locator("#schaetzung-karte").screenshot(path=str(ZIEL / "steuer-schaetzung.png"))
+    oeffne(page, "Finanzen", "anschaffungen")   # seit 1.26: Investitionsabzug
+    page.wait_for_timeout(800)
+    page.locator("#iab-karte").screenshot(path=str(ZIEL / "investitionsabzug.png"))
     oeffne(page, "Finanzen", "ausgaben")
     page.screenshot(path=str(ZIEL / "ausgaben.png"), full_page=True)
     page.click("#papierkorb-oeffnen")

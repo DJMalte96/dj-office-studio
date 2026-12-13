@@ -168,7 +168,7 @@ async function belegeHochladen(dateien) {
   if (hochladenLaeuft) { toast("Es wird gerade noch hochgeladen – bitte kurz warten.", true); return; }
   hochladenLaeuft = true;
   const status = $("#beleg-status");
-  const gesamt = { neu: 0, doppelt: [], papierkorb: [], fehler: [] };
+  const gesamt = { neu: 0, doppelt: [], papierkorb: [], fehler: [], foto: [] };
   const zuGross = dateien.filter(f => f.size > MAX_DATEI);
   zuGross.forEach(f => gesamt.fehler.push({ datei: f.name, fehler: "größer als 95 MB" }));
   const pakete = inPakete(dateien.filter(f => f.size <= MAX_DATEI));
@@ -184,6 +184,7 @@ async function belegeHochladen(dateien) {
         gesamt.doppelt.push(...d.doppelt);
         gesamt.papierkorb.push(...(d.papierkorb || []));
         gesamt.fehler.push(...d.fehler);
+        gesamt.foto.push(...(d.foto || []));
       } catch (e) { abbruch = e; break; }
       fertig += paket.length;
     }
@@ -209,11 +210,27 @@ async function belegeHochladen(dateien) {
       toast(teile.join(" · ") || "Nichts hochgeladen", !!(gesamt.fehler.length && !gesamt.neu));
     }
     if (fertig) await ladeAusgaben();
+    if (gesamt.foto.length) fotoHinweis(gesamt.foto);
   } finally {
     hochladenLaeuft = false;
     status.textContent = "oder klicken zum Auswählen";
   }
 }
+
+/* Seit 1.26: Belegfoto-Prüfung – unscharf, dunkel oder zu klein gleich nach dem Hochladen melden */
+function fotoHinweis(liste) {
+  $("#foto-liste").innerHTML = liste.map(x => `<li><a href="#" data-foto-oeffnen="${x.id}">${esc(x.datei)}</a>: ${esc(x.probleme.join(", "))}</li>`).join("");
+  $("#foto-dialog").showModal();
+}
+$("#foto-liste").addEventListener("click", e => {
+  const a = e.target.closest("[data-foto-oeffnen]");
+  if (!a) return;
+  e.preventDefault();
+  $("#foto-dialog").close();
+  oeffneBeleg(Number(a.dataset.fotoOeffnen));
+});
+$("#foto-ok").addEventListener("click", () => $("#foto-dialog").close());
+$("#foto-neu").addEventListener("click", () => { $("#foto-dialog").close(); $("#beleg-dateien").click(); });
 
 const drop = $("#beleg-drop");
 drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
@@ -621,6 +638,7 @@ async function ladeAnlagen() {
     if (jahr !== anl.jahr) return;
     anl.liste = liste;
     garantienLaden();   // seit 1.19 (steuerberater.js)
+    if (typeof iabLaden === "function") iabLaden();   // seit 1.26 (steuerschaetzung.js)
     jahresAuswahl($("#anlagen-jahr"), [new Date().getFullYear() + 1, ...jahre], jahr);   // Abschreibung auch fürs nächste Jahr
   } catch (e) { return toast("Laden fehlgeschlagen: " + e.message, true); }
   $("#anlagen-kopf-afa").textContent = `Abschreibung ${anl.jahr}`;
@@ -777,6 +795,7 @@ const MON_KURZ = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep"
 async function ladeUebersicht() {
   const jahr = ue.jahr;
   if (typeof stundenLaden === "function") stundenLaden(jahr);   // stundenlohn.js (seit 1.19)
+  if (typeof schaetzungLaden === "function") schaetzungLaden(jahr);   // steuerschaetzung.js (seit 1.26)
   try {
     const [daten, jahre] = await Promise.all([api(`finanzen/euer?jahr=${jahr}`), api("finanzen/jahre")]);
     if (jahr !== ue.jahr) return;
@@ -872,6 +891,18 @@ document.addEventListener("click", e => {
   if (g) { e.preventDefault(); showTab(g.dataset.gotoTab); }
 });
 
+/* Seit 1.26: Investitionsabzug unterhalb der Gewinnermittlung (wie in der Anlage EÜR) */
+function iabEuerZeilen(d) {
+  const i = d.iab;
+  if (!i || !(i.abzug || i.hinzurechnung)) return "";
+  const nach = Math.round((d.gewinn - i.abzug + i.hinzurechnung) * 100) / 100;
+  return `<tr class="zwischen"><td>Unterhalb der Gewinnermittlung <small>§ 7g EStG</small></td><td></td></tr>`
+    + i.posten.map(p => `<tr class="eingerueckt"><td>${p.art === "abzug" ? "Investitionsabzugsbetrag" : "Hinzurechnung"}: ${esc(p.beschreibung)}`
+      + `<small>${p.art === "abzug" ? "§ 7g Abs. 1 – mindert den Gewinn" : "§ 7g Abs. 2 – im Jahr der Anschaffung"}</small></td>`
+      + `<td class="num">${p.art === "abzug" ? "− " : "+ "}${euro2(p.betrag)}</td></tr>`).join("")
+    + `<tr class="gewinn"><td>${nach >= 0 ? "Gewinn" : "Verlust"} nach § 7g</td><td class="num">${euro2(nach)}</td></tr>`;
+}
+
 async function ladeEuer() {
   let d;
   const jahr = ue.jahr;
@@ -888,7 +919,8 @@ async function ladeEuer() {
     + d.einnahmen_zeilen.map(zeile).join("")
     + `<tr class="zwischen"><td>Betriebsausgaben</td><td class="num">${euro2(d.ausgaben)}</td></tr>`
     + (d.ausgaben_zeilen.map(zeile).join("") || `<tr class="eingerueckt"><td class="hint">keine</td><td></td></tr>`)
-    + `<tr class="gewinn"><td>${d.gewinn >= 0 ? "Gewinn" : "Verlust"}</td><td class="num">${euro2(d.gewinn)}</td></tr>`;
+    + `<tr class="gewinn"><td>${d.gewinn >= 0 ? "Gewinn" : "Verlust"}</td><td class="num">${euro2(d.gewinn)}</td></tr>`
+    + iabEuerZeilen(d);
   checklisteZeigen(d.checkliste, d.abschluss);
   $("#euer-export-jahr").textContent = ue.jahr;
   if (d.abschluss) {

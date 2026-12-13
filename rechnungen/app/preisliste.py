@@ -18,7 +18,7 @@ import json
 import math
 from datetime import date, datetime
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, Response, jsonify, request
 
 import db
 import zuschlaege
@@ -259,3 +259,99 @@ def loeschen(jahr):
     with db.connect() as con:
         con.execute("DELETE FROM preislisten WHERE jahr = ?", (jahr,))
     return _antwort()
+
+
+# ---------- Preisblatt für Kunden (seit 1.26) ----------
+# Der Preiskalkulator bleibt privat – aufs Blatt kommt nur, was man auswählt, als lesbarer Text ohne interne Angaben.
+
+def _euro(x):
+    return f"{x:,.2f} €".replace(",", "X").replace(".", ",").replace("X", ".").replace(",00 €", " €")
+
+
+def _std(h):
+    h = float(h or 0)
+    return (f"{h:g}".replace(".", ",")) + (" Stunde" if h == 1 else " Stunden")
+
+
+def leistung_text(l):
+    """(Preis, Erklärung) für das Blatt."""
+    if l["art"] == "fest":
+        return _euro(l["preis"]), "Festpreis – unabhängig von der Dauer"
+    if l["art"] == "stunde":
+        return f"{_euro(l['preis'])} / Std.", (f"mindestens {_std(l['stunden'])}" if l["stunden"] else "")
+    weitere = f", jede weitere Stunde {_euro(l['weitere'])}" if l.get("weitere") else ""
+    if l["art"] == "pauschal":
+        return _euro(l["preis"]), (f"pauschal bis {_std(l['stunden'])}{weitere}" if l["stunden"] else "pauschal")
+    return f"ab {_euro(l['preis'])}" if l.get("weitere") else _euro(l["preis"]), (
+        f"inklusive {_std(l['stunden'])}{weitere}" if l["stunden"] else weitere.lstrip(", ").capitalize())
+
+
+def zuschlag_text(r):
+    if r["art"] == "datum":
+        monat, tag = (int(x) for x in r["wert"].split("-"))
+        wann = f"am {tag:02d}.{monat:02d}."
+    elif r["art"] == "feiertag":
+        wann = "an gesetzlichen Feiertagen"
+    else:
+        wann = f"am {zuschlaege.WOCHENTAGE[int(r['wert'])]}"
+    return f"{r['prozent']:g} %".replace(".", ","), wann
+
+
+def blatt_abschnitte(liste, wahl):
+    """wahl: {leistungen: [Index], extras: [Index], zuschlaege: bool, anfahrt: bool} → [{titel, zeilen}]."""
+    def indizes(feld, n):
+        w = wahl.get(feld)
+        return [i for i in range(n) if w is None or i in w]
+    aus = []
+    zeilen = []
+    for i in indizes("leistungen", len(liste["leistungen"])):
+        l = liste["leistungen"][i]
+        preis, unter = leistung_text(l)
+        zeilen.append({"titel": l["name"], "unter": unter, "betrag": preis})
+    if zeilen:
+        aus.append({"titel": "Leistungen", "zeilen": zeilen})
+    zeilen = []
+    for i in indizes("extras", len(liste["extras"])):
+        x = liste["extras"][i]
+        zeilen.append({"titel": x["name"], "unter": "", "betrag": _euro(x["preis"]) + (" / Std." if x.get("je") == "stunde" else "")})
+    if zeilen:
+        aus.append({"titel": "Extras auf Wunsch", "zeilen": zeilen})
+    if wahl.get("zuschlaege", True) and liste["zuschlaege"]:
+        aus.append({"titel": "Zuschläge", "zeilen": [{"titel": f"{r['name']} ({zuschlag_text(r)[1]})", "unter": "",
+                                                       "betrag": "+ " + zuschlag_text(r)[0]} for r in liste["zuschlaege"]]})
+    an = liste["anfahrt"]
+    if wahl.get("anfahrt", True) and an["satz"]:
+        unter = (f"die ersten {an['frei_km']} km frei" if an["frei_km"] else "ab dem ersten Kilometer") + \
+                (", gerechnet hin und zurück" if an["hin_rueck"] else ", gerechnet für die einfache Strecke")
+        aus.append({"titel": "Anfahrt", "zeilen": [{"titel": "Anfahrt", "unter": unter,
+                                                     "betrag": f"{_euro(an['satz'])} / km"}]})
+    return aus
+
+
+@bp.post("/api/preislisten/<int:jahr>/blatt")
+def preisblatt(jahr):
+    d = request.get_json(silent=True)
+    if not isinstance(d, dict) or not _jahr_ok(jahr):
+        return jsonify({"error": "Ungültige Anfrage"}), 400
+    wahl = {}
+    for feld in ("leistungen", "extras"):
+        if feld in d:
+            if not isinstance(d[feld], list) or not all(isinstance(i, int) and not isinstance(i, bool) for i in d[feld]):
+                return jsonify({"error": "Ungültige Auswahl"}), 400
+            wahl[feld] = d[feld]
+    for feld in ("zuschlaege", "anfahrt"):
+        wahl[feld] = d.get(feld, True) is not False
+    a = db.get_settings()
+    liste = liste_fuer(jahr, a)
+    abschnitte = blatt_abschnitte(liste, wahl)
+    if not abschnitte:
+        return jsonify({"error": "Bitte mindestens eine Leistung, ein Extra, die Zuschläge oder die Anfahrt auswählen"}), 400
+    titel = " ".join(str(d.get("titel") or "").split())[:60] or f"Preise {jahr}"
+    hinweis = str(d.get("hinweis") or "").strip()[:1500]
+    import main   # zur Laufzeit (main bindet dieses Modul ein)
+    import pdf_stile
+    from pdf import _logo
+    absender = main.absender()
+    inhalt = pdf_stile.preisblatt(titel, jahr, abschnitte, hinweis, absender, _logo(absender))
+    name = f"Preisblatt_{jahr}.pdf"
+    return Response(inhalt, mimetype="application/pdf", headers={"Content-Disposition": f'inline; filename="{name}"'})

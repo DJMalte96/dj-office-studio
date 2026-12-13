@@ -169,6 +169,9 @@
     ["Schnell-Angebot aus der Preisliste", "schnell-angebot", "⚡"],
     ["Checkliste vor der Steuererklärung (Jahr abschließen)", "checkliste", "☑"],
     ["Doppelt bezahlt? (gleiche Ausgabe zweimal erfasst)", "ausgaben", "⧉"],
+    ["Steuer-Schätzung (wie viel Steuer auf den Gewinn?)", "steuer-schaetzung", "§"],
+    ["Investitionsabzug § 7g (Anschaffung planen)", "iab", "⇣"],
+    ["Preisblatt für Kunden (PDF mit deinen Preisen)", "preisblatt", "📄"],
   ];
   let daten = null, treffer = [], aktiv = 0, textTreffer = { q: "", liste: [] }, textUhr = null;
   const norm = t => String(t ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -276,6 +279,9 @@
     if (ziel === "zuschlaege") { showTab("preise"); return setTimeout(() => $("#kalk-zuschlaege")?.scrollIntoView({ behavior: "smooth" }), 300); }
     if (ziel === "pruefung") return pruefungZeigen();
     if (ziel === "schnell-angebot") { showTab("angebote"); return saOeffnen(); }
+    if (ziel === "steuer-schaetzung") { showTab("finanzen"); return setTimeout(() => $("#schaetzung-karte").scrollIntoView({ behavior: "smooth", block: "start" }), 600); }
+    if (ziel === "iab") { showTab("anschaffungen"); return setTimeout(() => $("#iab-karte").scrollIntoView({ behavior: "smooth", block: "start" }), 600); }
+    if (ziel === "preisblatt") { showTab("preise"); return setTimeout(() => (pbListe() ? pbOeffnen() : toast("Erst Leistungen in den Preiskalkulator eintragen")), 800); }
     if (ziel === "checkliste") { showTab("euer"); return setTimeout(() => $("#euer-pruefliste-karte").scrollIntoView({ behavior: "smooth", block: "start" }), 600); }
     if (ziel === "betriebspruefung") { showTab("euer"); return setTimeout(() => $("#euer-bp").scrollIntoView({ behavior: "smooth", block: "center" }), 600); }
     if (ziel === "neuigkeiten") return $("#neu-zeigen").click();

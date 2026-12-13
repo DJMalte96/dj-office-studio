@@ -31,6 +31,20 @@ CREATE TABLE IF NOT EXISTS kunden_kein_duplikat (
     PRIMARY KEY (a, b)
 );
 -- seit 1.25: Ausgaben-Paare, die laut Nutzer nicht doppelt bezahlt sind (gleicher Lieferant und Betrag, kurz nacheinander)
+-- seit 1.26: Investitionsabzugsbetrag (§ 7g EStG) – geplante Anschaffung, im Abzugsjahr bis 50 % vom Gewinn abziehen
+CREATE TABLE IF NOT EXISTS investitionsabzug (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    jahr INTEGER NOT NULL,                       -- Abzugsjahr
+    beschreibung TEXT NOT NULL,
+    kosten REAL NOT NULL,                        -- voraussichtliche Anschaffungskosten
+    prozent REAL NOT NULL DEFAULT 50,
+    anlage_id INTEGER,                           -- verknüpfte Anschaffung (Anlagenverzeichnis) …
+    angeschafft_am TEXT,                         -- … oder von Hand: Kaufdatum
+    ak_tatsaechlich REAL,                        -- … und tatsächliche Kosten
+    rueckgaengig_am TEXT,                        -- nicht gekauft: Abzug rückgängig gemacht
+    notiz TEXT NOT NULL DEFAULT '',
+    erstellt TEXT DEFAULT CURRENT_TIMESTAMP
+);
 CREATE TABLE IF NOT EXISTS ausgaben_kein_doppel (
     a INTEGER NOT NULL,
     b INTEGER NOT NULL,

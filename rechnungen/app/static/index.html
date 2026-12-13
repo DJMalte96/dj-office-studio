@@ -304,13 +304,24 @@
           <div><h2>Preiskalkulator</h2>
             <p class="hint">Deine Preise je Jahr an einem Ort – nur für dich. Angebot und Rechnung schlagen sie dir vor; bereits geschriebene Belege ändern sich nie.</p></div>
           <span class="kalk-kopf-rechts"><span class="mini-hinweis kalk-status" id="kalk-status" role="status"></span>
-            <button type="button" class="small secondary" data-schnell hidden>⚡ Schnell-Angebot</button></span>
+            <button type="button" class="small secondary" data-schnell hidden>⚡ Schnell-Angebot</button>
+            <button type="button" class="small secondary" id="pb-oeffnen" hidden title="Deine Preise als PDF für Kunden – du wählst, was draufkommt">📄 Preisblatt für Kunden …</button></span>
         </div>
         <div class="kalk-jahre" id="kalk-jahre"></div>
         <div class="kalk-neu" id="kalk-neu" hidden></div>
         <div id="kalk-inhalt"></div>
       </div>
     </section>
+
+    <dialog id="pb-dialog" class="dialog pb-dialog">
+      <h2>Preisblatt für Kunden <span class="h2-sub" id="pb-jahr"></span></h2>
+      <p class="hint">Aufs Blatt kommt nur, was du anhakst – im Aussehen deiner Rechnungen. Der Preiskalkulator selbst bleibt privat.</p>
+      <label>Überschrift<input id="pb-titel" maxlength="60"></label>
+      <div class="pb-wahl" id="pb-wahl"></div>
+      <label>Hinweis unten <span class="opt">(optional, z. B. Frühbucher-Rabatt, was inklusive ist)</span><textarea id="pb-hinweis" rows="2" maxlength="1500"></textarea></label>
+      <div class="actions"><button type="button" class="secondary" id="pb-zu">Abbrechen</button>
+        <button type="button" id="pb-pdf">PDF erstellen</button></div>
+    </dialog>
 
     <!-- ================= Dokumente: Verträge (seit 1.13) ================= -->
     <section id="tab-vertraege" class="tab">
@@ -1010,6 +1021,36 @@
         <p class="hint" id="anlagen-summe"></p>
         <p class="hint">Neue Anschaffungen über 800 € entstehen automatisch, wenn eine Ausgabe die Kategorie „Anschaffung über 800 €“ bekommt. Nutzungsdauern sind Vorschläge – bitte mit dem Steuerberater abstimmen.</p>
       </div>
+      <div class="card" id="iab-karte">
+        <div class="row between"><h2>Investitionsabzug <span class="h2-sub">§ 7g – größere Anschaffung planen, schon vorher Steuer sparen</span></h2>
+          <button type="button" class="secondary" id="iab-neu">＋ Anschaffung planen</button></div>
+        <p class="hint">Willst du in den nächsten drei Jahren etwas Größeres kaufen (Anlage, Licht, Auto …), darfst du bis zu 50 % der voraussichtlichen Kosten schon jetzt vom Gewinn abziehen. Im Jahr des Kaufs wird der Betrag wieder hinzugerechnet. Kaufst du nicht rechtzeitig, wird der Abzug rückgängig gemacht – mit Nachzahlung und Zinsen. Darum erinnert die App vorher.</p>
+        <table class="list iab-tabelle"><thead><tr><th>Geplant</th><th>Abzugsjahr</th><th class="num">Kosten</th><th class="num">Abzug</th><th>kaufen bis</th><th>Stand</th><th></th></tr></thead>
+          <tbody id="iab-body"></tbody></table>
+        <p class="mini-hinweis" id="iab-summe"></p>
+        <p class="mini-hinweis">Voraussetzungen: Gewinn im Abzugsjahr höchstens 200.000 €, alle offenen Abzüge zusammen höchstens 200.000 €, das Gerät wird (fast) nur für den Betrieb genutzt. In der Anlage EÜR steht der Abzug unterhalb der Gewinnermittlung. Im Kaufjahr dürfen die Anschaffungskosten um den Abzug herabgesetzt werden – das gleicht die Hinzurechnung aus, die App rechnet aber ohne. Bitte mit dem Steuerberater abstimmen.</p>
+      </div>
+      <dialog id="iab-dialog" class="dialog">
+        <h2 id="iab-dialog-titel">Anschaffung planen</h2>
+        <form id="iab-form" class="iab-form">
+          <label>Was willst du kaufen?<input name="beschreibung" maxlength="200" required placeholder="z. B. neue Lautsprecher-Anlage"></label>
+          <div class="row">
+            <label>Abzugsjahr<select name="jahr"></select></label>
+            <label>Voraussichtliche Kosten <span class="opt">(€)</span><input name="kosten" inputmode="decimal" required></label>
+            <label>Abzug <span class="opt">(%, höchstens 50)</span><input name="prozent" inputmode="decimal" value="50"></label>
+          </div>
+          <p class="mini-hinweis" id="iab-vorschau"></p>
+          <fieldset class="iab-kauf"><legend>Gekauft?</legend>
+            <label>Anschaffung aus dem Anlagenverzeichnis<select name="anlage_id"><option value="">– noch nicht / von Hand –</option></select></label>
+            <div class="row"><label>oder gekauft am<input name="angeschafft_am" type="date"></label>
+              <label>Tatsächliche Kosten <span class="opt">(€)</span><input name="ak_tatsaechlich" inputmode="decimal"></label></div>
+            <label class="check"><input type="checkbox" name="rueckgaengig"> Nicht gekauft – Abzug rückgängig gemacht</label>
+          </fieldset>
+          <label>Notiz <span class="opt">(optional)</span><input name="notiz" maxlength="1000"></label>
+          <div class="actions"><button type="button" class="danger" id="iab-loeschen" hidden>Löschen</button>
+            <button type="button" class="secondary" id="iab-abbrechen">Abbrechen</button><button type="submit">Speichern</button></div>
+        </form>
+      </dialog>
       <div class="card" id="garantien-karte" hidden>
         <h2>Garantien <span class="h2-sub">laufend und kürzlich abgelaufen</span></h2>
         <table class="list"><thead><tr><th>Gerät</th><th>gekauft</th><th class="num">Betrag</th><th>Garantie bis</th><th></th></tr></thead>
@@ -1046,6 +1087,22 @@
           <h2>Ausgaben nach Kategorie</h2>
           <div id="finanzen-kategorien"></div>
         </div>
+      </div>
+      <div class="card" id="schaetzung-karte">
+        <div class="row between"><h2>Steuer-Schätzung <span class="h2-sub" id="sz-unter"></span></h2>
+          <button type="button" class="small secondary" id="sz-angaben-knopf" aria-expanded="false">Deine Angaben …</button></div>
+        <div class="sz-angaben" id="sz-angaben" hidden>
+          <div class="row sz-felder">
+            <label>Veranlagung<select id="sz-zusammen"><option value="0">einzeln</option><option value="1">zusammen (Ehe/Partnerschaft)</option></select></label>
+            <label>Übrige Einkünfte im Jahr <span class="opt">(€, z. B. Gehalt nach Werbungskosten<span class="sz-paar"> – bei „zusammen“ von beiden</span>)</span><input id="sz-andere" inputmode="decimal" placeholder="0"></label>
+            <label>Abzüge <span class="opt">(€, Vorsorge, Versicherungen, Spenden …)</span><input id="sz-abzuege" inputmode="decimal" placeholder="0"></label>
+            <label>Kirchensteuer<select id="sz-kist"><option value="0">keine</option><option value="8">8 % (Bayern, Baden-Württemberg)</option><option value="9">9 %</option></select></label>
+            <label>Erwarteter Gewinn <span id="sz-eigen-jahr"></span> <span class="opt">(€, leer = hochrechnen)</span><input id="sz-eigen" inputmode="decimal" placeholder="automatisch"></label>
+          </div>
+          <p class="mini-hinweis">Gespeichert nur in deiner App (nicht verschickt). Sie gelten für alle Jahre – außer dem erwarteten Gewinn.</p>
+        </div>
+        <div class="sz-ergebnis" id="sz-ergebnis"></div>
+        <p class="mini-hinweis">Nur eine Schätzung nach dem Einkommensteuertarif (§ 32a EStG) mit Solidaritätszuschlag und Kirchensteuer – ohne Kinderfreibeträge und Gewerbesteuer. Der DJ-Anteil ist der Unterschied zur Steuer ohne den DJ-Gewinn. Keine Steuerberatung.</p>
       </div>
       <div class="card" id="stunden-karte" hidden>
         <h2>Dein Stundenlohn <span class="h2-sub" id="stunden-schnitt"></span></h2>
@@ -1129,6 +1186,13 @@
   </main>
 
   <!-- ================= Hinweis beim ersten Start (Nutzung ohne Gewähr) ================= -->
+  <dialog id="foto-dialog" class="dialog">
+    <h2>Foto schlecht lesbar?</h2>
+    <p class="hint">Belege müssen auch in Jahren noch lesbar sein. Wenn du den Zettel noch hast: lieber jetzt noch einmal fotografieren – gerade hingelegt, hell, ohne Wackeln. Gespeichert ist das Foto trotzdem.</p>
+    <ul class="foto-liste" id="foto-liste"></ul>
+    <div class="actions"><button type="button" class="secondary" id="foto-neu">Neues Foto hochladen …</button>
+      <button type="button" id="foto-ok">Passt so</button></div>
+  </dialog>
   <dialog id="hinweis-dialog" class="dialog hinweis-dialog">
     <h2>Bitte beachten</h2>
     <p>DJ Office Studio ist ein kostenloses Hilfsmittel zum Schreiben von Rechnungen und Angeboten. Die App prüft wichtige
@@ -1884,5 +1948,6 @@
   <script src="static/preisliste.js"></script>
   <script src="static/pruefung.js"></script>
   <script src="static/neuigkeiten.js"></script>
+  <script src="static/steuerschaetzung.js"></script>
 </body>
 </html>

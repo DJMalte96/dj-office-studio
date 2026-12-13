@@ -2,6 +2,13 @@
 
 Wird nach einem Update einmal in der App gezeigt. Je Version eine Überschrift „## x.y.z“ und Punkte mit „- “.
 
+## 1.26.0
+- **Anzahlung noch offen?** Ist die Feier in zwei Wochen und die Anzahlung noch nicht da, sagt dir das die Startseite – mit Knopf für eine freundliche Erinnerung per Mail oder WhatsApp.
+- **Steuer-Schätzung:** Unter Finanzen siehst du, wie viel Steuer ungefähr auf deinen DJ-Gewinn kommt – und ob deine Vorauszahlungen und deine Rücklage reichen. Hast du ein Gehalt, trag es unter „Deine Angaben“ ein.
+- **Investitionsabzug:** Planst du eine größere Anschaffung (Anlage, Licht, Auto), kannst du bis zu 50 % schon Jahre vorher abziehen. Unter Finanzen → Anschaffungen planen, die App erinnert vor Ablauf der Frist.
+- **Belegfotos prüfen:** Ist ein Foto verwackelt, zu dunkel oder zu klein, sagt dir die App das gleich beim Hochladen – solange du den Zettel noch hast.
+- **Preisblatt für Kunden:** Im Preiskalkulator machst du aus deinen Preisen ein schönes PDF zum Verschicken. Du hakst an, was draufkommt.
+
 ## 1.25.0
 - **Buchungsprotokoll:** Die App schreibt jetzt jede Änderung an Rechnungen, Ausgaben und Zahlungen in ein Protokoll, das sich nicht nachträglich ändern lässt – so wie es die GoBD verlangen. Ändert jemand die Daten an der App vorbei, meldet sie das.
 - Den Stand siehst du unter Einstellungen → Datensicherung → Prüfung & Speicher.

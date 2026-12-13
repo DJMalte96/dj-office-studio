@@ -2,6 +2,7 @@
 „kraeftig“ (dunkler Balken) und „farbig“ (Seitenstreifen), jeweils mit eigener Akzentfarbe und optionalem Logo.
 Der bisherige Stil („bisher“) bleibt in pdf.py. Schriften: Inter und Libre Baskerville (SIL OFL, static/fonts)."""
 import io
+from datetime import date
 import os
 import re
 
@@ -305,8 +306,10 @@ def _tabellenkopf(pdf, y, titel):
     return y, xs
 
 
-def _tabelle(pdf, y, titel, zeilen):
-    """zeilen: [{nr, titel, unter, datum, betrag}] – bricht bei Bedarf auf die nächste Seite um (mit Tabellenkopf)."""
+def _tabelle(pdf, y, titel, zeilen, eng=False):
+    """zeilen: [{nr, titel, unter, datum, betrag}] – bricht bei Bedarf auf die nächste Seite um (mit Tabellenkopf).
+    eng (Preisblatt, seit 1.26): weniger Abstand je Zeile."""
+    oben, unten_pad = (1.7, 1.9) if eng else (2.7, 2.9)
     y, xs = _tabellenkopf(pdf, y, titel)
     zebra = mischen(pdf.akz, WEISS, 0.95) if pdf.stil == "farbig" else None
     einzug = 2 if pdf.stil in ("kraeftig", "farbig") else 0
@@ -314,14 +317,14 @@ def _tabelle(pdf, y, titel, zeilen):
     for n, z in enumerate(zeilen, 1):
         h_titel = pdf.hoehe(tw, 5, z["titel"], ("InterM", "", 10))
         h_unter = pdf.hoehe(tw, 4.3, z.get("unter"), ("Inter", "", 8.5)) if z.get("unter") else 0
-        h = 2.7 + h_titel + h_unter + 2.9
+        h = oben + h_titel + h_unter + unten_pad
         if y + h > UNTEN:
             pdf.add_page()
             y, xs = _tabellenkopf(pdf, pdf.oben() + 2, titel)
         if zebra and n % 2 == 0:
             pdf.set_fill_color(*zebra)
             pdf.rect(L, y, W, h, style="F")
-        y0 = y + 2.7
+        y0 = y + oben
         if z.get("nr"):
             nr_farbe = pdf.akz_text if pdf.stil in ("klassisch", "farbig") else HELL
             pdf.text(xs[0] + einzug, y0, 10, 5, z["nr"], ("Inter", "", 9), nr_farbe)
@@ -596,6 +599,91 @@ def mahnung(inv, mahn, absender, faellig_iso=None, logo=None):
         y = pdf.platz(y, pdf.hoehe(W, 4.8, schluss, ("Inter", "", 9.8)) + 18)    # Schlusssatz und Gruß zusammen
         y = _text(pdf, y, schluss, ("Inter", "", 9.8), TINTE, 5)
         _gruss(pdf, y)
+        return pdf
+
+    return _zweimal(bauen)
+
+
+# ---------- Preisblatt für Kunden (seit 1.26) ----------
+
+def _kopf_blatt(pdf, titel, daten, einleitung):
+    """Kompakter Kopf ohne Empfänger (Preisblatt) → y für die erste Tabelle."""
+    a = pdf.a
+    absender = " · ".join(x for x in (a.get("name"), a.get("strasse"), a.get("plz_ort")) if x)
+    if pdf.stil == "kraeftig":
+        pdf.set_fill_color(*TINTE)
+        pdf.rect(0, 0, 210, 34, style="F")
+        pdf.set_fill_color(*pdf.akz)
+        pdf.rect(0, 34, 210, 1.2, style="F")
+        x = L
+        if pdf.logo:
+            bild, verh = _logo_bild(pdf.logo)
+            w = min(40, 16 * verh)
+            pdf.set_fill_color(*WEISS)
+            pdf.rect(L - 2, 7, w + 4, w / verh + 4, style="F", round_corners=True, corner_radius=1.5)
+            pdf.image(bild, L, 9, w=w, h=w / verh)
+            x = L + w + 7
+        pdf.text(x, 12.5, 120, 10, titel.upper(), ("Inter", "B", 19 if len(titel) < 14 else 15), WEISS, sperr=2.6)
+        pdf.text(x, 23, 120, 4, absender, ("Inter", "", 7.5), mischen(TINTE, WEISS, 0.55))
+        _eckdaten_rechts(pdf, daten, 42)
+        return pdf.absatz(L, 42, 105, 5.2, einleitung, ("Inter", "", 10), GRAU) + 10
+    if pdf.stil == "klassisch":
+        oben = 14
+        if pdf.logo:
+            bild, verh = _logo_bild(pdf.logo)
+            w = min(50, 16 * verh)
+            pdf.image(bild, 105 - w / 2, 13, w=w, h=w / verh)
+            oben = 33
+        else:
+            oben = 24
+        pdf.set_draw_color(*pdf.akz)
+        pdf.set_line_width(0.5)
+        pdf.line(L, oben, 210 - R, oben)
+        pdf.set_line_width(0.15)
+        pdf.line(L, oben + 1.4, 210 - R, oben + 1.4)
+        pdf.text(L, oben + 8, W, 12, titel, ("Serif", "", 26))
+        pdf.text(L, oben + 21, 120, 4, absender, ("Inter", "", 7.5), HELL)
+        _eckdaten_rechts(pdf, daten, oben + 10)
+        return pdf.absatz(L, oben + 29, W, 5, einleitung, ("Serif", "I", 10), GRAU) + 8
+    # farbig
+    if pdf.logo:
+        _logo(pdf, 210 - R, 14, 16, 45, rechts=True)
+    pdf.text(L, 16, 140, 12, titel, ("Inter", "B", 25), pdf.akz_text)
+    pdf.text(L, 29, 140, 4, absender, ("Inter", "", 7.5), HELL)
+    kw = (W - 3 * (len(daten) - 1)) / len(daten)
+    flaeche = mischen(pdf.akz, WEISS, 0.9)
+    for i, (lab, wert) in enumerate(daten):
+        x = L + i * (kw + 3)
+        pdf.set_fill_color(*flaeche)
+        pdf.rect(x, 37, kw, 13, style="F", round_corners=True, corner_radius=1.8)
+        pdf.label(x + 4, 39.5, lab, kw - 8, c=lesbar(pdf.akz, flaeche, 3.5))
+        pdf.text(x + 4, 44, kw - 8, 4.5, wert, ("InterM", "", 9.5))
+    return pdf.absatz(L, 55, W, 5, einleitung, ("Inter", "", 10), GRAU) + 5
+
+
+def preisblatt(titel, jahr, abschnitte, hinweis, absender, logo=None):
+    """abschnitte: [{titel, zeilen: [{titel, unter, betrag}]}] – im Stil der Rechnungen (beim Stil „bisher“: klassisch)."""
+    stil = absender.get("pdf_stil") if absender.get("pdf_stil") in ("klassisch", "kraeftig", "farbig") else "klassisch"
+    heute = date.today().isoformat()
+    ku = absender.get("kleinunternehmer")
+    einleitung = "Meine Preise auf einen Blick – gerne schreibe ich Ihnen ein Angebot für Ihre Feier."
+    kontakt = [x for x in (absender.get("telefon"), absender.get("mail_antwort_an") or absender.get("absender_email")) if x]
+    if kontakt:
+        einleitung += " Anfragen gerne an: " + " · ".join(kontakt)
+    daten = [("Preise", str(jahr)), ("Stand", basis.fmt_date_lang(heute))]
+
+    def bauen(seitenzahl):
+        pdf = StilPDF(absender, stil, heute, ku, "de", logo, seitenzahl)
+        pdf.add_page()
+        y = _kopf_blatt(pdf, titel, daten, einleitung)
+        for ab in abschnitte:
+            y = pdf.platz(y, 30)
+            y = _tabelle(pdf, y, ("", ab["titel"], "", "Preis"), ab["zeilen"], eng=True)
+            y += 2.5
+        steuer = "Alle Preise sind Endpreise – ohne Umsatzsteuer (Kleinunternehmer nach § 19 UStG)." if ku else \
+            f"Alle Preise zzgl. {absender.get('ust_satz') or 19} % Umsatzsteuer."
+        y = _text(pdf, y + 1, steuer, abstand=2)
+        _text(pdf, y, hinweis, c=TINTE, abstand=3)
         return pdf
 
     return _zweimal(bauen)

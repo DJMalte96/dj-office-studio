@@ -606,12 +606,27 @@ def lieferanten():
 @bp.post("/api/ausgaben/belege")
 def belege_hochladen():
     """Mehrere Belege auf einmal: speichern, auswerten, als „neu“ anlegen. Doppelte werden erkannt."""
-    return jsonify(dateien_aufnehmen((f.filename or "Beleg", f.read()) for f in request.files.getlist("dateien")))
+    return jsonify(dateien_aufnehmen(((f.filename or "Beleg", f.read()) for f in request.files.getlist("dateien")), fotos_pruefen=True))
 
 
-def dateien_aufnehmen(eingang, automatisch=False):
-    """[(name, bytes)] → {neu, doppelt, papierkorb, fehler}. Postfach-Exporte (.mbox) werden in einzelne Mails aufgeteilt."""
-    neu, doppelt, papierkorb, fehler = [], [], [], []
+def foto_hinweise(a):
+    """Seit 1.26: Fotos gleich beim Hochladen prüfen (unscharf, dunkel, klein) → Liste von Texten."""
+    if not a or a.get("beleg_typ") != "bild":
+        return []
+    pfad = _beleg_pfad(a)
+    if not pfad:
+        return []
+    import fotopruefung
+    try:
+        return [p["text"] for p in fotopruefung.pruefen(pfad)]
+    except Exception:   # die Prüfung darf das Hochladen nie aufhalten
+        return []
+
+
+def dateien_aufnehmen(eingang, automatisch=False, fotos_pruefen=False):
+    """[(name, bytes)] → {neu, doppelt, papierkorb, fehler, foto}. Postfach-Exporte (.mbox) werden in einzelne Mails aufgeteilt.
+    foto (seit 1.26, nur beim Hochladen von Hand): [{datei, id, probleme}] für schlecht lesbare Fotos."""
+    neu, doppelt, papierkorb, fehler, foto = [], [], [], [], []
     dateien = []
     for name, daten in eingang:
         if not daten:
@@ -637,9 +652,12 @@ def dateien_aufnehmen(eingang, automatisch=False):
             continue
         if a:
             neu.append(a)
+            probleme = foto_hinweise(a) if fotos_pruefen else []
+            if probleme:
+                foto.append({"datei": name, "id": a["id"], "probleme": probleme})
         elif vorhanden:
             (papierkorb if _im_papierkorb(vorhanden) else doppelt).append({"datei": name, "id": vorhanden})
-    return {"neu": neu, "doppelt": doppelt, "papierkorb": papierkorb, "fehler": fehler}
+    return {"neu": neu, "doppelt": doppelt, "papierkorb": papierkorb, "fehler": fehler, "foto": foto}
 
 
 # ---------- Beleg nachreichen (seit 1.19): Ausgabe ohne Beleg bekommt ihren Beleg ----------
@@ -733,11 +751,14 @@ def beleg_nachreichen(aid):
         if not alt or alt["status"] != "neu":
             return _fehler("Diesen Beleg gibt es schon bei einer anderen Ausgabe" + (" (im Papierkorb)" if alt and _im_papierkorb(vorhanden) else "") + ".", 409)
         neu = alt
+    probleme = foto_hinweise(neu)
     try:
         a, hinweis = anhaengen(neu["id"], aid)
     except ValueError as e:
         return _fehler(str(e), 409)
-    return jsonify({"ausgabe": a, "hinweis": hinweis})
+    if probleme:   # seit 1.26
+        hinweis = " ".join(x for x in (hinweis, f"Das Foto {', '.join(probleme)} – lieber noch einmal fotografieren.") if x)
+    return jsonify({"ausgabe": a, "hinweis": hinweis, "foto": probleme})
 
 
 def fehlende_belege():
@@ -2054,8 +2075,10 @@ def euer_api():
         abort(400)
     import abschluss   # zur Laufzeit (abschluss bindet dieses Modul ein)
     import checkliste
+    import iab
     e = euer(jahr)
-    return jsonify(e | {"abschluss": abschluss.status(jahr), "checkliste": checkliste.punkte(jahr, e)})
+    # iab (seit 1.26) bewusst nicht in euer(): die EÜR abgeschlossener Jahre bleibt so, wie sie festgehalten wurde
+    return jsonify(e | {"abschluss": abschluss.status(jahr), "checkliste": checkliste.punkte(jahr, e), "iab": iab.im_jahr(jahr)})
 
 
 @bp.get("/api/finanzen/ohne-bezahltdatum")

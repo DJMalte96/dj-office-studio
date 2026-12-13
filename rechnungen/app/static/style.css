@@ -1690,3 +1690,30 @@ body.modus-angebot .pos.optional::before { content: "+"; background: transparent
 .checkliste li.haken input { margin-top: 3px; }
 .cl-knoepfe { margin-top: 12px; flex-wrap: wrap; align-items: center; }
 .doppelt-liste a { color: var(--text); font-weight: 650; }
+
+/* ---------- seit 1.26 ---------- */
+.anz-feier { color: var(--danger); }
+.foto-liste { margin: 8px 0 4px; padding-left: 1.2em; }
+.foto-liste li { margin: 4px 0; }
+.foto-liste a { color: var(--text); font-weight: 650; }
+.pb-dialog { width: min(560px, 94vw); }
+.pb-wahl fieldset { border: 1px solid var(--border, rgba(127, 127, 127, .3)); border-radius: 10px; margin: 10px 0; padding: 6px 12px 8px; }
+.pb-wahl legend { font-size: 12px; font-weight: 700; color: var(--muted); padding: 0 4px; }
+.pb-wahl .check { display: flex; gap: 8px; align-items: baseline; margin: 5px 0; font-weight: 500; }
+.pb-wahl .check small { margin-left: auto; }
+.sz-angaben { margin: 8px 0 14px; padding: 10px 12px; border-radius: 10px; background: var(--input-bg); }
+.sz-felder { flex-wrap: wrap; gap: 10px 14px; }
+.sz-felder label { flex: 1 1 180px; }
+.sz-gross { display: flex; flex-direction: column; gap: 2px; margin: 6px 0 10px; }
+.sz-gross span { color: var(--muted); font-size: 13px; }
+.sz-gross b { font-size: 28px; line-height: 1.15; }
+.sz-gross small { color: var(--muted); }
+.sz-tabelle td small { display: block; color: var(--muted); font-size: 12px; }
+.sz-vergleich { margin: 10px 0 4px; padding-left: 1.2em; }
+.sz-vergleich li { margin: 4px 0; }
+.iab-tabelle td small { color: var(--muted); }
+.iab-form fieldset { border: 1px solid var(--border, rgba(127, 127, 127, .3)); border-radius: 10px; margin: 10px 0; padding: 6px 12px 10px; }
+.iab-form legend { font-size: 12px; font-weight: 700; color: var(--muted); padding: 0 4px; }
+.chip.gelb { background: var(--gelb-soft); border-color: transparent; }
+.chip.rot { background: var(--danger-soft); border-color: transparent; color: var(--danger); }
+.chip.gruen { background: var(--primary-soft); border-color: transparent; }

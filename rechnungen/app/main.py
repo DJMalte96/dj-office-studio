@@ -33,6 +33,8 @@ import selbstupdate
 import zuschlaege
 import preisliste
 import checkliste
+import iab
+import steuerschaetzung
 import kette
 import neuigkeiten
 import pruefung
@@ -78,6 +80,8 @@ app.register_blueprint(zuschlaege.bp)   # Zuschläge für besondere Termine (sei
 app.register_blueprint(preisliste.bp)   # Preiskalkulator (seit 1.24)
 app.register_blueprint(kette.bp)   # Buchungsprotokoll mit Prüfsummenkette (seit 1.25)
 app.register_blueprint(checkliste.bp)   # Jahres-Checkliste vor der Steuererklärung (seit 1.25)
+app.register_blueprint(steuerschaetzung.bp)   # Steuer-Schätzung (seit 1.26)
+app.register_blueprint(iab.bp)          # Investitionsabzugsbetrag (seit 1.26)
 app.register_blueprint(nachweise.bp)    # Verlauf je Ausgabe, Geschenke, Bewirtungsbeleg (seit 1.23)
 app.register_blueprint(verfahren.bp)    # Verfahrensdokumentation (seit 1.23)
 app.register_blueprint(steuerfristen.bp)  # Steuer-Fristen (seit 1.23)

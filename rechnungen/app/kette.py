@@ -41,6 +41,7 @@ TABELLEN = {
     "fahrten": ("Fahrt", None),
     "anlagen": ("Anschaffung", None),
     "barzahlungen": ("Barzahlung", "quittung_nr"),
+    "investitionsabzug": ("Investitionsabzug", None),   # seit 1.26
 }
 # Spalten, die die App im Hintergrund nachträgt und die nichts an der Buchung ändern (Texterkennung, Fehlertexte)
 _REIHE = {t: i for i, t in enumerate(TABELLEN)}

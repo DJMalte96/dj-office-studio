@@ -150,6 +150,7 @@ function kalkJahreZeigen() {
 function kalkZeigen() {
   const d = kalk.daten;
   if (!d) { $("#kalk-inhalt").innerHTML = `<p class="hint">Preisliste konnte nicht geladen werden.</p>`; return; }
+  queueMicrotask(extraKnopf);   // seit 1.26: Preisblatt-Knopf passt zum gewählten Jahr
   const jahre = kalkJahre();
   if (kalk.jahr === null || (jahre.length && !jahre.includes(kalk.jahr)))
     kalk.jahr = jahre.includes(kalkDiesesJahr()) || !jahre.length ? kalkDiesesJahr() : kalkJahrFuer(kalkDiesesJahr());
@@ -412,7 +413,50 @@ function extraKnopf() {
   if (knopf) knopf.hidden = !kalkJahre().some(j => kalk.daten.listen[j].extras.length);
   const mitLeistung = kalkJahre().some(j => kalk.daten.listen[j].leistungen.some(l => l.name));   // seit 1.25: Schnell-Angebot
   $$("[data-schnell]").forEach(b => { b.hidden = !mitLeistung; });
+  const pb = $("#pb-oeffnen");   // seit 1.26: Preisblatt – sobald das gewählte Jahr etwas zum Zeigen hat
+  if (pb) pb.hidden = !pbListe();
 }
+
+// ---------- Preisblatt für Kunden (seit 1.26) ----------
+
+function pbListe() {
+  const l = kalk.jahr && kalk.daten?.listen?.[kalk.jahr];
+  return l && (l.leistungen.some(x => x.name) || l.extras.some(x => x.name)) ? l : null;
+}
+function pbOeffnen() {
+  const l = pbListe();
+  if (!l) return;
+  $("#pb-jahr").textContent = String(kalk.jahr);
+  $("#pb-titel").value = `Preise ${kalk.jahr}`;
+  const zeile = (feld, i, x, text) => `<label class="check"><input type="checkbox" data-pb="${feld}" data-i="${i}" checked> ${esc(x.name)} <small class="hint">${esc(text)}</small></label>`;
+  const preis = v => `${kalkText(v)} €`;
+  const lText = x => x.art === "fest" ? `${preis(x.preis)} fest` : x.art === "stunde" ? `${preis(x.preis)} je Std.` : preis(x.preis);
+  const an = l.anfahrt || {};
+  $("#pb-wahl").innerHTML = (l.leistungen.some(x => x.name) ? `<fieldset><legend>Leistungen</legend>${l.leistungen.map((x, i) => x.name ? zeile("leistungen", i, x, lText(x)) : "").join("")}</fieldset>` : "")
+    + (l.extras.some(x => x.name) ? `<fieldset><legend>Extras</legend>${l.extras.map((x, i) => x.name ? zeile("extras", i, x, preis(x.preis) + (x.je === "stunde" ? " je Std." : "")) : "").join("")}</fieldset>` : "")
+    + `<fieldset><legend>Außerdem</legend>`
+    + (l.zuschlaege.length ? `<label class="check"><input type="checkbox" id="pb-zuschlaege" checked> Zuschläge <small class="hint">${esc(l.zuschlaege.map(z => z.name).join(", "))}</small></label>` : "")
+    + (an.satz ? `<label class="check"><input type="checkbox" id="pb-anfahrt" checked> Anfahrt <small class="hint">${Number(an.satz).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € je km${an.frei_km ? `, ${an.frei_km} km frei` : ""}</small></label>` : "")
+    + `</fieldset>`;
+  $("#pb-dialog").showModal();
+}
+$("#pb-oeffnen").addEventListener("click", async () => {
+  if ($("#kalk-status").textContent.startsWith("wird")) { clearTimeout(kalk.timer); await kalkSpeichern(); }   // erst speichern
+  pbOeffnen();
+});
+$("#pb-zu").addEventListener("click", () => $("#pb-dialog").close());
+$("#pb-pdf").addEventListener("click", () => {
+  const wahl = feld => $$(`#pb-wahl [data-pb="${feld}"]`).filter(c => c.checked).map(c => Number(c.dataset.i));
+  const body = { titel: $("#pb-titel").value, hinweis: $("#pb-hinweis").value, leistungen: wahl("leistungen"), extras: wahl("extras"),
+    zuschlaege: !!$("#pb-zuschlaege")?.checked, anfahrt: !!$("#pb-anfahrt")?.checked };
+  const jahr = kalk.jahr;
+  openPdf(async () => {
+    const res = await fetch(`api/preislisten/${jahr}/blatt`, { method: "POST", headers: { ...SCHUTZ, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!res.ok) { let d = null; try { d = await res.json(); } catch { /* kein JSON */ } throw new Error(d?.error || `Fehler ${res.status}`); }
+    return res.blob();
+  }, `Preisblatt_${jahr}.pdf`);
+  $("#pb-dialog").close();
+});
 const kalkStundenDerFeier = () => Math.max(0, ...$$("#positionen .pos").filter(p => !kalkSonder(p))
   .map(p => hoursBetween($(".von", p).value, $(".bis", p).value) || stundenIm($(".beschreibung", p).value) || 0));
 

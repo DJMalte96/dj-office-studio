@@ -51,6 +51,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - [Angebot mit Auswahl](#angebot-mit-auswahl)
 - [Preiskalkulator](#preiskalkulator)
 - [Schnell-Angebot](#schnell-angebot)
+- [Preisblatt für Kunden](#preisblatt-für-kunden)
 - [Bei Angeboten nachfragen](#nachfragen)
 - [Booking-Verträge](#verträge)
 - [Vertragsvorlage](#vertragsvorlage)
@@ -71,6 +72,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - [Ausgaben & Belege](#ausgaben)
 - [Bewirtung & Geschenke](#bewirtung-und-geschenke)
 - [Doppelt bezahlt?](#doppelt-bezahlt)
+- [Belegfoto-Prüfung](#belegfoto-prüfung)
 - [Verlauf einer Ausgabe](#verlauf-einer-ausgabe)
 - [Belege in Dollar, Pfund, Franken](#belege-in-dollar-pfund-und-franken)
 - [Beleg aufteilen](#beleg-aufteilen)
@@ -78,6 +80,8 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - [Abos](#abos-wiederkehrende-ausgaben)
 - [Fahrten](#fahrten)
 - [Anschaffungen & Abschreibung](#anschaffungen)
+- [Investitionsabzug (§ 7g)](#investitionsabzug--7g)
+- [Steuer-Schätzung](#steuer-schätzung)
 - [EÜR & Export](#eür--export)
 - [Checkliste vor der Steuererklärung](#checkliste-vor-der-steuererklärung)
 - [Jahr abschließen](#jahr-abschließen)
@@ -240,7 +244,7 @@ Die Startseite öffnet sich beim Aufruf; ein Klick auf das Logo führt zurück.
 
 - **Oben:** Begrüßung, **Heute wichtig** (z. B. „2 Rechnungen überfällig“, „1 Abo fällig“, „1 Beleg zu prüfen“ – ein Klick führt hin) und die Schnellknöpfe **Neue Rechnung**, **Neues Angebot**, **Beleg hochladen**. Ist nichts zu tun: „✓ Alles erledigt“ mit dem nächsten Termin.
 - **Demnächst:** die nächsten Termine ab morgen – fällige Rechnungen, Abo-Abbuchungen, ablaufende Angebote, Sicherung. Ist viel los, als Leiste der nächsten 14 Tage (ein Klick auf einen Tag zeigt die Einzelheiten).
-- **Pinnwand:** **Geld kommt rein** (offene Rechnungen mit Zahlungserinnerung/Mahnung, QR-Code, ✓ Bezahlt), **Geld geht raus** (fällige Abos, ungeprüfte Belege, nächste Abbuchungen), **Angebote** (→ Rechnung, Ansehen, Abgelehnt). Leere Spalten fallen weg.
+- **Pinnwand:** **Geld kommt rein** (offene Rechnungen mit Zahlungserinnerung/Mahnung, QR-Code, ✓ Bezahlt; eine Anzahlung, die 14 Tage vor der Feier noch offen ist, rückt nach vorn – mit „Feier in … Tagen“, Zahlungserinnerung und WhatsApp, oben steht dazu „💶 Anzahlung … offen“), **Geld geht raus** (fällige Abos, ungeprüfte Belege, nächste Abbuchungen), **Angebote** (→ Rechnung, Ansehen, Abgelehnt). Leere Spalten fallen weg.
 - **Dein Jahr:** Rechnungen geschrieben, Schnitt je Rechnung, stärkster Monat, Kunden, Gewinn bisher.
 - **Statuszeile:** Datensicherung (mit **Jetzt sichern**), Kleinunternehmer-Grenze, ggf. „Jahr abschließen“. Alle Bereiche der App erreicht man über das Menü.
 
@@ -318,6 +322,14 @@ Bereits geschriebene Angebote, Verträge und Rechnungen ändern sich nie, wenn d
 
 ![Screenshot: Schnell-Angebot](docs/bilder/schnell-angebot.png)
 
+### Preisblatt für Kunden
+
+**📄 Preisblatt für Kunden …** im Preiskalkulator macht aus der Preisliste des gewählten Jahres ein PDF zum Verschicken – im Aussehen deiner Rechnungen (beim Stil „Bisher“ im Stil „Klassisch“). Du hakst an, welche Leistungen und Extras draufkommen und ob Zuschläge und Anfahrt dabei sind, und kannst Überschrift und einen Hinweis unten (z. B. Frühbucher-Rabatt) ändern. Die Preise stehen als lesbarer Text da: „ab 890 € – inklusive 6 Stunden, jede weitere Stunde 90 €“, „95 € / Std. – mindestens 4 Stunden“, „250 € – Festpreis“. Als Kleinunternehmer steht darunter, dass es Endpreise sind, sonst „zzgl. 19 % Umsatzsteuer“. Der Preiskalkulator selbst – mit Vorjahrespreisen und Schnitt – bleibt privat.
+
+![Screenshot: Preisblatt – Auswahl](docs/bilder/preisblatt-auswahl.png)
+
+![Screenshot: Preisblatt als PDF](docs/bilder/preisblatt.png)
+
 ### Preis-Spickzettel
 
 Sobald eine Position einen Rechnungsposten hat, steht darunter, was du dafür bisher genommen hast – wie oft, zuletzt, im Schnitt, von–bis und pro Stunde (mit Uhrzeiten auch ein Vorschlag für die eingetragene Dauer). Ist der Kunde schon bekannt, steht dabei, was er zuletzt gezahlt hat. Ein Klick auf einen Betrag übernimmt ihn als Preis.
@@ -327,6 +339,8 @@ Sobald eine Position einen Rechnungsposten hat, steht darunter, was du dafür bi
 ### Anzahlung
 
 Unter den Positionen steht **Art der Rechnung**. Normalerweise bleibt es bei **Normale Rechnung**. Für eine Anzahlung erst die Leistung mit dem vereinbarten Gesamtpreis eintragen und dann **Anzahlungsrechnung** wählen – daraus wird eine Position „Anzahlung 30 % für …“; Prozent oder festen Betrag daneben anpassen (der letzte Wert wird gemerkt). **Normale Rechnung** holt die Positionen zurück. Nach der Feier **Schlussrechnung** wählen: Die Anzahlungsrechnungen des Kunden stehen zum Anhaken da und werden als Minus-Zeile abgezogen, der Gesamtbetrag ist der Rest. Kam die Anzahlung aus einem Angebot, macht **→ Schlussrechnung** in der Angebotsliste bzw. der Hinweis auf der Startseite das von selbst.
+
+Ist eine Anzahlungsrechnung **14 Tage vor der Feier** (Leistungsdatum) noch nicht bezahlt, erinnert die Startseite daran – drei Tage vorher in Rot – und auf Wunsch eine Benachrichtigung. Auf der Karte erstellt **Zahlungserinnerung** eine freundliche Erinnerung, **WhatsApp** schickt sie gleich per WhatsApp.
 
 ![Screenshot: Anzahlungsrechnung](docs/bilder/anzahlung.png)
 
@@ -546,6 +560,10 @@ Die Checkliste unter EÜR & Export meldet Bewirtungen ohne Angaben, Geschenke oh
 
 ![Screenshot: Bewirtung](docs/bilder/bewirtung.png)
 
+#### Belegfoto-Prüfung
+
+Lädst du ein Foto hoch, prüft die App gleich **Schärfe, Helligkeit und Größe**. Ist es verwackelt, zu dunkel, überbelichtet oder hat es zu wenige Pixel (unter 1000 × 600), erscheint sofort **Foto schlecht lesbar?** mit dem Grund – solange du den Zettel noch hast. **Neues Foto hochladen …** öffnet die Dateiauswahl, ein Klick auf den Namen öffnet den Beleg (das alte Foto kannst du dort in den Papierkorb legen). Gespeichert ist das Foto in jedem Fall. Leicht weiche, aber lesbare Fotos werden nicht gemeldet. Belege aus Paperless, dem Postfach und dem Belege-Ordner prüft die App nicht.
+
 #### Doppelt bezahlt?
 
 Kommt dieselbe Rechnung auf zwei Wegen herein – einmal per Mail, einmal als Foto vom Papier –, steht sie leicht zweimal in den Ausgaben. Gleiche Dateien erkennt die App schon beim Hochladen; **Doppelt bezahlt?** findet zusätzlich übernommene Ausgaben mit **gleichem Lieferanten und Betrag, höchstens 7 Tage auseinander**, aus verschiedenen Belegen. Die Karte oben auf der Ausgaben-Seite zeigt beide mit Datum und Beleg; ein Klick öffnet sie. Ist eine doppelt, legst du sie in den Papierkorb. Waren es wirklich zwei Käufe, merkt sich **Beides richtig** das Paar, und es wird nicht mehr gemeldet. Teile eines aufgeteilten Belegs zählen nicht. Die Checkliste vor der Steuererklärung zeigt dasselbe.
@@ -671,6 +689,30 @@ Im Rechnungseditor gibt es die Karte **Veranstaltung & Fahrt** (Veranstaltungsor
 #### Anschaffungen
 
 Wird eine Ausgabe als „Anschaffung über 800 €“ eingeordnet, landet das Gerät automatisch im Anlagenverzeichnis und wird abgeschrieben (Nutzungsdauer vorgeschlagen, änderbar). Geräte aus früheren Jahren übernimmt man mit **Gerät aus Vorjahren übernehmen** und dem Restwert zum 1.1. Wird ein Gerät verkauft oder entsorgt, trägt man das Datum und ggf. den Erlös ein.
+
+#### Investitionsabzug (§ 7g)
+
+Planst du in den nächsten drei Jahren eine größere Anschaffung (Anlage, Licht, Auto …), darfst du bis zu **50 % der voraussichtlichen Kosten schon vorher vom Gewinn abziehen** – das senkt die Steuer im Abzugsjahr. Unter Finanzen → Anschaffungen → **＋ Anschaffung planen**: was, Abzugsjahr, voraussichtliche Kosten, Prozent. Die Liste zeigt den Abzug, ungefähr gesparte Steuer (mit den Angaben der Steuer-Schätzung) und **kaufen bis** – das Ende des dritten Jahres nach dem Abzugsjahr. 120 Tage vorher erinnert die App (Startseite über die Benachrichtigung „Frist für einen Investitionsabzug endet“).
+
+- **Gekauft:** im Dialog die Anschaffung aus dem Anlagenverzeichnis wählen (oder Datum und Kosten von Hand). Im Kaufjahr wird der Abzug **hinzugerechnet** – höchstens 50 % der echten Kosten. War der Kauf billiger als geplant, zeigt die App, wie viel zu viel abgezogen war: Das wird im Abzugsjahr rückgängig gemacht.
+- **Nicht gekauft:** „Abzug rückgängig gemacht“ anhaken – dann gibt es für das Abzugsjahr einen geänderten Bescheid mit Nachzahlung und Zinsen.
+- **Grenzen:** Gewinn im Abzugsjahr höchstens 200.000 €, alle offenen Abzüge zusammen höchstens 200.000 €, das Gerät wird (fast) nur betrieblich genutzt; der Abzug muss vor dem Jahr des Kaufs liegen. Abgeschlossene Jahre sind gesperrt, jede Änderung steht im Buchungsprotokoll.
+- **EÜR:** Unter dem Gewinn stehen Abzug und Hinzurechnung „unterhalb der Gewinnermittlung“ und der Gewinn nach § 7g – so wie in der Anlage EÜR. Im Kaufjahr dürfen die Anschaffungskosten um den Abzug herabgesetzt werden (gleicht die Hinzurechnung aus, mindert aber die Abschreibung); die App rechnet ohne. Bitte mit dem Steuerberater abstimmen.
+
+![Screenshot: Investitionsabzug](docs/bilder/investitionsabzug.png)
+
+#### Steuer-Schätzung
+
+Unter Finanzen → Übersicht steht, wie viel **Einkommensteuer, Solidaritätszuschlag und Kirchensteuer ungefähr auf deinen DJ-Gewinn** entfallen. Gerechnet wird nach dem Tarif des Jahres (§ 32a EStG 2024, 2025, 2026 – für spätere Jahre mit dem neuesten bekannten, das steht dann dabei), der Soli mit Freigrenze und Milderungszone, bei Zusammenveranlagung im Splittingverfahren.
+
+- **Deine Angaben:** Veranlagung (einzeln/zusammen), **übrige Einkünfte** (z. B. Gehalt nach Werbungskosten, bei „zusammen“ von beiden), **Abzüge** (Vorsorge, Versicherungen, Spenden …), Kirchensteuer 8 oder 9 %, auf Wunsch der **erwartete Gewinn** des Jahres. Gespeichert nur in der App.
+- **DJ-Anteil:** Steuer auf alles minus Steuer ohne den DJ-Gewinn – so zählt der Grundfreibetrag nur einmal, und der höhere Satz durch ein Gehalt kommt mit hinein.
+- **Laufendes Jahr:** Der bisherige Gewinn wird hochgerechnet – nach dem Verlauf des Vorjahres (die meisten Feiern sind im Sommer und im Dezember), sonst gleichmäßig. Ganz am Anfang des Jahres zählt der bisherige Gewinn.
+- **Vergleich:** Vorauszahlungen aus den [Steuer-Fristen](#steuer-fristen) (voraussichtliche Nachzahlung oder Erstattung) und deine Rücklage. Investitionsabzüge rechnet die Schätzung mit.
+
+Nur eine Schätzung – ohne Kinderfreibeträge und Gewerbesteuer, keine Steuerberatung.
+
+![Screenshot: Steuer-Schätzung](docs/bilder/steuer-schaetzung.png)
 
 #### EÜR & Export
 
@@ -836,7 +878,7 @@ Diese Anleitung gibt es auch in der App: **⚙ Einstellungen → Über die App �
 Unter **⚙ Einstellungen → Benachrichtigungen** schaltest du ein, dass die App sich von selbst meldet:
 
 - **Wann:** einmal am Tag zur eingestellten Uhrzeit (Standard 9:00 Uhr) eine Meldung mit allem, was **neu** ansteht. Jeder Punkt kommt nur einmal – eine überfällige Rechnung nach einer Woche noch einmal, falls sie dann immer noch offen ist. Neue Belege aus dem Postfach melden sich gleich nach dem Abholen.
-- **Was:** Rechnung überfällig, Vertrag seit einer Woche nicht unterschrieben zurück, Angebot nachfragen, neue Belege aus dem Postfach, Sicherung fällig, Belege fehlen noch (seit einer Woche, dann wöchentlich), Abo-Kündigungsfrist naht, Garantie läuft ab, Frist einer Unterlage naht, Problem bei Sicherung, Daten oder Speicher (seit 1.22, siehe [Prüfung & Speicher](#prüfung--speicher)) – jedes einzeln abschaltbar. Darunter zeigt die App, was gerade anstehen würde.
+- **Was:** Rechnung überfällig, Vertrag seit einer Woche nicht unterschrieben zurück, Angebot nachfragen, neue Belege aus dem Postfach, Sicherung fällig, Belege fehlen noch (seit einer Woche, dann wöchentlich), Abo-Kündigungsfrist naht, Garantie läuft ab, Frist einer Unterlage naht, Problem bei Sicherung, Daten oder Speicher (seit 1.22, siehe [Prüfung & Speicher](#prüfung--speicher)), Anzahlung vor der Feier noch offen, Frist für einen Investitionsabzug endet (beide seit 1.26) – jedes einzeln abschaltbar. Darunter zeigt die App, was gerade anstehen würde.
 - **Wohin – Home Assistant:** an der **Glocke** in der Seitenleiste von Home Assistant, nicht aufs Handy. Eine neue Meldung ersetzt die vorige. Dafür darf das Add-on seit 1.17 die Home-Assistant-Schnittstelle nutzen – nur für diese Meldung.
 - **Wohin – Desktop-Version:** als Mitteilung von Windows bzw. macOS. Gemeldet wird, solange die App geöffnet ist. Auf dem Mac erscheint sie als Mitteilung von „Skripteditor“; falls nichts kommt, unter Systemeinstellungen → Mitteilungen erlauben.
 - **Probemeldung senden** prüft die Einrichtung.
@@ -1100,6 +1142,9 @@ rechnungen/
     zuschlaege.py        Zuschläge für besondere Termine, gesetzliche Feiertage je Bundesland
     kette.py             Buchungsprotokoll mit Prüfsummenkette (GoBD), Prüfung, CSV
     checkliste.py        Jahres-Checkliste vor der Steuererklärung (seit 1.25)
+    steuerschaetzung.py  Steuer-Schätzung: Tarif § 32a EStG, Soli, Kirchensteuer, Hochrechnung (seit 1.26)
+    iab.py               Investitionsabzugsbetrag § 7g: planen, Frist, Hinzurechnung (seit 1.26)
+    fotopruefung.py      Belegfoto-Prüfung beim Hochladen: Schärfe, Helligkeit, Größe (seit 1.26)
     preisliste.py        Preiskalkulator: Preisliste je Jahr (Leistungen, Extras, Zuschläge, Anfahrt), neues Jahr mit Erhöhung
     pruefung.py          Prüfung im Hintergrund: Sicherungen, Datencheck, Speicher, alte Sicherungen aufräumen
     betriebspruefung.py  Export für die Betriebsprüfung (CSV + index.xml nach GDPdU-Beschreibungsstandard)

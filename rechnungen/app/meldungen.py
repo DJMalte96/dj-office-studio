@@ -36,7 +36,11 @@ ARTEN = {   # Schlüssel → Beschriftung in den Einstellungen
     "unterlagen": "Frist einer Unterlage naht",   # seit 1.20
     "pruefung": "Problem bei Sicherung, Daten oder Speicher",   # seit 1.22
     "steuer": "Steuer-Frist naht (welche, wählst du unter Finanzen & Fahrten → Steuer-Fristen)",   # seit 1.23
+    "anzahlung": "Anzahlung vor der Feier noch offen",   # seit 1.26
+    "iab": "Frist für einen Investitionsabzug endet",    # seit 1.26
 }
+NEU_AN = {"anzahlung": "_meldung_neu_126", "iab": "_meldung_neu_126"}   # neue Arten: bei vorhandener Auswahl einmalig dazuschalten
+ANZAHLUNG_TAGE = 14       # so lange vor der Feier meldet sich eine unbezahlte Anzahlungsrechnung
 VERTRAG_TAGE = 7          # so lange nach dem Verschicken darf ein Vertrag unterwegs sein
 TAKT = 300                # Hintergrund prüft alle 5 Minuten, ob die Uhrzeit erreicht ist
 DESKTOP_ZUSTELLER = None  # setzt desktop/start.py: Funktion(titel, text)
@@ -51,6 +55,42 @@ def arten(a):
     except ValueError:
         liste = None
     return [k for k in ARTEN if k in liste] if isinstance(liste, list) else list(ARTEN)
+
+
+def neue_arten_einschalten():
+    """Seit 1.26: wer schon eine eigene Auswahl gespeichert hat, bekommt neue Arten einmal dazugeschaltet."""
+    a = db.get_settings()
+    neu = {k: f for k, f in NEU_AN.items() if not a.get(f)}
+    if not neu:
+        return
+    werte = {f: True for f in neu.values()}   # mehrere Arten können sich eine Marke teilen
+    if a.get("meldung_arten"):
+        try:
+            liste = json.loads(a["meldung_arten"])
+        except ValueError:
+            liste = None
+        if isinstance(liste, list):
+            werte["meldung_arten"] = json.dumps(liste + [k for k in neu if k not in liste])
+    db.save_settings(werte)
+
+
+def anzahlungen_vor_feier(heute=None):
+    """Seit 1.26: Anzahlungsrechnungen, die noch offen sind, obwohl die Feier in höchstens 14 Tagen ist."""
+    heute = heute or date.today()
+    liste = []
+    for r in db.list_invoices():
+        if (r.get("rechnungsart") != "anzahlung" or r.get("bezahlt") or r.get("storno_von")
+                or r.get("storniert_durch")):
+            continue
+        try:
+            feier = date.fromisoformat(formate.leistungsdatum(r))
+        except ValueError:
+            continue
+        tage = (feier - heute).days
+        if 0 <= tage <= ANZAHLUNG_TAGE:
+            liste.append({"id": r["id"], "nummer": r["nummer"], "name": r["kunde"].get("name") or "",
+                          "feier": feier.isoformat(), "tage": tage})
+    return sorted(liste, key=lambda x: x["feier"])
 
 
 def arten_pruefen(wert):
@@ -109,6 +149,15 @@ def anstehend(heute=None, a=None):
             tage = (heute - faellig).days
             punkte.append({"art": "ueberfaellig", "schluessel": f"ueberfaellig|{r['id']}", "wieder": 7,
                            "text": f"Rechnung {r['nummer']} ({r['kunde']['name']}) seit {tage} {'Tag' if tage == 1 else 'Tagen'} überfällig"})
+    for x in anzahlungen_vor_feier(heute):   # seit 1.26
+        wann = "heute" if x["tage"] == 0 else "morgen" if x["tage"] == 1 else f"in {x['tage']} Tagen"
+        punkte.append({"art": "anzahlung", "schluessel": f"anzahlung|{x['id']}", "wieder": 7,
+                       "text": f"Anzahlung {x['nummer']} ({x['name']}) noch nicht bezahlt – die Feier ist {wann} ({_de(x['feier'])})"})
+    import iab   # seit 1.26: Investitionsabzug – Frist zum Anschaffen endet
+    for x in iab.fristen(heute):
+        wann = ("ist abgelaufen" if x["stand"] == "abgelaufen" else f"endet am {_de(x['frist'])}")
+        punkte.append({"art": "iab", "schluessel": f"iab|{x['id']}|{x['stand']}", "wieder": 30,
+                       "text": f"Investitionsabzug „{x['beschreibung'][:60]}“ ({x['jahr']}): die Frist zum Anschaffen {wann}"})
     import vertraege
     for v in vertraege.liste():
         am = v.get("verschickt_am")
@@ -268,6 +317,10 @@ def _schleife():
 
 def waechter_starten():
     import finanzen
+    try:
+        neue_arten_einschalten()
+    except Exception as e:   # nie den Start aufhalten
+        print("Neue Benachrichtigungen nicht eingeschaltet:", e)
     if finanzen.HINTERGRUND and not _waechter:
         t = threading.Thread(target=_schleife, daemon=True, name="meldungen")
         _waechter.append(t)

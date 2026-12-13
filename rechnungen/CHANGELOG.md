@@ -2,6 +2,16 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.26.0 – 2026-12-13
+
+### Neu
+- **Anzahlung vor der Feier**: Ist eine Anzahlungsrechnung 14 Tage vor der Feier noch nicht bezahlt, steht oben auf der Startseite „💶 Anzahlung … offen – Feier in … Tagen“ (ab 3 Tagen rot). Die Karte unter „Geld kommt rein“ rückt nach vorn und hat die Knöpfe Zahlungserinnerung und WhatsApp. Dazu eine neue Benachrichtigung „Anzahlung vor der Feier noch offen“ (bei eigener Auswahl einmalig dazugeschaltet).
+- **Steuer-Schätzung** (Finanzen → Übersicht): wie viel Einkommensteuer, Solidaritätszuschlag und Kirchensteuer ungefähr auf den DJ-Gewinn entfallen – nach dem Tarif des Jahres (§ 32a EStG 2024–2026, spätere Jahre mit dem neuesten bekannten), Soli mit Freigrenze und Milderungszone, Splitting bei Zusammenveranlagung. Unter „Deine Angaben“: übrige Einkünfte (z. B. Gehalt), Abzüge, Kirchensteuer 8/9 %, auf Wunsch der erwartete Gewinn. Für das laufende Jahr wird nach dem Verlauf des Vorjahres hochgerechnet, sonst gleichmäßig. Vergleich mit Vorauszahlungen (aus den Steuer-Fristen) und Rücklage: voraussichtliche Nachzahlung oder Erstattung.
+- **Investitionsabzug nach § 7g** (Finanzen → Anschaffungen): geplante Anschaffung mit Abzugsjahr, voraussichtlichen Kosten und bis zu 50 % Abzug, mit grober Steuerersparnis und Frist (Ende des dritten Folgejahres). Gekauft: mit dem Anlagenverzeichnis verknüpfen oder von Hand eintragen – die App rechnet die Hinzurechnung (höchstens 50 % der echten Kosten) und zeigt, was zu viel abgezogen war. Nicht gekauft: „rückgängig gemacht“. Prüft die Grenzen (50 %, 200.000 €, Abzug vor dem Kaufjahr), sperrt abgeschlossene Jahre und steht im Buchungsprotokoll. Die EÜR zeigt Abzug und Hinzurechnung unterhalb der Gewinnermittlung; die Steuer-Schätzung rechnet sie mit. Benachrichtigung 120 Tage vor Fristende.
+- **Belegfoto-Prüfung**: Beim Hochladen von Fotos prüft die App Schärfe, Helligkeit und Größe und sagt sofort, wenn ein Foto unscharf, zu dunkel, überbelichtet oder zu klein ist – mit „Neues Foto hochladen …“. Auch beim Nachreichen eines Belegs. Gespeichert wird das Foto trotzdem.
+- **Preisblatt für Kunden** (Preiskalkulator → „📄 Preisblatt für Kunden …“): PDF im Aussehen der Rechnungen (beim Stil „bisher“: klassisch) mit den angehakten Leistungen, Extras, Zuschlägen und der Anfahrt – als lesbarer Text wie „ab 890 € – inklusive 6 Stunden, jede weitere Stunde 90 €“, mit eigener Überschrift und Hinweis. Der Preiskalkulator selbst bleibt privat.
+- Schnellsuche findet Steuer-Schätzung, Investitionsabzug und Preisblatt.
+
 ## 1.25.0 – 2026-12-13
 
 ### Neu

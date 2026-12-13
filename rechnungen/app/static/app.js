@@ -1445,6 +1445,19 @@ const aktionen = (...welche) => welche.map(a => ({
   verlauf: `<button class="small secondary" data-act="verlauf" title="Verlauf: erstellt, geändert, verschickt, gemahnt, bezahlt …" aria-label="Verlauf">${ICON_VERLAUF}</button>`,
 }[a] || "")).join("");
 
+/* Seit 1.26: Tage bis zur Feier, wenn eine Anzahlungsrechnung noch offen ist und die Feier in höchstens 14 Tagen – sonst null
+   (wie meldungen.anzahlungen_vor_feier im Server) */
+const ANZAHLUNG_TAGE = 14;
+function anzahlungVorFeier(r) {
+  if (r.rechnungsart !== "anzahlung" || !istOffen(r)) return null;
+  const feier = (r.positionen || []).map(p => String(p.lieferdatum || "").slice(0, 10))
+    .filter(t => /^\d{4}-\d{2}-\d{2}$/.test(t)).sort().pop();
+  if (!feier) return null;
+  const tage = Math.round((isoToUtc(feier) - heuteUtc()) / TAG_MS);
+  return tage >= 0 && tage <= ANZAHLUNG_TAGE ? tage : null;
+}
+const feierWann = t => t === 0 ? "heute" : t === 1 ? "morgen" : `in ${t} Tagen`;
+
 /* Offen = weder bezahlt noch storniert noch selbst eine Stornorechnung */
 const istOffen = r => !r.bezahlt && !r.storno_von && !r.storniert_durch;
 const NAECHSTE_MAHNUNG = ["Zahlungserinnerung", "1. Mahnung", "2. Mahnung"];
@@ -2774,8 +2787,10 @@ async function renderStart() {
       api("abos").catch(() => ({ abos: [] })), api("abschluss").catch(() => ({}))]);
   } catch (e) { return toast("Laden fehlgeschlagen: " + e.message, true); }
   const jetzt = new Date(), jahr = jetzt.getFullYear(), heute = isoLokal(jetzt);
-  const offen = state.rechnungen.filter(istOffen).map(r => ({ ...r, ziel: zahlungsziel(r) }))
-    .sort((a, b) => (a.ziel ? a.ziel.faellig : Infinity) - (b.ziel ? b.ziel.faellig : Infinity));
+  // seit 1.26: Anzahlung noch offen, obwohl die Feier in höchstens 14 Tagen ist – nach vorn
+  const offen = state.rechnungen.filter(istOffen).map(r => ({ ...r, ziel: zahlungsziel(r), vorFeier: anzahlungVorFeier(r) }))
+    .sort((a, b) => ((a.ziel && a.ziel.rest < 0) || a.vorFeier !== null ? 0 : 1) - ((b.ziel && b.ziel.rest < 0) || b.vorFeier !== null ? 0 : 1)
+      || (a.ziel ? a.ziel.faellig : Infinity) - (b.ziel ? b.ziel.faellig : Infinity));
   const angebote = offeneAngebote();
   const pl = eu?.pruefliste || [];
   const belegPunkt = pl.find(p => p.aktion === "ausgaben" && p.stufe === "warn" && /Beleg/.test(p.text));
@@ -2802,6 +2817,9 @@ async function renderStart() {
   const wichtig = [];
   if (state.absender && !state.absender.vollstaendig) wichtig.push(["rot", "⚙ Angaben für Rechnungen fehlen", `data-start="einstellungen"`]);
   if (ueber.length) wichtig.push(["rot", `€ ${ueber.length} Rechnung${ueber.length === 1 ? "" : "en"} überfällig`, `data-start="zu-karte" data-ziel=".start-karte.rot"`]);
+  for (const r of offen.filter(r => r.vorFeier !== null).slice(0, 3))
+    wichtig.push([r.vorFeier <= 3 ? "rot" : "gelb", `💶 Anzahlung ${esc(r.kunde.name.split(" ")[0])} offen – Feier ${feierWann(r.vorFeier)}`,
+      `data-start="zu-karte" data-ziel='.start-karte[data-rechnung="${r.id}"]'`]);
   const heuteFaellig = offen.filter(r => r.ziel && r.ziel.rest === 0).length;
   if (heuteFaellig) wichtig.push(["gelb", `€ ${heuteFaellig} heute fällig`, `data-start="zu-karte" data-ziel=".start-karte.gelb"`]);
   if (faellig.length) wichtig.push(["gelb", `↻ ${faellig.length} Abo${faellig.length === 1 ? "" : "s"} fällig`, `data-start="ausgaben"`]);
@@ -2863,9 +2881,9 @@ async function renderStart() {
       const st = !r.ziel ? "" : r.ziel.rest < 0 ? "rot" : r.ziel.rest <= 3 ? "gelb" : "gruen";
       const m = r.mahnungen || [];
       return `<div class="start-karte ${st}" data-rechnung="${r.id}"><div class="z1"><span>${avatar(r.kunde.name, true)}${esc(r.kunde.name)}</span><span>${(r.teilzahlungen || []).length ? `noch ${euroCent(offenRest(r))}` : euroCent(r.gesamt)}</span></div>
-        <small>${artChip(r)}Rechnung ${esc(r.nummer)} · ${r.ziel ? (r.ziel.rest < 0 ? `<b>${-r.ziel.rest} ${-r.ziel.rest === 1 ? "Tag" : "Tage"} überfällig</b>` : r.ziel.rest === 0 ? "heute fällig" : `fällig in ${r.ziel.rest} ${r.ziel.rest === 1 ? "Tag" : "Tagen"}`) : "ohne Frist"}${m.length ? ` · ${MAHN_KURZ[m.at(-1).stufe]} ${fmtDate(m.at(-1).datum)}` : ""}</small>
-        <div class="k">${r.ziel && r.ziel.rest < 0 && m.length < 3 ? `<button type="button" class="small" data-start="mahnen">${NAECHSTE_MAHNUNG[m.length]}</button>` : ""}
-          ${r.ziel && r.ziel.rest < 0 ? `<button type="button" class="small secondary start-wa" data-start="wa-erinnern" title="Zahlungserinnerung bzw. Mahnung per WhatsApp schicken">WhatsApp</button>` : ""}
+        <small>${artChip(r)}Rechnung ${esc(r.nummer)} · ${r.ziel ? (r.ziel.rest < 0 ? `<b>${-r.ziel.rest} ${-r.ziel.rest === 1 ? "Tag" : "Tage"} überfällig</b>` : r.ziel.rest === 0 ? "heute fällig" : `fällig in ${r.ziel.rest} ${r.ziel.rest === 1 ? "Tag" : "Tagen"}`) : "ohne Frist"}${m.length ? ` · ${MAHN_KURZ[m.at(-1).stufe]} ${fmtDate(m.at(-1).datum)}` : ""}${r.vorFeier !== null ? ` · <b class="anz-feier">Feier ${feierWann(r.vorFeier)}</b>` : ""}</small>
+        <div class="k">${((r.ziel && r.ziel.rest < 0) || (r.vorFeier !== null && !m.length)) && m.length < 3 ? `<button type="button" class="small" data-start="mahnen">${NAECHSTE_MAHNUNG[m.length]}</button>` : ""}
+          ${(r.ziel && r.ziel.rest < 0) || r.vorFeier !== null ? `<button type="button" class="small secondary start-wa" data-start="wa-erinnern" title="Zahlungserinnerung bzw. Mahnung per WhatsApp schicken">WhatsApp</button>` : ""}
           ${OHNE_UEBERWEISUNG.test(r.zahlungsbedingung || "") ? "" : `<button type="button" class="small secondary" data-start="qr">QR</button>`}
           <button type="button" class="small secondary" data-start="bezahlt">✓ Bezahlt</button>
           <button type="button" class="small secondary" data-start="zahlung" title="Zahlung eingegangen – auch Teilzahlung">€ Teilzahlung</button></div></div>`;
