@@ -4,8 +4,9 @@ Je Jahr (Tabelle preislisten, Spalte daten als JSON):
 - leistungen: {name, art, preis, stunden, weitere, baustein}
     art "grund":    Grundpreis `preis` inkl. `stunden` Std., jede weitere Stunde `weitere`
     art "stunde":   `preis` je Stunde, mindestens `stunden` Std.
-    art "pauschal": Pauschale `preis` bis `stunden` Std. (z. B. Kofferjob), darüber je Stunde `weitere`
-    art "fest":     Festpreis `preis` – egal wie lange (seit 1.25)
+    art "fest":     Pauschal `preis` – egal wie lange (seit 1.25, bis 1.27.0 „Festpreis“)
+    art "pauschal": bis 1.27.0 Pauschale bis `stunden` Std., darüber je Stunde `weitere` – wird beim Lesen zu
+                    „grund“ (mit Stunden und Preis je weitere Stunde, rechnet genauso) oder „fest“ (sonst)
     baustein:       Rechnungsposten (textbausteine.id), zu dem die Leistung gehört – sonst passt der Name
 - extras:     {name, preis, je ("pauschal" | "stunde"), wahl (im Angebot als Wahl-Position)}
 - zuschlaege: Regeln wie in zuschlaege.py (Silvester, Feiertag …)
@@ -64,6 +65,8 @@ def _leistung(l, streng):
         baustein = int(l.get("baustein")) if l.get("baustein") not in (None, "") else None
     except (TypeError, ValueError):
         baustein = None
+    if art == "pauschal":   # seit 1.27.1: Pauschal heißt „egal wie lange“ – ohne Stunden
+        art = "grund" if stunden and weitere else "fest"
     if art == "fest":
         stunden, weitere = 0.0, None
     return {"name": name, "art": art, "preis": preis or 0.0, "stunden": stunden or 0.0,
@@ -276,12 +279,10 @@ def _std(h):
 def leistung_text(l):
     """(Preis, Erklärung) für das Blatt."""
     if l["art"] == "fest":
-        return _euro(l["preis"]), "Festpreis – unabhängig von der Dauer"
+        return _euro(l["preis"]), "pauschal – unabhängig von der Dauer"
     if l["art"] == "stunde":
         return f"{_euro(l['preis'])} / Std.", (f"mindestens {_std(l['stunden'])}" if l["stunden"] else "")
     weitere = f", jede weitere Stunde {_euro(l['weitere'])}" if l.get("weitere") else ""
-    if l["art"] == "pauschal":
-        return _euro(l["preis"]), (f"pauschal bis {_std(l['stunden'])}{weitere}" if l["stunden"] else "pauschal")
     return f"ab {_euro(l['preis'])}" if l.get("weitere") else _euro(l["preis"]), (
         f"inklusive {_std(l['stunden'])}{weitere}" if l["stunden"] else weitere.lstrip(", ").capitalize())
 

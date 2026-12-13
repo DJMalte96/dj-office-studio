@@ -2,6 +2,9 @@
 
 Wird nach einem Update einmal in der App gezeigt. Je Version eine Überschrift „## x.y.z“ und Punkte mit „- “.
 
+## 1.27.1
+- **Pauschal:** Im Preiskalkulator ist „Pauschal“ jetzt ein Betrag ohne Stunden – egal wie lange. Deine Preise bleiben gleich.
+
 ## 1.27.0
 - **Eigenbeleg:** Keine Quittung vom Parkautomaten oder Kassenbon verloren? Bei der Ausgabe auf „Eigenbeleg erstellen“ tippen, kurz eintragen warum, mit dem Finger unterschreiben – fertig ist der Ersatzbeleg.
 - **Steuerbescheid:** Kommt Post vom Finanzamt, trägst du den Bescheid unter Finanzen ein oder lädst ihn hoch. Die App vergleicht ihn mit deinen Zahlen, übernimmt die neuen Vorauszahlungen und erinnert dich an die Einspruchsfrist.

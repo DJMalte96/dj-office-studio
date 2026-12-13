@@ -318,3 +318,34 @@ def test_bescheid_erinnerungen(client):
 def test_bescheid_lesen_api(client):
     r = client.post("/api/steuerbescheide/lesen", data={"datei": (io.BytesIO(b"kein pdf"), "x.pdf")}, content_type="multipart/form-data")
     assert r.status_code == 400
+
+
+# ---------- 1.27.1: jede Datei mit Versionskennung ----------
+
+def test_alle_skripte_mit_versionskennung(client):
+    """Neue Skripte (z. B. preisliste.js seit 1.24) bekamen kein ?v= – der Browser nutzte nach dem Update die alte Fassung."""
+    import re
+    html = client.get("/").get_data(as_text=True)
+    dateien = re.findall(r'(?:src|href)="static/([\w.-]+\.(?:js|css))([^"]*)"', html)
+    assert len(dateien) >= 30
+    assert [n for n, q in dateien if not re.fullmatch(r"\?v=[0-9a-f]{10}", q)] == []
+    assert "preisliste.js" in {n for n, _ in dateien}
+
+
+# ---------- 1.27.1: Pauschal ohne Stunden ----------
+
+@pytest.mark.parametrize("alt, art, stunden, weitere", [
+    ({"art": "pauschal", "preis": 350, "stunden": None, "weitere": None}, "fest", 0, None),       # Kofferjob ohne Stunden
+    ({"art": "pauschal", "preis": 350, "stunden": 7, "weitere": None}, "fest", 0, None),          # Stunden ohne Preis: egal wie lange
+    ({"art": "pauschal", "preis": 350, "stunden": 5, "weitere": 60}, "grund", 5, 60),            # rechnet wie bisher
+])
+def test_alte_pauschale_wird_umgestellt(client, alt, art, stunden, weitere):
+    import preisliste
+    vorher = {h: 350 + max(h - (alt["stunden"] or 0), 0) * (alt["weitere"] or 0) if alt["stunden"] else 350 for h in (3, 5, 8)}
+    db_daten = json.dumps({"leistungen": [alt | {"name": "Kofferjob"}]})
+    with db.connect() as con:
+        con.execute("INSERT INTO preislisten (jahr, daten) VALUES (?, ?)", (Y, db_daten))
+    l = preisliste.alle()[Y]["leistungen"][0]
+    assert (l["art"], l["stunden"], l["weitere"]) == (art, stunden, weitere)
+    assert {h: preisliste.preis_fuer(l, h) for h in (3, 5, 8)} == vorher                         # Preise bleiben gleich
+    assert preisliste._leistung(alt | {"name": "K"}, True)["art"] == art

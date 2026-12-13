@@ -307,8 +307,7 @@ Unter **Angebote → Preiskalkulator** steht deine Preisliste – nur für dich,
 - **Leistungen** mit Preisart:
   - **Grundpreis + Überstunden** – z. B. Hochzeit 900 € inkl. 6 Std., jede weitere Stunde 90 €,
   - **Stundenweise** – z. B. 85 € je Std., mindestens 3 Std.,
-  - **Pauschal** – z. B. Kofferjob 350 € bis 5 Std., darüber 60 € je Stunde,
-  - **Festpreis (ohne Stunden)** – z. B. Trauung 400 €, egal wie lange.
+  - **Pauschal (egal wie lange)** – z. B. Kofferjob 350 € oder Trauung 400 €, ohne Stunden.
 
   Daneben stehen ein Beispiel („8 Std. = 1.080 €“), der Preis aus dem Vorjahr und was du laut deinen Rechnungen **bisher im Schnitt** genommen hast. Eine Leistung gehört zum gleichnamigen Rechnungsposten – heißt er anders, wählst du ihn unter dem Namen aus.
 - **Extras** – z. B. Lichtpaket, zweites Funkmikrofon oder Nebelmaschine, pauschal oder je Stunde. „Als Wahl-Position“ stehen sie im Angebot zum Ankreuzen.
@@ -326,13 +325,13 @@ Bereits geschriebene Angebote, Verträge und Rechnungen ändern sich nie, wenn d
 
 ### Schnell-Angebot
 
-**⚡ Schnell-Angebot** (unter Angebote und im Preiskalkulator, sobald die Preisliste Leistungen hat) macht ein Angebot in wenigen Klicks: **Tag der Feier** eintragen, **Leistung** wählen, Uhrzeiten angeben (das Ende schlägt die App aus den Stunden der Liste vor; beim Festpreis entfällt es) und **Extras** ankreuzen. Darunter steht sofort die Rechnung: Leistung, Extras, ein passender Zuschlag (z. B. Silvester 50 %) und die Summe; Extras „als Wahl-Position“ stehen zur Wahl daneben. **Angebot erstellen** öffnet das fertige Angebot im Editor – du trägst nur noch Kunde und Ort ein (dann auch **＋ Anfahrt**) und speicherst.
+**⚡ Schnell-Angebot** (unter Angebote und im Preiskalkulator, sobald die Preisliste Leistungen hat) macht ein Angebot in wenigen Klicks: **Tag der Feier** eintragen, **Leistung** wählen, Uhrzeiten angeben (das Ende schlägt die App aus den Stunden der Liste vor; bei Pauschal entfällt es) und **Extras** ankreuzen. Darunter steht sofort die Rechnung: Leistung, Extras, ein passender Zuschlag (z. B. Silvester 50 %) und die Summe; Extras „als Wahl-Position“ stehen zur Wahl daneben. **Angebot erstellen** öffnet das fertige Angebot im Editor – du trägst nur noch Kunde und Ort ein (dann auch **＋ Anfahrt**) und speicherst.
 
 ![Screenshot: Schnell-Angebot](docs/bilder/schnell-angebot.png)
 
 ### Preisblatt für Kunden
 
-**📄 Preisblatt für Kunden …** im Preiskalkulator macht aus der Preisliste des gewählten Jahres ein PDF zum Verschicken – im Aussehen deiner Rechnungen (beim Stil „Bisher“ im Stil „Klassisch“). Du hakst an, welche Leistungen und Extras draufkommen und ob Zuschläge und Anfahrt dabei sind, und kannst Überschrift und einen Hinweis unten (z. B. Frühbucher-Rabatt) ändern. Die Preise stehen als lesbarer Text da: „ab 890 € – inklusive 6 Stunden, jede weitere Stunde 90 €“, „95 € / Std. – mindestens 4 Stunden“, „250 € – Festpreis“. Als Kleinunternehmer steht darunter, dass es Endpreise sind, sonst „zzgl. 19 % Umsatzsteuer“. Der Preiskalkulator selbst – mit Vorjahrespreisen und Schnitt – bleibt privat.
+**📄 Preisblatt für Kunden …** im Preiskalkulator macht aus der Preisliste des gewählten Jahres ein PDF zum Verschicken – im Aussehen deiner Rechnungen (beim Stil „Bisher“ im Stil „Klassisch“). Du hakst an, welche Leistungen und Extras draufkommen und ob Zuschläge und Anfahrt dabei sind, und kannst Überschrift und einen Hinweis unten (z. B. Frühbucher-Rabatt) ändern. Die Preise stehen als lesbarer Text da: „ab 890 € – inklusive 6 Stunden, jede weitere Stunde 90 €“, „95 € / Std. – mindestens 4 Stunden“, „250 € – pauschal – unabhängig von der Dauer“. Als Kleinunternehmer steht darunter, dass es Endpreise sind, sonst „zzgl. 19 % Umsatzsteuer“. Der Preiskalkulator selbst – mit Vorjahrespreisen und Schnitt – bleibt privat.
 
 ![Screenshot: Preisblatt – Auswahl](docs/bilder/preisblatt-auswahl.png)
 

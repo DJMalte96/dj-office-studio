@@ -2,6 +2,14 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.27.1 – 2026-12-13
+
+### Geändert
+- **Preiskalkulator: „Pauschal“ ohne Stunden** – ein Betrag, egal wie lange (bisher „Festpreis“). Die doppelte Preisart fällt weg. Bestehende Pauschalen werden umgestellt, ohne dass sich ein Preis ändert: ohne Preis je weitere Stunde zu „Pauschal“, mit Stunden und Preis je weitere Stunde zu „Grundpreis + Überstunden“ (rechnete schon bisher genauso).
+
+### Behoben
+- Nach einem Update konnte der Browser (z. B. in Home Assistant) noch alte Fassungen neuerer Programmteile nutzen – etwa den Preiskalkulator ohne „Festpreis“. Jetzt bekommt jede Datei eine Versionskennung und wird nach jedem Update neu geladen.
+
 ## 1.27.0 – 2026-12-13
 
 ### Neu

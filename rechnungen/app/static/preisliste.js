@@ -1,12 +1,12 @@
 "use strict";
 /* Seit 1.24: Preiskalkulator – eine Preisliste je Jahr (Angebote → Preiskalkulator, nur für dich).
-   - Leistungen (Grundpreis + Überstunden, stundenweise, pauschal, Festpreis ohne Stunden), Extras, Zuschläge und Anfahrt je Jahr.
+   - Leistungen (Grundpreis + Überstunden, stundenweise, pauschal ohne Stunden), Extras, Zuschläge und Anfahrt je Jahr.
    - Es gilt das Jahr der Feier. Fehlt es, gilt das letzte Jahr davor (sonst das nächste danach).
    - Im Angebot und in der Rechnung: Preis-Vorschlag beim Rechnungsposten, „＋ Extra“, Anfahrt nach der Liste und
      „＋ Überstunden“ bei Rechnungen aus einem Angebot oder Vertrag. Geschriebene Belege ändern sich nie. */
 
 const kalk = { daten: null, jahr: null, timer: 0, nr: 0, neu: false };
-const KALK_ARTEN = { grund: "Grundpreis + Überstunden", stunde: "Stundenweise", pauschal: "Pauschal", fest: "Festpreis (ohne Stunden)" };
+const KALK_ARTEN = { grund: "Grundpreis + Überstunden", stunde: "Stundenweise", fest: "Pauschal (egal wie lange)" };   // seit 1.27.1: Pauschal ohne Stunden
 
 /* Eingabe „1.080,50“ oder „12,5“ oder „0.50“ → Zahl; leer → null */
 function kalkZahl(v) {
@@ -80,7 +80,7 @@ function kalkSchnitt(l) {
 function kalkBeispiel(l) {
   if (l.preis === null || l.preis === undefined) return "";
   if (l.art === "fest") return `immer ${euroGanz(l.preis)}`;
-  const h = l.art === "grund" ? (l.stunden || 4) + 2 : (l.stunden || 3) + 1;
+  const h = l.art === "grund" ? (l.stunden || 4) + 2 : (l.stunden || 3) + 1;   // stundenweise: eine Stunde über dem Minimum
   return `${kalkStd(h)} Std. = ${euroGanz(kalkPreis(l, h))}`;
 }
 
@@ -97,10 +97,10 @@ function kalkLeistungZeile(l) {
   const tbs = state.textbausteine || [];
   const zahl = (k, v, cls, label) => `<input class="${cls} kl-${k}" inputmode="decimal" value="${esc(kalkText(v))}" aria-label="${label}">`;
   const felder = l.art === "fest"
-    ? `${zahl("preis", l.preis, "b", "Festpreis")} <span>€ – egal wie lange</span>`
+    ? `${zahl("preis", l.preis, "b", "Pauschalpreis")} <span>€ – egal wie lange</span>`
     : l.art === "stunde"
     ? `${zahl("preis", l.preis, "b", "Preis je Stunde")} <span>€ je Std., mind.</span> ${zahl("stunden", l.stunden, "h", "Mindeststunden")} <span>Std.</span>`
-    : `${zahl("preis", l.preis, "b", l.art === "grund" ? "Grundpreis" : "Pauschale")} <span>€ ${l.art === "grund" ? "inkl." : "bis"}</span>
+    : `${zahl("preis", l.preis, "b", "Grundpreis")} <span>€ inkl.</span>
        ${zahl("stunden", l.stunden, "h", "Stunden")} <span>Std., weitere</span> ${zahl("weitere", l.weitere, "b", "Preis je weitere Stunde")} <span>€</span>`;
   return `<tr class="kalk-l">
     <td><input class="kl-name" maxlength="60" value="${esc(l.name)}" placeholder="z. B. Hochzeit" aria-label="Name der Leistung">
@@ -382,8 +382,8 @@ function kalkVorschlag(pos) {
   const h = hoursBetween($(".von", pos).value, $(".bis", pos).value) || stundenIm($(".beschreibung", pos).value);
   const gilt = kalkJahrFuer(jahr) || jahr;
   const fest = l.art === "fest";
-  const satz = fest ? `${euroGanz(l.preis)} Festpreis` : l.art === "stunde" ? `${euroGanz(l.preis)} je Std.${l.stunden ? `, mind. ${kalkStd(l.stunden)} Std.` : ""}`
-    : `${euroGanz(l.preis)}${l.stunden ? ` ${l.art === "grund" ? "inkl." : "bis"} ${kalkStd(l.stunden)} Std.` : ""}${l.weitere ? `, weitere ${euroGanz(l.weitere)}` : ""}`;
+  const satz = fest ? `${euroGanz(l.preis)} pauschal` : l.art === "stunde" ? `${euroGanz(l.preis)} je Std.${l.stunden ? `, mind. ${kalkStd(l.stunden)} Std.` : ""}`
+    : `${euroGanz(l.preis)}${l.stunden ? ` inkl. ${kalkStd(l.stunden)} Std.` : ""}${l.weitere ? `, weitere ${euroGanz(l.weitere)}` : ""}`;
   return { preis: kalkPreis(l, h || 0), h: fest ? null : h, text: `Preisliste ${gilt}: ${l.name} ${satz}` };
 }
 function kalkZeile(pos) {
@@ -430,7 +430,7 @@ function pbOeffnen() {
   $("#pb-titel").value = `Preise ${kalk.jahr}`;
   const zeile = (feld, i, x, text) => `<label class="check"><input type="checkbox" data-pb="${feld}" data-i="${i}" checked> ${esc(x.name)} <small class="hint">${esc(text)}</small></label>`;
   const preis = v => `${kalkText(v)} €`;
-  const lText = x => x.art === "fest" ? `${preis(x.preis)} fest` : x.art === "stunde" ? `${preis(x.preis)} je Std.` : preis(x.preis);
+  const lText = x => x.art === "fest" ? `${preis(x.preis)} pauschal` : x.art === "stunde" ? `${preis(x.preis)} je Std.` : preis(x.preis);
   const an = l.anfahrt || {};
   $("#pb-wahl").innerHTML = (l.leistungen.some(x => x.name) ? `<fieldset><legend>Leistungen</legend>${l.leistungen.map((x, i) => x.name ? zeile("leistungen", i, x, lText(x)) : "").join("")}</fieldset>` : "")
     + (l.extras.some(x => x.name) ? `<fieldset><legend>Extras</legend>${l.extras.map((x, i) => x.name ? zeile("extras", i, x, preis(x.preis) + (x.je === "stunde" ? " je Std." : "")) : "").join("")}</fieldset>` : "")
@@ -576,7 +576,7 @@ async function saRechnen() {
   const zuschlag = sa.zuschlag ? Math.round(basis * sa.zuschlag.prozent) / 100 : 0;
   const zeile = (t, b, cls = "") => `<tr${cls ? ` class="${cls}"` : ""}><td>${t}</td><td class="num">${b}</td></tr>`;
   $("#sa-summe").innerHTML = `<table class="sa-tab"><tbody>
-    ${zeile(`${esc(l.name)}${l.art === "fest" ? " (Festpreis)" : h ? ` – ${kalkStd(Math.ceil(h * 2) / 2)} Std.` : ""}`, euroCent(preis))}
+    ${zeile(`${esc(l.name)}${l.art === "fest" ? " (pauschal)" : h ? ` – ${kalkStd(Math.ceil(h * 2) / 2)} Std.` : ""}`, euroCent(preis))}
     ${fest.map(x => zeile(esc(x.name), euroCent(kalkExtraPreis(x, h)))).join("")}
     ${sa.zuschlag ? zeile(esc(zsText(sa.zuschlag)), euroCent(zuschlag)) : ""}
     ${zeile("Summe", euroCent(basis + zuschlag), "summe")}

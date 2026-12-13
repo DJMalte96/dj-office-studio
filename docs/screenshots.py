@@ -197,7 +197,7 @@ def _preise(h, g, f, st, k, licht, km):
         {"name": "Geburtstag", "art": "grund", "preis": g[0], "stunden": 5, "weitere": g[1]},
         {"name": "Firmenfeier", "art": "grund", "preis": f[0], "stunden": 5, "weitere": f[1]},
         {"name": "DJ stundenweise", "art": "stunde", "preis": st, "stunden": 3},
-        {"name": "Kofferjob", "art": "pauschal", "preis": k[0], "stunden": 5, "weitere": k[1]},
+        {"name": "Kofferjob", "art": "fest", "preis": k[0]},
         {"name": "Sektempfang", "art": "fest", "preis": k[0] - 70}],
         "extras": [{"name": "Lichtpaket (Uplights, Tanzfläche)", "preis": licht, "je": "pauschal", "wahl": True},
                    {"name": "Zweites Funkmikrofon", "preis": 30, "je": "pauschal", "wahl": False},

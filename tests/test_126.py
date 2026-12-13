@@ -246,7 +246,7 @@ def test_preisblatt(client):
     assert r.status_code == 200 and r.mimetype == "application/pdf"
     text = pdf_text(r.data)
     assert f"Preise {Y}" in text and "Hochzeit" in text and "ab 890 €" in text and "inklusive 6 Stunden, jede weitere Stunde 90 €" in text
-    assert "Festpreis" in text and "Silvester" in text and "Frühbucher" in text
+    assert "pauschal – unabhängig von der Dauer" in text and "Silvester" in text and "Frühbucher" in text
     assert "Geburtstag" not in text and "Nebelmaschine" not in text and "Anfahrt" not in text
     assert "Endpreise" in text      # Kleinunternehmer
     # nichts gewählt → Fehler; ungültige Auswahl → Fehler
@@ -256,8 +256,8 @@ def test_preisblatt(client):
 
 def test_preisblatt_texte():
     import preisliste
-    assert preisliste.leistung_text({"art": "pauschal", "preis": 300, "stunden": 3, "weitere": 60}) == \
-        ("300 €", "pauschal bis 3 Stunden, jede weitere Stunde 60 €")
+    assert preisliste.leistung_text({"art": "fest", "preis": 300, "stunden": 0, "weitere": None}) == \
+        ("300 €", "pauschal – unabhängig von der Dauer")
     assert preisliste.leistung_text({"art": "stunde", "preis": 95.5, "stunden": 1}) == ("95,50 € / Std.", "mindestens 1 Stunde")
     assert preisliste.leistung_text({"art": "grund", "preis": 500, "stunden": 0, "weitere": None}) == ("500 €", "")
     assert preisliste.zuschlag_text({"art": "wochentag", "wert": "6", "prozent": 10}) == ("10 %", "am Sonntag")

@@ -38,7 +38,7 @@ def lauf(pg, URL, ok, ENGINE, B, DATEIEN):
     s = pg.inner_text("#sa-summe")
     ok(f"Summe mit Silvester-Zuschlag: {s!r}", "1.380,00" in s and "Silvester" in s and "zur Wahl" in s)
     pg.select_option("#sa-leistung", label="Kofferjob"); pg.wait_for_timeout(500)
-    ok("Festpreis: keine Uhrzeiten", pg.locator("#sa-zeit").is_hidden() and "Festpreis" in pg.inner_text("#sa-summe"))
+    ok("Festpreis: keine Uhrzeiten", pg.locator("#sa-zeit").is_hidden() and "(pauschal)" in pg.inner_text("#sa-summe"))
     pg.select_option("#sa-leistung", label="Hochzeit"); pg.fill("#sa-von", "20:00"); pg.wait_for_timeout(500)
     pg.click("#sa-ok"); pg.wait_for_timeout(2000)
     pos = pg.locator("#positionen .pos")
