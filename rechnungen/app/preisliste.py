@@ -5,6 +5,7 @@ Je Jahr (Tabelle preislisten, Spalte daten als JSON):
     art "grund":    Grundpreis `preis` inkl. `stunden` Std., jede weitere Stunde `weitere`
     art "stunde":   `preis` je Stunde, mindestens `stunden` Std.
     art "pauschal": Pauschale `preis` bis `stunden` Std. (z. B. Kofferjob), darüber je Stunde `weitere`
+    art "fest":     Festpreis `preis` – egal wie lange (seit 1.25)
     baustein:       Rechnungsposten (textbausteine.id), zu dem die Leistung gehört – sonst passt der Name
 - extras:     {name, preis, je ("pauschal" | "stunde"), wahl (im Angebot als Wahl-Position)}
 - zuschlaege: Regeln wie in zuschlaege.py (Silvester, Feiertag …)
@@ -24,7 +25,7 @@ import zuschlaege
 
 bp = Blueprint("preisliste", __name__)
 
-ARTEN = ("grund", "stunde", "pauschal")
+ARTEN = ("grund", "stunde", "pauschal", "fest")
 MAX_ZEILEN = 50
 JAHR_MIN, JAHR_MAX = 2000, 2100
 
@@ -63,6 +64,8 @@ def _leistung(l, streng):
         baustein = int(l.get("baustein")) if l.get("baustein") not in (None, "") else None
     except (TypeError, ValueError):
         baustein = None
+    if art == "fest":
+        stunden, weitere = 0.0, None
     return {"name": name, "art": art, "preis": preis or 0.0, "stunden": stunden or 0.0,
             "weitere": None if art == "stunde" else weitere, "baustein": baustein}
 
@@ -159,6 +162,8 @@ def liste_fuer(jahr, a=None):
 
 def preis_fuer(leistung, stunden):
     """Preis einer Leistung für diese Dauer – angefangene halbe Stunden zählen voll."""
+    if leistung["art"] == "fest":
+        return round(leistung["preis"], 2)
     h = math.ceil(max(float(stunden or 0), 0) * 2) / 2
     if leistung["art"] == "stunde":
         return round(max(h, leistung["stunden"]) * leistung["preis"], 2)

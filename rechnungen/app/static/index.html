@@ -272,6 +272,7 @@
           <h2>Alle Angebote</h2>
           <div class="row">
             <button type="button" id="btn-angebot-import" class="secondary">⇪ Alte Angebote importieren</button>
+            <button type="button" class="secondary" data-schnell hidden title="Leistung, Tag und Uhrzeit wählen, Extras ankreuzen – Preis, Zuschlag und Summe kommen aus deiner Preisliste">⚡ Schnell-Angebot</button>
             <button type="button" id="btn-angebot-neu">＋ Neues Angebot</button>
           </div>
         </div>
@@ -302,7 +303,8 @@
         <div class="kalk-kopf">
           <div><h2>Preiskalkulator</h2>
             <p class="hint">Deine Preise je Jahr an einem Ort – nur für dich. Angebot und Rechnung schlagen sie dir vor; bereits geschriebene Belege ändern sich nie.</p></div>
-          <span class="mini-hinweis kalk-status" id="kalk-status" role="status"></span>
+          <span class="kalk-kopf-rechts"><span class="mini-hinweis kalk-status" id="kalk-status" role="status"></span>
+            <button type="button" class="small secondary" data-schnell hidden>⚡ Schnell-Angebot</button></span>
         </div>
         <div class="kalk-jahre" id="kalk-jahre"></div>
         <div class="kalk-neu" id="kalk-neu" hidden></div>
@@ -847,6 +849,7 @@
           <p class="mini-hinweis">Doppelte Mails werden erkannt – du kannst denselben Ordner später einfach noch einmal importieren.</p>
         </div>
       </div>
+      <div class="card doppelt-karte hidden" id="doppelt-karte" aria-live="polite"></div>
       <div class="card hidden" id="ausgaben-neu-karte">
         <div class="row between"><h2>Neu – bitte prüfen <span class="h2-sub" id="ausgaben-neu-anzahl"></span></h2>
           <button type="button" id="alle-pruefen">Alle nacheinander prüfen →</button></div>
@@ -1067,8 +1070,10 @@
         </div>
         <div>
           <div class="card" id="euer-pruefliste-karte">
-            <h2>Prüfliste vor dem Export</h2>
-            <ul class="pruefliste" id="euer-pruefliste"></ul>
+            <h2 id="checkliste-titel">Checkliste vor der Steuererklärung</h2>
+            <div class="cl-fortschritt" id="checkliste-stand"></div>
+            <ul class="pruefliste checkliste" id="euer-pruefliste"></ul>
+            <div class="knopf-zeile cl-knoepfe" id="checkliste-knoepfe"></div>
           </div>
           <div class="card">
             <h2>Export für den Steuerberater</h2>
@@ -1603,6 +1608,20 @@
       <p class="hint" id="extra-jahr"></p>
       <div class="extra-liste" id="extra-liste"></div>
       <div class="actions"><button type="button" class="secondary" data-extra-zu>Schließen</button></div>
+    </form>
+  </dialog>
+  <dialog id="schnell-dialog" class="dialog">
+    <form method="dialog" autocomplete="off">
+      <h2>Schnell-Angebot</h2>
+      <p class="hint">Aus deiner Preisliste – es gilt die Liste des Jahres der Feier. Kunde und Ort trägst du danach im Angebot ein.</p>
+      <div class="sa-felder">
+        <label>Tag der Feier <input type="date" id="sa-datum"></label>
+        <label>Leistung <select id="sa-leistung"></select></label>
+        <div class="sa-zeit" id="sa-zeit"><label>von <input type="time" id="sa-von"></label><label>bis <input type="time" id="sa-bis"></label></div>
+      </div>
+      <fieldset class="sa-extras-feld" id="sa-extras-feld"><legend>Extras</legend><div id="sa-extras"></div></fieldset>
+      <div class="sa-summe" id="sa-summe" aria-live="polite"></div>
+      <div class="actions"><button type="button" class="secondary" data-sa-zu>Abbrechen</button><button type="button" id="sa-ok">Angebot erstellen</button></div>
     </form>
   </dialog>
   <dialog id="mahn-dialog" class="dialog">

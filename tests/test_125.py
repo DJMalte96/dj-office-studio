@@ -128,3 +128,85 @@ def test_sicherung_einspielen_mit_veraenderter_kette(client, tmp_path):
     with db.connect() as con:   # Sperre ist danach wieder da
         with pytest.raises(sqlite3.IntegrityError):
             con.execute("DELETE FROM buchungsprotokoll")
+
+
+# ---------- Preiskalkulator: Festpreis ohne Stunden ----------
+
+def test_festpreis_ohne_stunden(client):
+    import preisliste
+    liste = {"leistungen": [{"name": "Kofferjob fest", "art": "fest", "preis": "400", "stunden": 5, "weitere": 50}],
+             "extras": [], "zuschlaege": [], "anfahrt": {"satz": 0.5}}
+    r = client.put("/api/preislisten/2026", json={"liste": liste})
+    assert r.status_code == 200, r.get_json()
+    l = r.get_json()["listen"]["2026"]["leistungen"][0]
+    assert l == {"name": "Kofferjob fest", "art": "fest", "preis": 400.0, "stunden": 0.0, "weitere": None, "baustein": None}
+    assert preisliste.preis_fuer(l, 0) == preisliste.preis_fuer(l, 3) == preisliste.preis_fuer(l, 11) == 400.0
+    # neues Jahr mit Erhöhung: auch der Festpreis steigt
+    assert client.post("/api/preislisten/2027/neu", json={"prozent": 10, "runden": 5}).status_code == 200
+    assert client.get("/api/preislisten").get_json()["listen"]["2027"]["leistungen"][0]["preis"] == 440.0
+
+
+# ---------- Doppelt bezahlt? ----------
+
+def _ausgabe(client, **w):
+    werte = {"belegdatum": "2026-05-03", "lieferant": "Musikhaus Klang", "betrag": "129", "kategorie": "technik", "notiz": "Quittung verloren"} | w
+    r = client.post("/api/ausgaben", json=werte)
+    assert r.status_code == 201, r.get_json()
+    return r.get_json()["id"]
+
+
+def test_doppelt_bezahlt(client):
+    a = _ausgabe(client)
+    b = _ausgabe(client, belegdatum="2026-05-06", lieferant="MUSIKHAUS-Klang")   # Schreibweise egal
+    _ausgabe(client, belegdatum="2026-05-30")                                      # zu weit weg
+    _ausgabe(client, belegdatum="2026-05-04", betrag="130")                        # anderer Betrag
+    _ausgabe(client, belegdatum="2026-05-04", lieferant="Parkhaus")                # anderer Lieferant
+    p = client.get("/api/ausgaben/doppelt?jahr=2026").get_json()
+    assert [(x["a"]["id"], x["b"]["id"]) for x in p] == [(a, b)]
+    assert p[0]["a"]["betrag"] == 129 and p[0]["b"]["datum"] == "2026-05-06"
+    assert client.get("/api/ausgaben/doppelt?jahr=2025").get_json() == []
+    # „Beides richtig“ → nicht mehr gemeldet
+    assert client.post("/api/ausgaben/kein-doppel", json={"a": b, "b": a}).status_code == 200
+    assert client.get("/api/ausgaben/doppelt").get_json() == []
+    assert client.post("/api/ausgaben/kein-doppel", json={"a": a, "b": a}).status_code == 400
+    assert client.post("/api/ausgaben/kein-doppel", json={"a": "x"}).status_code == 400
+    # dieselbe Datei (aufgeteilt o. Ä.) zählt nicht, Papierkorb auch nicht
+    c = _ausgabe(client, lieferant="Kabelwelt", betrag="20")
+    d = _ausgabe(client, lieferant="Kabelwelt", betrag="20", belegdatum="2026-05-05")
+    with db.connect() as con:
+        con.execute("UPDATE ausgaben SET beleg_pruefsumme = 'gleich' WHERE id IN (?, ?)", (c, d))
+    e = _ausgabe(client, lieferant="Lichtladen", betrag="55")
+    _ausgabe(client, lieferant="Lichtladen", betrag="55", belegdatum="2026-05-02")
+    client.delete(f"/api/ausgaben/{e}")
+    assert client.get("/api/ausgaben/doppelt").get_json() == []
+
+
+# ---------- Jahres-Checkliste ----------
+
+def test_checkliste(client):
+    c = client.get("/api/finanzen/euer?jahr=2026").get_json()["checkliste"]
+    assert c["jahr"] == 2026 and 0 < c["erledigt"] < c["gesamt"]
+    texte = [p["text"] for p in c["punkte"]]
+    assert "Keine doppelt erfassten Ausgaben gefunden" in texte and "Alle Abo-Abbuchungen bestätigt" in texte
+    assert any(p["stufe"] == "warn" and "Sicherung" in p["text"] for p in c["punkte"])   # noch nie gesichert
+    haken = [p for p in c["punkte"] if p["stufe"] == "haken"]
+    assert [p["schluessel"] for p in haken] == ["konto", "bar", "privat"] and not any(p["an"] for p in haken)
+    # doppelt bezahlt taucht auf
+    _ausgabe(client)
+    _ausgabe(client, belegdatum="2026-05-04")
+    c2 = client.get("/api/finanzen/euer?jahr=2026").get_json()["checkliste"]
+    assert any(p["stufe"] == "warn" and "doppelt" in p["text"] and p["aktion"] == "ausgaben" for p in c2["punkte"])
+    # abhaken – je Jahr
+    r = client.put("/api/checkliste/2026/haken", json={"schluessel": "konto", "an": True})
+    assert r.status_code == 200 and r.get_json()["erledigt"] == c2["erledigt"] + 1
+    assert [p["an"] for p in r.get_json()["punkte"] if p["stufe"] == "haken"] == [True, False, False]
+    assert not any(p.get("an") for p in client.get("/api/finanzen/euer?jahr=2025").get_json()["checkliste"]["punkte"])
+    r = client.put("/api/checkliste/2026/haken", json={"schluessel": "konto", "an": False})
+    assert r.get_json()["erledigt"] == c2["erledigt"]
+    assert client.put("/api/checkliste/2026/haken", json={"schluessel": "irgendwas", "an": True}).status_code == 400
+    # geprüfte Sicherung und Datencheck → erledigt
+    pruefung.sicherung_merken(True, "ok", "probe")
+    pruefung.daten_jetzt("test")
+    c3 = client.get("/api/finanzen/euer?jahr=2026").get_json()["checkliste"]
+    assert any(p["stufe"] == "ok" and p["text"].startswith("Sicherung geprüft") for p in c3["punkte"])
+    assert any(p["stufe"] == "ok" and p["text"].startswith("Datencheck ohne Probleme") for p in c3["punkte"])

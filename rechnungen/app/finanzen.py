@@ -516,6 +516,76 @@ def ausgaben_liste():
     return jsonify(_mit_sperre(liste(jahr if jahr and jahr.isdigit() else None)))
 
 
+# ---------- Seit 1.25: Doppelt bezahlt? ----------
+
+DOPPELT_TAGE = 7
+
+
+def _wer(name):
+    return re.sub(r"[\W_]+", "", (name or "").lower())
+
+
+def doppelt_bezahlt(jahr=None):
+    """Übernommene Ausgaben mit gleichem Lieferanten und Betrag, höchstens 7 Tage auseinander, aus verschiedenen Belegen
+    (z. B. dieselbe Rechnung einmal per Mail und einmal als Foto). Nur ein Hinweis – gelöscht wird nichts.
+    Nicht gemeldet: Teile desselben aufgeteilten Belegs, dieselbe Datei und Paare, die als „beides richtig“ markiert sind.
+    jahr: nur Paare, bei denen mindestens eine Ausgabe in diesem EÜR-Jahr liegt."""
+    with db.connect() as con:
+        zeilen = [dict(r) for r in con.execute(
+            "SELECT id, lieferant, beschreibung, betrag, belegdatum, bezahlt_am, beleg_name, beleg_pruefsumme, teil_von,"
+            f" {AUS_JAHR} AS jahr FROM ausgaben WHERE status = 'ok' AND betrag IS NOT NULL AND betrag > 0")]
+        nein = {(r[0], r[1]) for r in con.execute("SELECT a, b FROM ausgaben_kein_doppel")}
+    gruppen = {}
+    for z in zeilen:
+        try:
+            z["tag"] = date.fromisoformat((z["bezahlt_am"] or z["belegdatum"] or "")[:10])
+        except ValueError:
+            continue
+        if _wer(z["lieferant"]):
+            gruppen.setdefault((_wer(z["lieferant"]), round(z["betrag"], 2)), []).append(z)
+    paare = []
+    for liste in gruppen.values():
+        liste.sort(key=lambda z: (z["tag"], z["id"]))
+        for i, a in enumerate(liste):
+            for b in liste[i + 1:]:
+                if (b["tag"] - a["tag"]).days > DOPPELT_TAGE:
+                    break
+                x, y = sorted((a["id"], b["id"]))
+                if (x, y) in nein or (a["beleg_pruefsumme"] and a["beleg_pruefsumme"] == b["beleg_pruefsumme"]):
+                    continue
+                if ({a["id"], a["teil_von"]} - {None}) & ({b["id"], b["teil_von"]} - {None}):   # Teile eines aufgeteilten Belegs
+                    continue
+                if jahr and str(jahr) not in (a["jahr"], b["jahr"]):
+                    continue
+                paare.append({"a": _doppelt_teil(a), "b": _doppelt_teil(b)})
+    return sorted(paare, key=lambda p: p["a"]["datum"], reverse=True)
+
+
+def _doppelt_teil(z):
+    return {"id": z["id"], "lieferant": z["lieferant"], "beschreibung": z["beschreibung"] or "", "betrag": z["betrag"],
+            "datum": z["tag"].isoformat(), "beleg": z["beleg_name"] or "", "jahr": z["jahr"]}
+
+
+@bp.get("/api/ausgaben/doppelt")
+def doppelt_api():
+    jahr = request.args.get("jahr")
+    return jsonify(doppelt_bezahlt(jahr if jahr and jahr.isdigit() else None))
+
+
+@bp.post("/api/ausgaben/kein-doppel")
+def kein_doppel():
+    d = request.get_json(silent=True) or {}
+    try:
+        a, b = sorted((int(d.get("a")), int(d.get("b"))))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Ungültige Anfrage"}), 400
+    if a == b:
+        return jsonify({"error": "Ungültige Anfrage"}), 400
+    with db.connect() as con:
+        con.execute("INSERT OR IGNORE INTO ausgaben_kein_doppel (a, b) VALUES (?, ?)", (a, b))
+    return jsonify({"ok": True})
+
+
 def _mit_sperre(ausgaben, zu=None):
     """„gesperrt“: übernommene Ausgabe eines abgeschlossenen Jahres – nur ansehen."""
     zu = db.abgeschlossene_jahre() if zu is None else zu
@@ -1983,7 +2053,9 @@ def euer_api():
     if not jahr.isdigit():
         abort(400)
     import abschluss   # zur Laufzeit (abschluss bindet dieses Modul ein)
-    return jsonify(euer(jahr) | {"abschluss": abschluss.status(jahr)})
+    import checkliste
+    e = euer(jahr)
+    return jsonify(e | {"abschluss": abschluss.status(jahr), "checkliste": checkliste.punkte(jahr, e)})
 
 
 @bp.get("/api/finanzen/ohne-bezahltdatum")

@@ -5,6 +5,11 @@ Wird nach einem Update einmal in der App gezeigt. Je Version eine Überschrift �
 ## 1.25.0
 - **Buchungsprotokoll:** Die App schreibt jetzt jede Änderung an Rechnungen, Ausgaben und Zahlungen in ein Protokoll, das sich nicht nachträglich ändern lässt – so wie es die GoBD verlangen. Ändert jemand die Daten an der App vorbei, meldet sie das.
 - Den Stand siehst du unter Einstellungen → Datensicherung → Prüfung & Speicher.
+- **Checkliste vor der Steuererklärung:** Unter EÜR & Export siehst du je Jahr, was noch fehlt – von offenen Belegen bis zur Sicherung. Kontoauszüge & Co. hakst du selbst ab. Ist alles grün, geht es direkt zum Jahresabschluss oder an den Steuerberater.
+- **Doppelt bezahlt?** Steht dieselbe Rechnung zweimal in den Ausgaben (z. B. als Mail und als Foto), zeigt die App das oben auf der Ausgaben-Seite.
+- **Schnell-Angebot:** Leistung, Tag und Uhrzeit wählen, Extras ankreuzen – Preis, Zuschlag und Summe kommen aus deiner Preisliste. Du trägst nur noch den Kunden ein.
+- **Festpreis:** Im Preiskalkulator gibt es jetzt auch Leistungen mit festem Preis, egal wie lange.
+- **Preise veraltet?** Machst du aus einem älteren Angebot eine Rechnung, sagt dir die App, wenn deine neue Preisliste deutlich anders rechnet. Das Angebot bleibt, wie es ist.
 
 ## 1.24.0
 - **Preiskalkulator:** Unter Angebote → Preiskalkulator trägst du deine Preise ein – z. B. Hochzeit 900 € inkl. 6 Stunden, jede weitere Stunde 90 €, oder einen Kofferjob pauschal. Je Jahr eine eigene Liste; fürs nächste Jahr erhöhst du alles mit einem Klick um ein paar Prozent.

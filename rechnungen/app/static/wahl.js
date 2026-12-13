@@ -6,6 +6,7 @@ const wahlOffen = { fertig: null, pos: [] };
 /* → Liste der zu übernehmenden Positionen (feste + angehakte Wahl-Positionen, als normale Positionen) oder null bei
    „Abbrechen“. Die Einträge sind dieselben Objekte wie in a.positionen (für den Vertrag wird der Index gebraucht). */
 function wahlFragen(a) {
+  if (typeof kalkVeraltetFragen === "function" && !kalkVeraltetFragen(a)) return Promise.resolve(null);   // seit 1.25 (preisliste.js)
   const pos = a.positionen || [];
   const wahl = pos.filter(p => p.optional);
   if (!wahl.length) return Promise.resolve(pos.slice());

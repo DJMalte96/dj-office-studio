@@ -26,7 +26,7 @@
     { ziel: "#beleg-drop", tab: "ausgaben", titel: "Ausgaben und Belege",
       text: "Rechnungen, Fotos von Kassenbons oder Kauf-Mails einfach hierher ziehen – die App liest Lieferant, Datum und Betrag aus, du prüfst nur noch. Abos (Musikpool, Software) laufen über ↻ Abos." },
     { ziel: "#euer-body", karte: true, tab: "euer", titel: "EÜR und Steuerberater",
-      text: "Hier entsteht die Einnahmen-Überschuss-Rechnung. Die Prüfliste zeigt, was noch fehlt; der Export packt alles für den Steuerberater in ein ZIP. Nach Jahresende kannst du das Jahr abschließen." },
+      text: "Hier entsteht die Einnahmen-Überschuss-Rechnung. Die Checkliste zeigt, was vor der Steuererklärung noch fehlt; der Export packt alles für den Steuerberater in ein ZIP. Nach Jahresende kannst du das Jahr abschließen." },
     { ziel: "#suche-knopf", tab: "start", titel: "Schnell finden",
       text: "Die Lupe – oder Strg + K (am Mac ⌘ + K) – sucht in Rechnungen, Angeboten, Kunden und Belegen und springt direkt hin." },
     { ziel: "#sicherung-btn", karte: true, tab: "einstellungen", thema: "sicherung", titel: "Datensicherung – und fertig!",
@@ -166,6 +166,9 @@
     ["Steuer-Fristen (Vorauszahlung, Steuererklärung)", "steuerfristen", "§"],
     ["Verfahrensdokumentation (GoBD, Papierbelege wegwerfen)", "verfahrensdoku", "▤"],
     ["Bewirtung und Geschenke an Kunden", "bewirtung", "🍽"],
+    ["Schnell-Angebot aus der Preisliste", "schnell-angebot", "⚡"],
+    ["Checkliste vor der Steuererklärung (Jahr abschließen)", "checkliste", "☑"],
+    ["Doppelt bezahlt? (gleiche Ausgabe zweimal erfasst)", "ausgaben", "⧉"],
   ];
   let daten = null, treffer = [], aktiv = 0, textTreffer = { q: "", liste: [] }, textUhr = null;
   const norm = t => String(t ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -272,6 +275,8 @@
     if (ziel === "handbuch") return handbuch();
     if (ziel === "zuschlaege") { showTab("preise"); return setTimeout(() => $("#kalk-zuschlaege")?.scrollIntoView({ behavior: "smooth" }), 300); }
     if (ziel === "pruefung") return pruefungZeigen();
+    if (ziel === "schnell-angebot") { showTab("angebote"); return saOeffnen(); }
+    if (ziel === "checkliste") { showTab("euer"); return setTimeout(() => $("#euer-pruefliste-karte").scrollIntoView({ behavior: "smooth", block: "start" }), 600); }
     if (ziel === "betriebspruefung") { showTab("euer"); return setTimeout(() => $("#euer-bp").scrollIntoView({ behavior: "smooth", block: "center" }), 600); }
     if (ziel === "neuigkeiten") return $("#neu-zeigen").click();
     if (ziel === "steuerfristen") { showTab("einstellungen"); einstellungenThema("fahrten"); sfLaden(); return setTimeout(() => $("#steuerfristen-karte").scrollIntoView({ behavior: "smooth" }), 300); }

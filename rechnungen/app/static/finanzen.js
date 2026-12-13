@@ -46,6 +46,7 @@ async function ladeAusgaben() {
     jahresAuswahl($("#ausgaben-jahr"), jahre, jahr);
   } catch (e) { return toast("Laden fehlgeschlagen: " + e.message, true); }
   renderAusgaben();
+  doppeltLaden(jahr);
   ladePapierkorbAnzahl();
   ocrListeNachladen();
   if (typeof nachgelesenLaden === "function") nachgelesenLaden();   // seit 1.19.3
@@ -864,6 +865,7 @@ document.addEventListener("click", e => {
     e.preventDefault();
     if (a.dataset.pruef === "bezahlt_am") return oeffneBezahltAm();
     if (a.dataset.pruef === "ohne_beleg") return ohneBelegZeigen($("#euer-jahr")?.value);
+    if (a.dataset.pruef === "pruefung") return pruefungZeigen();   // seit 1.25: Datencheck und Sicherung
     return showTab(a.dataset.pruef);
   }
   const g = e.target.closest("[data-goto-tab]");
@@ -887,8 +889,7 @@ async function ladeEuer() {
     + `<tr class="zwischen"><td>Betriebsausgaben</td><td class="num">${euro2(d.ausgaben)}</td></tr>`
     + (d.ausgaben_zeilen.map(zeile).join("") || `<tr class="eingerueckt"><td class="hint">keine</td><td></td></tr>`)
     + `<tr class="gewinn"><td>${d.gewinn >= 0 ? "Gewinn" : "Verlust"}</td><td class="num">${euro2(d.gewinn)}</td></tr>`;
-  $("#euer-pruefliste").innerHTML = d.pruefliste.map(p => `<li class="${p.stufe}">${{ ok: "✓", warn: "⚠", info: "ℹ" }[p.stufe]} ${esc(p.text)}`
-    + (p.aktion ? ` – <a href="#" data-pruef="${p.aktion}">${p.aktion === "bezahlt_am" ? "nachtragen" : "ansehen"}</a>` : "") + "</li>").join("");
+  checklisteZeigen(d.checkliste, d.abschluss);
   $("#euer-export-jahr").textContent = ue.jahr;
   if (d.abschluss) {
     if (d.abschluss.status === "zu") abs.zu.add(Number(ue.jahr)); else abs.zu.delete(Number(ue.jahr));
@@ -2135,3 +2136,61 @@ function ruecklageText(gewinn) {
   if (!p || !(gewinn > 0)) return "";
   return `Fürs Finanzamt zurücklegen: <b>~${euroGanz(Math.round(gewinn * p / 100 / 10) * 10)}</b> (${p} % vom Gewinn)`;
 }
+
+// ======================= Doppelt bezahlt? (seit 1.25) =======================
+/* Gleicher Lieferant und Betrag, höchstens 7 Tage auseinander, aus verschiedenen Belegen – nur ein Hinweis. */
+async function doppeltLaden(jahr = fin.jahr) {
+  let paare;
+  try { paare = await api(`ausgaben/doppelt?jahr=${jahr}`); } catch (e) { return; }
+  if (jahr !== fin.jahr) return;
+  const karte = $("#doppelt-karte");
+  karte.classList.toggle("hidden", !paare.length);
+  if (!paare.length) { karte.innerHTML = ""; return; }
+  const teil = x => `${fmtDate(x.datum)} <a href="#" data-dp-oeffnen="${x.id}">${esc(x.beleg || x.beschreibung || "ohne Beleg")}</a>`;
+  karte.innerHTML = `<h2>Doppelt bezahlt? <span class="h2-sub">${paare.length === 1 ? "eine Ausgabe sieht" : `${paare.length} Ausgaben sehen`} doppelt erfasst aus</span></h2>
+    <p class="hint">Gleicher Lieferant und Betrag, wenige Tage auseinander, aus verschiedenen Belegen – z. B. dieselbe Rechnung einmal per Mail und einmal als Foto.
+      Ist eine davon doppelt, öffne sie und lege sie in den Papierkorb. Waren es wirklich zwei Käufe, klick „Beides richtig“.</p>
+    <ul class="doppelt-liste">${paare.map(p => `<li><span><b>${esc(p.a.lieferant)}</b> · ${euroCent(p.a.betrag)}<br><small>${teil(p.a)} und ${teil(p.b)}</small></span>
+      <button type="button" class="small secondary" data-dp-ok="${p.a.id}-${p.b.id}">Beides richtig</button></li>`).join("")}</ul>`;
+}
+$("#doppelt-karte").addEventListener("click", async e => {
+  const o = e.target.closest("[data-dp-oeffnen]");
+  if (o) { e.preventDefault(); return oeffneBeleg(Number(o.dataset.dpOeffnen)); }
+  const ok = e.target.closest("[data-dp-ok]");
+  if (!ok) return;
+  const [a, b] = ok.dataset.dpOk.split("-").map(Number);
+  try { await api("ausgaben/kein-doppel", { method: "POST", body: { a, b } }); } catch (err) { return toast(err.message, true); }
+  toast("Gemerkt – dieses Paar wird nicht mehr gemeldet");
+  doppeltLaden();
+});
+
+// ======================= Jahres-Checkliste vor der Steuererklärung (seit 1.25) =======================
+function checklisteZeigen(c, st) {
+  if (!c) return;
+  const fertig = c.erledigt === c.gesamt;
+  $("#checkliste-titel").innerHTML = `Checkliste ${c.jahr} <span class="h2-sub">vor der Steuererklärung</span>`;
+  $("#checkliste-stand").innerHTML = `<div class="cl-balken"><i style="width:${Math.round(c.erledigt / Math.max(c.gesamt, 1) * 100)}%"></i></div>
+    <span>${fertig ? "✓ Alles erledigt – bereit für die Steuererklärung" : `${c.erledigt} von ${c.gesamt} erledigt`}</span>`;
+  $("#checkliste-stand").classList.toggle("fertig", fertig);
+  const link = p => p.aktion ? ` – <a href="#" data-pruef="${p.aktion}">${p.aktion === "bezahlt_am" ? "nachtragen" : "ansehen"}</a>` : "";
+  $("#euer-pruefliste").innerHTML = c.punkte.map(p => p.stufe === "haken"
+    ? `<li class="haken${p.an ? " ok" : ""}"><label><input type="checkbox" data-cl-haken="${p.schluessel}"${p.an ? " checked" : ""}${istZu(c.jahr) ? " disabled" : ""}> ${esc(p.text)}</label></li>`
+    : `<li class="${p.stufe}">${{ ok: "✓", warn: "⚠", info: "ℹ" }[p.stufe]} ${esc(p.text)}${link(p)}${p.klein ? `<small>${esc(p.klein)}</small>` : ""}</li>`).join("");
+  const offen = st && st.status === "offen";
+  $("#checkliste-knoepfe").innerHTML = `${offen ? `<button type="button"${fertig ? "" : ' class="secondary"'} data-cl="abschluss">🔒 ${c.jahr} abschließen …</button>` : ""}
+    <button type="button" class="secondary" data-cl="stb">✉ An den Steuerberater senden …</button>`;
+}
+$("#euer-pruefliste-karte").addEventListener("change", async e => {
+  const h = e.target.closest("[data-cl-haken]");
+  if (!h) return;
+  try {
+    const c = await api(`checkliste/${ue.jahr}/haken`, { method: "PUT", body: { schluessel: h.dataset.clHaken, an: h.checked } });
+    checklisteZeigen(c, ue.daten?.abschluss);
+  } catch (err) { h.checked = !h.checked; toast(err.message, true); }
+});
+$("#euer-pruefliste-karte").addEventListener("click", e => {
+  const b = e.target.closest("[data-cl]");
+  if (!b) return;
+  if (b.dataset.cl === "abschluss") return abschlussStarten(Number(ue.jahr));
+  if (b.dataset.cl === "stb") $("#euer-stb").click();
+});

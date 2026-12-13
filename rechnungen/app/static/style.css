@@ -1655,3 +1655,38 @@ body.modus-angebot .pos.optional::before { content: "+"; background: transparent
 .kalk-jahre .kalk-j { padding: 5px 14px; font-size: 14px; box-shadow: none; }
 .kalk-knoepfe button, .kalk-abschnitt > button { white-space: nowrap; }
 .pr-hash { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
+
+/* Seit 1.25: Schnell-Angebot aus der Preisliste */
+.kalk-kopf-rechts { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+#schnell-dialog { width: min(520px, 94vw); }
+.sa-felder { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+.sa-felder label { display: grid; gap: 4px; }
+.sa-zeit { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.sa-zeit[hidden] { display: none; }
+.sa-extras-feld { border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px; margin: 12px 0 0; }
+.sa-extras-feld[hidden] { display: none; }
+.sa-extras-feld legend { padding: 0 6px; color: var(--muted); font-size: .9em; }
+#sa-extras { display: grid; gap: 6px; }
+.sa-summe { margin-top: 12px; }
+.sa-tab { width: 100%; border-collapse: collapse; }
+.sa-tab td { padding: 4px 2px; border-bottom: 1px solid var(--border); }
+.sa-tab .summe td { font-weight: 700; border-bottom: 2px solid var(--text); }
+.sa-tab .wahl td { color: var(--muted); border-bottom: 0; }
+@media (max-width: 560px) { .sa-felder { grid-template-columns: 1fr; } }
+[data-schnell][hidden] { display: none; }
+/* Seit 1.25: Doppelt bezahlt? */
+.doppelt-karte { border-left: 4px solid var(--warn, #d9a400); }
+.doppelt-liste { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.doppelt-liste li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border); }
+.doppelt-liste small { color: var(--muted); }
+/* Seit 1.25: Jahres-Checkliste */
+.cl-fortschritt { display: flex; align-items: center; gap: 12px; margin: 4px 0 10px; font-size: 14px; color: var(--muted); }
+.cl-fortschritt.fertig { color: var(--ok, #1e8e3e); font-weight: 600; }
+.cl-balken { flex: 1; height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; }
+.cl-balken i { display: block; height: 100%; background: var(--primary); border-radius: 4px; }
+.cl-fortschritt.fertig .cl-balken i { background: var(--ok, #1e8e3e); }
+.checkliste li small { display: block; color: var(--muted); margin-left: 1.4em; }
+.checkliste li.haken label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+.checkliste li.haken input { margin-top: 3px; }
+.cl-knoepfe { margin-top: 12px; flex-wrap: wrap; align-items: center; }
+.doppelt-liste a { color: var(--text); font-weight: 650; }

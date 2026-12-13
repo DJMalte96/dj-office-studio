@@ -1,12 +1,12 @@
 "use strict";
 /* Seit 1.24: Preiskalkulator – eine Preisliste je Jahr (Angebote → Preiskalkulator, nur für dich).
-   - Leistungen (Grundpreis + Überstunden, stundenweise, pauschal), Extras, Zuschläge und Anfahrt je Jahr.
+   - Leistungen (Grundpreis + Überstunden, stundenweise, pauschal, Festpreis ohne Stunden), Extras, Zuschläge und Anfahrt je Jahr.
    - Es gilt das Jahr der Feier. Fehlt es, gilt das letzte Jahr davor (sonst das nächste danach).
    - Im Angebot und in der Rechnung: Preis-Vorschlag beim Rechnungsposten, „＋ Extra“, Anfahrt nach der Liste und
      „＋ Überstunden“ bei Rechnungen aus einem Angebot oder Vertrag. Geschriebene Belege ändern sich nie. */
 
 const kalk = { daten: null, jahr: null, timer: 0, nr: 0, neu: false };
-const KALK_ARTEN = { grund: "Grundpreis + Überstunden", stunde: "Stundenweise", pauschal: "Pauschal" };
+const KALK_ARTEN = { grund: "Grundpreis + Überstunden", stunde: "Stundenweise", pauschal: "Pauschal", fest: "Festpreis (ohne Stunden)" };
 
 /* Eingabe „1.080,50“ oder „12,5“ oder „0.50“ → Zahl; leer → null */
 function kalkZahl(v) {
@@ -34,6 +34,7 @@ function kalkFuer(jahr) {
 
 /* Preis einer Leistung für eine Dauer – angefangene halbe Stunden zählen voll (wie preisliste.preis_fuer). */
 function kalkPreis(l, stunden) {
+  if (l.art === "fest") return Math.round(l.preis * 100) / 100;   // seit 1.25: egal wie lange
   const h = Math.ceil(Math.max(Number(stunden) || 0, 0) * 2) / 2;
   if (l.art === "stunde") return Math.round(Math.max(h, l.stunden || 0) * l.preis * 100) / 100;
   const mehr = l.stunden ? Math.max(h - l.stunden, 0) : 0;
@@ -78,6 +79,7 @@ function kalkSchnitt(l) {
 
 function kalkBeispiel(l) {
   if (l.preis === null || l.preis === undefined) return "";
+  if (l.art === "fest") return `immer ${euroGanz(l.preis)}`;
   const h = l.art === "grund" ? (l.stunden || 4) + 2 : (l.stunden || 3) + 1;
   return `${kalkStd(h)} Std. = ${euroGanz(kalkPreis(l, h))}`;
 }
@@ -87,14 +89,16 @@ function kalkVjText(l, art) {
   const alt = vj && vj.liste[art].find(x => kalkGleich(x, l));
   if (!alt) return { text: "–", hoch: false };
   if (art === "extras") return { text: euroCent(alt.preis).replace(",00 €", " €"), hoch: l.preis > alt.preis };
-  const text = alt.art === "stunde" ? `${euroGanz(alt.preis)} je Std.` : alt.weitere ? `${euroGanz(alt.preis)} / ${euroGanz(alt.weitere)}` : euroGanz(alt.preis);
+  const text = alt.art === "fest" ? euroGanz(alt.preis) : alt.art === "stunde" ? `${euroGanz(alt.preis)} je Std.` : alt.weitere ? `${euroGanz(alt.preis)} / ${euroGanz(alt.weitere)}` : euroGanz(alt.preis);
   return { text, hoch: l.preis > alt.preis || (l.weitere || 0) > (alt.weitere || 0) };
 }
 
 function kalkLeistungZeile(l) {
   const tbs = state.textbausteine || [];
   const zahl = (k, v, cls, label) => `<input class="${cls} kl-${k}" inputmode="decimal" value="${esc(kalkText(v))}" aria-label="${label}">`;
-  const felder = l.art === "stunde"
+  const felder = l.art === "fest"
+    ? `${zahl("preis", l.preis, "b", "Festpreis")} <span>€ – egal wie lange</span>`
+    : l.art === "stunde"
     ? `${zahl("preis", l.preis, "b", "Preis je Stunde")} <span>€ je Std., mind.</span> ${zahl("stunden", l.stunden, "h", "Mindeststunden")} <span>Std.</span>`
     : `${zahl("preis", l.preis, "b", l.art === "grund" ? "Grundpreis" : "Pauschale")} <span>€ ${l.art === "grund" ? "inkl." : "bis"}</span>
        ${zahl("stunden", l.stunden, "h", "Stunden")} <span>Std., weitere</span> ${zahl("weitere", l.weitere, "b", "Preis je weitere Stunde")} <span>€</span>`;
@@ -376,9 +380,10 @@ function kalkVorschlag(pos) {
   if (!l) return null;
   const h = hoursBetween($(".von", pos).value, $(".bis", pos).value) || stundenIm($(".beschreibung", pos).value);
   const gilt = kalkJahrFuer(jahr) || jahr;
-  const satz = l.art === "stunde" ? `${euroGanz(l.preis)} je Std.${l.stunden ? `, mind. ${kalkStd(l.stunden)} Std.` : ""}`
+  const fest = l.art === "fest";
+  const satz = fest ? `${euroGanz(l.preis)} Festpreis` : l.art === "stunde" ? `${euroGanz(l.preis)} je Std.${l.stunden ? `, mind. ${kalkStd(l.stunden)} Std.` : ""}`
     : `${euroGanz(l.preis)}${l.stunden ? ` ${l.art === "grund" ? "inkl." : "bis"} ${kalkStd(l.stunden)} Std.` : ""}${l.weitere ? `, weitere ${euroGanz(l.weitere)}` : ""}`;
-  return { preis: kalkPreis(l, h || 0), h, text: `Preisliste ${gilt}: ${l.name} ${satz}` };
+  return { preis: kalkPreis(l, h || 0), h: fest ? null : h, text: `Preisliste ${gilt}: ${l.name} ${satz}` };
 }
 function kalkZeile(pos) {
   const v = kalkVorschlag(pos);
@@ -405,6 +410,8 @@ $("#positionen").addEventListener("change", e => { if (e.target.matches(".tb, .l
 function extraKnopf() {
   const knopf = $("#extra-add");
   if (knopf) knopf.hidden = !kalkJahre().some(j => kalk.daten.listen[j].extras.length);
+  const mitLeistung = kalkJahre().some(j => kalk.daten.listen[j].leistungen.some(l => l.name));   // seit 1.25: Schnell-Angebot
+  $$("[data-schnell]").forEach(b => { b.hidden = !mitLeistung; });
 }
 const kalkStundenDerFeier = () => Math.max(0, ...$$("#positionen .pos").filter(p => !kalkSonder(p))
   .map(p => hoursBetween($(".von", p).value, $(".bis", p).value) || stundenIm($(".beschreibung", p).value) || 0));
@@ -422,17 +429,22 @@ $("#extra-dialog").addEventListener("click", e => {
   const b = e.target.closest("[data-extra]");
   if (!b) return;
   const x = kalkFuer(kalkJahrDerFeier()).extras[Number(b.dataset.extra)], h = kalkStundenDerFeier();
+  kalkExtraPosition(x, h);
+  $("#extra-dialog").close();
+  toast(x.je === "stunde" && !h ? `${x.name}: keine Uhrzeiten gefunden – bitte Stunden und Preis anpassen` : `${x.name} hinzugefügt`);
+});
+const kalkExtraPreis = (x, h) => x.je === "stunde" && h ? Math.round(x.preis * h * 100) / 100 : x.preis;
+function kalkExtraPosition(x, h, lieferdatum) {
   const jeStd = x.je === "stunde";
   const pos = addPosition({ beschreibung: jeStd && h ? `${x.name} – ${kalkStd(h)} Std. à ${euroCent(x.preis)}` : x.name,
-    preis: (jeStd && h ? Math.round(x.preis * h * 100) / 100 : x.preis).toFixed(2), optional: istAngebot() && x.wahl });
+    preis: kalkExtraPreis(x, h).toFixed(2), optional: istAngebot() && x.wahl, lieferdatum });
   pos.dataset.extra = "1";
   const leer = $$("#positionen .pos").filter(p => p !== pos && !$(".beschreibung", p).value.trim() && !$(".preis", p).value);
   leer.forEach(p => p.remove());
   $("#positionen .pos.zuschlag, #positionen .pos.nachlass, #positionen .pos.abzug")?.before(pos);
   updateTotal();
-  $("#extra-dialog").close();
-  toast(jeStd && !h ? `${x.name}: keine Uhrzeiten gefunden – bitte Stunden und Preis anpassen` : `${x.name} hinzugefügt`);
-});
+  return pos;
+}
 
 // ---------- ＋ Überstunden (Rechnung aus Angebot oder Vertrag) ----------
 
@@ -460,6 +472,151 @@ function ueberstundenHinzu() {
   updateTotal();
   if (!satz) { $(".preis", neu).focus(); toast("Kein Preis für weitere Stunden in der Preisliste – bitte Preis eintragen"); }
   else toast(`Überstunden hinzugefügt: ${std} à ${euroCent(satz)} – mit ✕ wieder entfernen`);
+}
+
+// ---------- Seit 1.25: Schnell-Angebot aus der Preisliste ----------
+
+const sa = { nr: 0, zuschlag: null };
+const saListe = () => kalkFuer(Number(($("#sa-datum").value || String(kalkDiesesJahr())).slice(0, 4)));
+const saLeistung = () => saListe()?.leistungen.filter(l => l.name)[Number($("#sa-leistung").value)] || null;
+function saPlusStunden(von, h) {
+  const [s, m] = von.split(":").map(Number), min = (s * 60 + m + Math.round(h * 60)) % (24 * 60);
+  return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+}
+
+function saOeffnen() {
+  if (!kalk.daten) return toast("Preisliste wird noch geladen – bitte gleich noch einmal", true);
+  $("#sa-datum").value = "";
+  $("#sa-von").value = "18:00";
+  $("#sa-bis").value = "";
+  sa.zuschlag = null;
+  saLeistungen();
+  $("#schnell-dialog").showModal();
+  $("#sa-datum").focus();
+}
+
+/* Leistungen und Extras der Liste, die für den Tag der Feier gilt. Gewählte Leistung bleibt (nach Name). */
+function saLeistungen() {
+  const liste = saListe(), vorher = saLeistung()?.name;
+  const ls = (liste?.leistungen || []).filter(l => l.name);
+  $("#sa-leistung").innerHTML = ls.map((l, i) => `<option value="${i}"${l.name === vorher ? " selected" : ""}>${esc(l.name)}</option>`).join("");
+  const da = new Set($$("#sa-extras input:checked").map(x => x.dataset.name));
+  $("#sa-extras").innerHTML = (liste?.extras || []).filter(x => x.name).map((x, i) => `<label class="sp-check"><input type="checkbox" data-sa-extra="${i}" data-name="${esc(x.name)}"${da.has(x.name) ? " checked" : ""}>
+    <span>${esc(x.name)} <b>${euroCent(x.preis)}${x.je === "stunde" ? " je Std." : ""}</b>${x.wahl ? " <small>· im Angebot zum Ankreuzen</small>" : ""}</span></label>`).join("");
+  $("#sa-extras-feld").hidden = !$("#sa-extras").children.length;
+  saZeitFelder(true);
+}
+
+function saZeitFelder(bisSetzen) {
+  const l = saLeistung(), fest = !l || l.art === "fest";
+  $("#sa-zeit").hidden = fest;
+  if (!fest && bisSetzen && $("#sa-von").value && !$("#sa-bis").value && l.stunden) $("#sa-bis").value = saPlusStunden($("#sa-von").value, l.stunden);
+  saRechnen();
+}
+
+const saStunden = () => { const l = saLeistung(); return l && l.art !== "fest" ? hoursBetween($("#sa-von").value, $("#sa-bis").value) || 0 : 0; };
+const saExtras = () => { const liste = saListe(); return $$("#sa-extras input:checked").map(x => liste.extras.filter(e => e.name)[Number(x.dataset.saExtra)]).filter(Boolean); };
+
+async function saRechnen() {
+  const l = saLeistung(), liste = saListe(), datum = $("#sa-datum").value;
+  if (!l) { $("#sa-summe").innerHTML = `<p class="hint">Für dieses Jahr gibt es noch keine Leistungen in der Preisliste.</p>`; $("#sa-ok").disabled = true; return; }
+  $("#sa-ok").disabled = false;
+  const h = saStunden(), preis = kalkPreis(l, h), extras = saExtras();
+  const fest = extras.filter(x => !x.wahl), wahl = extras.filter(x => x.wahl);
+  const nr = ++sa.nr;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(datum)) {
+    try { sa.zuschlag = (await api(`zuschlag?datum=${encodeURIComponent(datum)}`)).zuschlag; } catch (e) { sa.zuschlag = null; }
+    if (nr !== sa.nr) return;
+  } else sa.zuschlag = null;
+  const basis = preis + fest.reduce((s, x) => s + kalkExtraPreis(x, h), 0);
+  const zuschlag = sa.zuschlag ? Math.round(basis * sa.zuschlag.prozent) / 100 : 0;
+  const zeile = (t, b, cls = "") => `<tr${cls ? ` class="${cls}"` : ""}><td>${t}</td><td class="num">${b}</td></tr>`;
+  $("#sa-summe").innerHTML = `<table class="sa-tab"><tbody>
+    ${zeile(`${esc(l.name)}${l.art === "fest" ? " (Festpreis)" : h ? ` – ${kalkStd(Math.ceil(h * 2) / 2)} Std.` : ""}`, euroCent(preis))}
+    ${fest.map(x => zeile(esc(x.name), euroCent(kalkExtraPreis(x, h)))).join("")}
+    ${sa.zuschlag ? zeile(esc(zsText(sa.zuschlag)), euroCent(zuschlag)) : ""}
+    ${zeile("Summe", euroCent(basis + zuschlag), "summe")}
+    ${wahl.map(x => zeile(`${esc(x.name)} <small>zur Wahl</small>`, `+ ${euroCent(kalkExtraPreis(x, h))}`, "wahl")).join("")}
+    </tbody></table>${l.art !== "fest" && !h ? `<p class="mini-hinweis">Ohne Uhrzeiten rechnet die App mit ${l.stunden ? `den ${kalkStd(l.stunden)} Std. aus der Preisliste` : "dem Grundpreis"}.</p>` : ""}`;
+}
+
+async function saErstellen() {
+  const datum = $("#sa-datum").value, l = saLeistung();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(datum)) { $("#sa-datum").focus(); return toast("Bitte den Tag der Feier eintragen", true); }
+  if (!l) return;
+  const von = $("#sa-von").value, bis = $("#sa-bis").value, h = saStunden(), extras = saExtras(), zeiten = l.art !== "fest" && von && bis;
+  $("#schnell-dialog").close();
+  await neuesAngebot();
+  const pos = $("#positionen .pos");
+  $(".lieferdatum", pos).value = datum;
+  const tb = kalkTb(l);
+  if (tb) {
+    $(".tb", pos).value = String(tb.id);
+    pos._tb = tb;
+    updatePosMode(pos);
+    if (zeiten && hasTimes(tb.text)) { $(".von", pos).value = von; $(".bis", pos).value = bis; }
+    applyTb(pos);
+    if (zeiten && !hasTimes(tb.text)) $(".beschreibung", pos).value += ` – ${shortTime(von)} Uhr bis ${shortTime(bis)} Uhr`;
+  } else $(".beschreibung", pos).value = `${l.name}${zeiten ? ` – ${shortTime(von)} Uhr bis ${shortTime(bis)} Uhr` : ""}`;
+  const preis = kalkPreis(l, h);
+  $(".preis", pos).value = preis.toFixed(2);
+  pos.dataset.kalkPreis = preis;
+  extras.forEach(x => kalkExtraPosition(x, h, datum));
+  updateTotal();
+  spickzettel(pos);
+  $(".lieferdatum", pos).dispatchEvent(new Event("change", { bubbles: true }));   // Zuschlag für besondere Termine
+  if (typeof terminPruefen === "function") terminPruefen();
+  $("#k-name").focus();
+  toast("Angebot aus der Preisliste vorbereitet – noch Kunde und Ort eintragen, dann speichern");
+}
+
+$("#schnell-dialog").addEventListener("input", e => {
+  if (e.target.matches("#sa-von")) $("#sa-bis").value = "";
+  if (e.target.matches("#sa-von, #sa-bis")) return saZeitFelder(e.target.matches("#sa-von"));
+  if (e.target.matches("[data-sa-extra]")) saRechnen();
+});
+$("#schnell-dialog").addEventListener("change", e => {
+  if (e.target.matches("#sa-datum")) return saLeistungen();
+  if (e.target.matches("#sa-leistung")) { $("#sa-bis").value = ""; return saZeitFelder(true); }
+  if (e.target.matches("[data-sa-extra]")) saRechnen();
+});
+$("#sa-ok").addEventListener("click", saErstellen);
+$("[data-sa-zu]").addEventListener("click", () => $("#schnell-dialog").close());
+document.addEventListener("click", e => { if (e.target.closest("[data-schnell]")) saOeffnen(); });
+
+// ---------- Seit 1.25: veraltete Preise in offenen Angeboten ----------
+
+/* Leistung zu einer gespeicherten Position – wie kalkLeistungZu, nur aus dem Text. */
+function kalkLeistungZuText(text, liste) {
+  if (!liste?.leistungen.length || !text) return null;
+  const tbs = state.textbausteine || [];
+  const tb = tbs.find(t => tbMuster(t).test(text)) || tbs.find(t => tbPasst(t, text));
+  return (tb && liste.leistungen.find(l => kalkTb(l) === tb)) || liste.leistungen.find(l => l.name && kalkPasst(l, text)) || null;
+}
+
+/* Offenes Angebot, für dessen Feier inzwischen eine neuere Preisliste gilt (als das Jahr des Angebots), und der Preis
+   weicht deutlich ab (ab 5 % und 20 €) → [{name, ist, soll, jahr}]. Die Angebotspreise ändern sich dadurch nie. */
+function kalkVeraltet(a) {
+  if (!kalk.daten || !a || a.status !== "offen" || !a.datum) return [];
+  const feier = veranstaltungAm(a) || a.datum, gilt = kalkJahrFuer(Number(feier.slice(0, 4)));
+  if (!gilt || gilt <= Number(a.datum.slice(0, 4))) return [];
+  const liste = kalk.daten.listen[gilt];
+  return (a.positionen || []).filter(p => !p.optional && !p.nachlass && !p.zuschlag && !p.anzahlung_id && Number(p.preis) > 0).flatMap(p => {
+    const l = kalkLeistungZuText(p.beschreibung, liste);
+    if (!l) return [];
+    const ist = Number(p.preis), soll = kalkPreis(l, stundenIm(p.beschreibung) || 0);
+    return soll > 0 && Math.abs(soll - ist) >= Math.max(20, ist * 0.05) ? [{ name: l.name, ist, soll, jahr: gilt }] : [];
+  });
+}
+
+/* Vor dem Übernehmen in Rechnung oder Vertrag (wahl.js): kurzer Hinweis – true = weiter. */
+function kalkVeraltetFragen(a) {
+  const v = kalkVeraltet(a);
+  if (!v.length) return true;
+  const feier = veranstaltungAm(a);
+  return confirm(`Angebot ${a.nummer} ist vom ${fmtDate(a.datum)}. ${feier ? `Für die Feier am ${fmtDate(feier)}` : "Inzwischen"} gilt deine Preisliste ${v[0].jahr}:\n\n`
+    + v.map(x => `• ${x.name}: im Angebot ${euroCent(x.ist)}, laut Preisliste ${x.jahr} ${euroCent(x.soll)}`).join("\n")
+    + "\n\nÜbernommen werden die Preise aus dem Angebot – so hat der Kunde es bekommen. Ändern kannst du sie danach noch.\n\nWeiter?");
 }
 
 document.addEventListener("click", e => { if (e.target.closest("[data-tab-sprung]")) showTab(e.target.closest("[data-tab-sprung]").dataset.tabSprung); });

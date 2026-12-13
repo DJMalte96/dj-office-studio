@@ -30,6 +30,12 @@ CREATE TABLE IF NOT EXISTS kunden_kein_duplikat (
     b INTEGER NOT NULL,
     PRIMARY KEY (a, b)
 );
+-- seit 1.25: Ausgaben-Paare, die laut Nutzer nicht doppelt bezahlt sind (gleicher Lieferant und Betrag, kurz nacheinander)
+CREATE TABLE IF NOT EXISTS ausgaben_kein_doppel (
+    a INTEGER NOT NULL,
+    b INTEGER NOT NULL,
+    PRIMARY KEY (a, b)
+);
 -- seit 1.16: schon aus dem Postfach abgeholte Mails (Message-ID bzw. Ordner/UIDVALIDITY/UID) – nichts kommt doppelt
 CREATE TABLE IF NOT EXISTS postfach_abgeholt (
     schluessel TEXT PRIMARY KEY,

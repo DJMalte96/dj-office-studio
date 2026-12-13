@@ -10,6 +10,12 @@ Alle Änderungen an DJ Office Studio. Neueste Version oben.
 - Prüfung & Speicher zeigt den Stand der Kette (Einträge, letzte Prüfsumme) und bietet das Protokoll als CSV an.
 - Export für die Betriebsprüfung mit `Buchungsprotokoll.csv` und Stand der Kette im LIESMICH; der Jahresabschluss hält den Stand der Kette fest.
 - Die Verfahrensdokumentation beschreibt das Buchungsprotokoll.
+- **Checkliste vor der Steuererklärung** (Finanzen → EÜR & Export, ersetzt die Prüfliste vor dem Export): je Jahr mit Fortschritt „5 von 9 erledigt“. Von selbst geprüft: ungeprüfte Belege, fehlende Bezahlt-Daten, Fahrten ohne Kilometer, Bewirtung und Geschenke, nicht bestätigte Abo-Abbuchungen, doppelt bezahlte Ausgaben, Datencheck und eine geprüfte Sicherung der letzten 14 Tage. Von Hand abzuhaken (je Jahr gemerkt): Kontoauszüge durchgesehen, Bargeld ohne Rechnung erfasst, privat bezahlte Ausgaben nachgetragen. Darunter „Jahr abschließen …“ und „An den Steuerberater senden …“.
+- **Doppelt bezahlt?**: Übernommene Ausgaben mit gleichem Lieferanten (Schreibweise egal) und Betrag, höchstens 7 Tage auseinander, aus verschiedenen Belegen erscheinen oben auf der Ausgaben-Seite – mit Links zu beiden und „Beides richtig“ (wird gemerkt). Teile eines aufgeteilten Belegs und dieselbe Datei zählen nicht.
+- **Schnell-Angebot** (Angebote und Preiskalkulator): Tag der Feier, Leistung, Uhrzeiten und Extras wählen – mit Vorschau von Preis, Zuschlag und Summe; „Angebot erstellen“ öffnet das fertige Angebot im Editor, nur Kunde und Ort fehlen noch.
+- **Preisart „Festpreis (ohne Stunden)“** im Preiskalkulator – z. B. Trauung 400 €, egal wie lange.
+- **Hinweis auf veraltete Preise**: Wird ein offenes Angebot zur Rechnung oder zum Vertrag und gilt für die Feier inzwischen eine neuere Preisliste als im Jahr des Angebots, zeigt die App deutliche Abweichungen (ab 5 % und 20 €). Übernommen werden weiter die Angebotspreise.
+- Schnellsuche findet Schnell-Angebot, Checkliste und „Doppelt bezahlt?“.
 
 ## 1.24.0 – 2026-12-11
 

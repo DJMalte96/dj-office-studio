@@ -197,7 +197,8 @@ def _preise(h, g, f, st, k, licht, km):
         {"name": "Geburtstag", "art": "grund", "preis": g[0], "stunden": 5, "weitere": g[1]},
         {"name": "Firmenfeier", "art": "grund", "preis": f[0], "stunden": 5, "weitere": f[1]},
         {"name": "DJ stundenweise", "art": "stunde", "preis": st, "stunden": 3},
-        {"name": "Kofferjob", "art": "pauschal", "preis": k[0], "stunden": 5, "weitere": k[1]}],
+        {"name": "Kofferjob", "art": "pauschal", "preis": k[0], "stunden": 5, "weitere": k[1]},
+        {"name": "Sektempfang", "art": "fest", "preis": k[0] - 70}],
         "extras": [{"name": "Lichtpaket (Uplights, Tanzfläche)", "preis": licht, "je": "pauschal", "wahl": True},
                    {"name": "Zweites Funkmikrofon", "preis": 30, "je": "pauschal", "wahl": False},
                    {"name": "Nebelmaschine", "preis": 15, "je": "stunde", "wahl": True}],
@@ -224,6 +225,7 @@ j = heute.year
 for datum, lieferant, betrag, kategorie, text in [
         (f"{j}-01-15", "Mobilfunk Beispiel", 29.99, "telefon", "Handyvertrag"), (f"{j}-02-03", "Versicherung Muster", 186.40, "versicherung", "Betriebshaftpflicht"),
         (f"{j}-03-12", "Musterhaus Technik", 2380, "anschaffung", "Aktivboxen (Paar)"), (f"{j}-04-08", "Kabelshop Probe", 64.80, "technik", "XLR-Kabel, Adapter"),
+        (f"{j}-04-10", "Kabelshop Probe", 64.80, "technik", "XLR-Kabel (Foto vom Kassenbon)"),   # seit 1.25: doppelt bezahlt?
         (f"{j}-05-20", "Druckerei Beispiel", 89.00, "werbung", "Flyer und Visitenkarten"), (f"{j}-07-02", "Musterhaus Technik", 149.00, "technik", "Funkmikrofon"),
         (f"{j}-09-15", "Webhosting Muster", 59.88, "werbung", "Website (Jahr)")]:
     if datum < heute.isoformat():
@@ -325,6 +327,16 @@ with sync_playwright() as p:
       const von = document.querySelectorAll('#kalk-inhalt .kalk-abschnitt')[2].getBoundingClientRect(), bis = r('#kalk-inhalt .kalk-land'), k = r('#kalk-karte');
       return { x: k.x, y: von.y + y - 14, width: k.width, height: bis.bottom - von.y + 28 }; }""")
     page.screenshot(path=str(ZIEL / "zuschlaege.png"), full_page=True, clip=_box)
+    # seit 1.25: Schnell-Angebot aus der Preisliste
+    page.click("#kalk-karte [data-schnell]")
+    page.wait_for_timeout(300)
+    page.fill("#sa-datum", f"31.12.{_jahr}"); page.locator("#sa-datum").dispatch_event("change"); page.wait_for_timeout(300)
+    page.select_option("#sa-leistung", label="Hochzeit"); page.fill("#sa-von", "19:00"); page.wait_for_timeout(200)
+    page.fill("#sa-bis", "02:00"); page.locator("#sa-bis").dispatch_event("input")
+    page.check("#sa-extras input[data-name='Zweites Funkmikrofon']"); page.check("#sa-extras input[data-name^='Lichtpaket']")
+    page.wait_for_timeout(800)
+    page.locator("#schnell-dialog").screenshot(path=str(ZIEL / "schnell-angebot.png"))
+    page.evaluate("document.querySelector('#schnell-dialog').close()")
     page.click("#einstellungen-btn")
     page.wait_for_timeout(800)
     page.evaluate("pruefungZeigen()")

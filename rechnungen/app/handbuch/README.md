@@ -50,6 +50,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - [Angebote](#angebote)
 - [Angebot mit Auswahl](#angebot-mit-auswahl)
 - [Preiskalkulator](#preiskalkulator)
+- [Schnell-Angebot](#schnell-angebot)
 - [Bei Angeboten nachfragen](#nachfragen)
 - [Booking-Verträge](#verträge)
 - [Vertragsvorlage](#vertragsvorlage)
@@ -69,6 +70,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - [Überblick](#finanzen)
 - [Ausgaben & Belege](#ausgaben)
 - [Bewirtung & Geschenke](#bewirtung-und-geschenke)
+- [Doppelt bezahlt?](#doppelt-bezahlt)
 - [Verlauf einer Ausgabe](#verlauf-einer-ausgabe)
 - [Belege in Dollar, Pfund, Franken](#belege-in-dollar-pfund-und-franken)
 - [Beleg aufteilen](#beleg-aufteilen)
@@ -77,6 +79,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - [Fahrten](#fahrten)
 - [Anschaffungen & Abschreibung](#anschaffungen)
 - [EÜR & Export](#eür--export)
+- [Checkliste vor der Steuererklärung](#checkliste-vor-der-steuererklärung)
 - [Jahr abschließen](#jahr-abschließen)
 - [Aufbewahrungsfristen](#aufbewahrungsfristen)
 - [Alte Kundendaten löschen (DSGVO)](#alte-kundendaten-löschen-dsgvo)
@@ -170,9 +173,9 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
   - **Fahrten**: Zu jeder Rechnung wird automatisch die Hin- und Rückfahrt zum Veranstaltungsort erfasst – auf Wunsch mit Kilometern von OpenStreetMap, sonst von Hand. Pro Rechnung abwählbar, eigene Fahrten (z. B. zum Musikladen) lassen sich ergänzen. Mit Privatfahrzeug zählt die Kilometerpauschale (Standard 0,30 €/km).
   - **Anschaffungen & Abschreibung**: Geräte über 800 € netto werden über die Nutzungsdauer abgeschrieben (linear, monatsgenau; Computer im Kaufjahr voll). Anlagenverzeichnis mit Restwerten, Übernahme von Geräten aus Vorjahren und Verkauf/Ausscheiden.
   - **Übersicht** mit Einnahmen, Ausgaben und Gewinn des Jahres samt **Rücklage fürs Finanzamt** (einstellbarer Anteil vom Gewinn), Diagramm je Monat (auch als Tabelle) und Ausgaben nach Kategorie.
-  - **Kleinunternehmer-Grenzen**: Die Übersicht zeigt, wie viel Umsatz im Jahr schon zusammengekommen ist – gemessen an den 25.000 € (entscheidet, ob man im nächsten Jahr noch Kleinunternehmer ist) und den 100.000 € (darüber sofort umsatzsteuerpflichtig), dazu den Vorjahresumsatz. Wird es knapp – auch mit offenen Rechnungen –, warnen Übersicht, Startseite und Prüfliste.
+  - **Kleinunternehmer-Grenzen**: Die Übersicht zeigt, wie viel Umsatz im Jahr schon zusammengekommen ist – gemessen an den 25.000 € (entscheidet, ob man im nächsten Jahr noch Kleinunternehmer ist) und den 100.000 € (darüber sofort umsatzsteuerpflichtig), dazu den Vorjahresumsatz. Wird es knapp – auch mit offenen Rechnungen –, warnen Übersicht, Startseite und Checkliste.
   - **E-Rechnungen empfangen**: XRechnung und ZUGFeRD/Factur-X aus XML, PDF oder Mail lesen – mit Lesefassung, Original und Warnungen (eigene Rechnung, Gutschrift, Fremdwährung, doppelt).
-  - **EÜR & Export**: Einnahmen-Überschuss-Rechnung nach Zahlungseingang und -ausgang mit Vorschlag für die Zeilen der Anlage EÜR, Prüfliste vor dem Export (ungeprüfte Belege, fehlende Bezahlt-Daten, fehlende Kilometer …) und ein ZIP für den Steuerberater mit allen Tabellen, Rechnungen und Belegen. Sonstige Einnahmen ohne Rechnung (z. B. Verkauf eines alten Geräts) lassen sich ergänzen.
+  - **EÜR & Export**: Einnahmen-Überschuss-Rechnung nach Zahlungseingang und -ausgang mit Vorschlag für die Zeilen der Anlage EÜR, Checkliste vor der Steuererklärung (ungeprüfte Belege, fehlende Bezahlt-Daten, fehlende Kilometer, doppelt bezahlte Ausgaben, Sicherung …) und ein ZIP für den Steuerberater mit allen Tabellen, Rechnungen und Belegen. Sonstige Einnahmen ohne Rechnung (z. B. Verkauf eines alten Geräts) lassen sich ergänzen.
   - **Export für die Betriebsprüfung**: alle Daten eines Jahres als Tabellen mit Beschreibung (index.xml nach dem Beschreibungsstandard für die Datenträgerüberlassung), dazu Rechnungen und Belege – so, wie das Finanzamt sie bei einer Prüfung anfordert.
   - **Verfahrensdokumentation** (GoBD): Die App beschreibt aus deinen Einstellungen, wie du Belege erfasst, aufbewahrst und sicherst – als PDF und in den Unterlagen; erlaubt das Wegwerfen von Papierbelegen nach dem Scannen.
   - **Steuer-Fristen**: Erinnerung an die Steuererklärung und – nur wenn gewählt – an Vorauszahlungen (Einkommensteuer, Gewerbesteuer) und die Umsatzsteuer-Voranmeldung, auf der Startseite und als Benachrichtigung.
@@ -292,7 +295,8 @@ Unter **Angebote → Preiskalkulator** steht deine Preisliste – nur für dich,
 - **Leistungen** mit Preisart:
   - **Grundpreis + Überstunden** – z. B. Hochzeit 900 € inkl. 6 Std., jede weitere Stunde 90 €,
   - **Stundenweise** – z. B. 85 € je Std., mindestens 3 Std.,
-  - **Pauschal** – z. B. Kofferjob 350 € bis 5 Std., darüber 60 € je Stunde.
+  - **Pauschal** – z. B. Kofferjob 350 € bis 5 Std., darüber 60 € je Stunde,
+  - **Festpreis (ohne Stunden)** – z. B. Trauung 400 €, egal wie lange.
 
   Daneben stehen ein Beispiel („8 Std. = 1.080 €“), der Preis aus dem Vorjahr und was du laut deinen Rechnungen **bisher im Schnitt** genommen hast. Eine Leistung gehört zum gleichnamigen Rechnungsposten – heißt er anders, wählst du ihn unter dem Namen aus.
 - **Extras** – z. B. Lichtpaket, zweites Funkmikrofon oder Nebelmaschine, pauschal oder je Stunde. „Als Wahl-Position“ stehen sie im Angebot zum Ankreuzen.
@@ -304,7 +308,15 @@ Unter **Angebote → Preiskalkulator** steht deine Preisliste – nur für dich,
 
 Bereits geschriebene Angebote, Verträge und Rechnungen ändern sich nie, wenn du Preise anpasst – die Liste macht nur Vorschläge.
 
+**Veraltete Preise:** Machst du aus einem offenen Angebot eine Rechnung oder einen Vertrag und gilt für die Feier inzwischen eine neuere Preisliste als im Jahr des Angebots, weist die App kurz darauf hin, wenn der Preis deutlich abweicht (ab 5 % und 20 €) – z. B. „Hochzeit: im Angebot 900,00 €, laut Preisliste 2027 1.000,00 €“. Übernommen werden trotzdem die Preise aus dem Angebot, so wie der Kunde es bekommen hat; ändern kannst du sie danach noch.
+
 ![Screenshot: Preiskalkulator](docs/bilder/preiskalkulator.png)
+
+### Schnell-Angebot
+
+**⚡ Schnell-Angebot** (unter Angebote und im Preiskalkulator, sobald die Preisliste Leistungen hat) macht ein Angebot in wenigen Klicks: **Tag der Feier** eintragen, **Leistung** wählen, Uhrzeiten angeben (das Ende schlägt die App aus den Stunden der Liste vor; beim Festpreis entfällt es) und **Extras** ankreuzen. Darunter steht sofort die Rechnung: Leistung, Extras, ein passender Zuschlag (z. B. Silvester 50 %) und die Summe; Extras „als Wahl-Position“ stehen zur Wahl daneben. **Angebot erstellen** öffnet das fertige Angebot im Editor – du trägst nur noch Kunde und Ort ein (dann auch **＋ Anfahrt**) und speicherst.
+
+![Screenshot: Schnell-Angebot](docs/bilder/schnell-angebot.png)
 
 ### Preis-Spickzettel
 
@@ -530,9 +542,13 @@ Belege in das Feld ziehen – PDFs, Fotos oder Kauf-Mails als .eml/.msg. **Apple
 
 **Geschenke an Geschäftspartner**: Mit der Kategorie **Geschenke** gibst du den **Empfänger** an (Vorschläge aus bisherigen Empfängern). Je Empfänger und Jahr sind Geschenke bis **50 €** abziehbar – die App zählt mit und zeigt schon beim Eintragen, wie viel dieser Empfänger im Jahr bekommen hat. Wird die Grenze überschritten, zählt kein Geschenk an ihn in diesem Jahr als Ausgabe (so will es das Steuerrecht). Bei Kleinunternehmern gilt der Bruttobetrag, sonst netto.
 
-Die Prüfliste vor dem Export meldet Bewirtungen ohne Angaben, Geschenke ohne Empfänger und Überschreitungen. Im DATEV-Export landen beide auf den passenden Konten (abziehbar und nicht abziehbar getrennt).
+Die Checkliste unter EÜR & Export meldet Bewirtungen ohne Angaben, Geschenke ohne Empfänger und Überschreitungen. Im DATEV-Export landen beide auf den passenden Konten (abziehbar und nicht abziehbar getrennt).
 
 ![Screenshot: Bewirtung](docs/bilder/bewirtung.png)
+
+#### Doppelt bezahlt?
+
+Kommt dieselbe Rechnung auf zwei Wegen herein – einmal per Mail, einmal als Foto vom Papier –, steht sie leicht zweimal in den Ausgaben. Gleiche Dateien erkennt die App schon beim Hochladen; **Doppelt bezahlt?** findet zusätzlich übernommene Ausgaben mit **gleichem Lieferanten und Betrag, höchstens 7 Tage auseinander**, aus verschiedenen Belegen. Die Karte oben auf der Ausgaben-Seite zeigt beide mit Datum und Beleg; ein Klick öffnet sie. Ist eine doppelt, legst du sie in den Papierkorb. Waren es wirklich zwei Käufe, merkt sich **Beides richtig** das Paar, und es wird nicht mehr gemeldet. Teile eines aufgeteilten Belegs zählen nicht. Die Checkliste vor der Steuererklärung zeigt dasselbe.
 
 #### Verlauf einer Ausgabe
 
@@ -658,9 +674,19 @@ Wird eine Ausgabe als „Anschaffung über 800 €“ eingeordnet, landet das Ge
 
 #### EÜR & Export
 
-Die EÜR des Jahres mit allen Einnahmen- und Ausgabenposten und dem Gewinn. Die Prüfliste daneben zeigt, was vor dem Export noch fehlt – z. B. ungeprüfte Belege oder bezahlte Rechnungen ohne Bezahlt-Datum (alte Importe; unter **nachtragen** mit einem Klick das Rechnungsdatum übernehmen oder einzeln eintragen). **Export herunterladen** erzeugt das ZIP für den Steuerberater. Die Zuordnung zu den Zeilen der Anlage EÜR ist ein Vorschlag – bitte mit dem Steuerberater abgleichen.
+Die EÜR des Jahres mit allen Einnahmen- und Ausgabenposten und dem Gewinn. Daneben steht die [Checkliste vor der Steuererklärung](#checkliste-vor-der-steuererklärung). **Export herunterladen** erzeugt das ZIP für den Steuerberater. Die Zuordnung zu den Zeilen der Anlage EÜR ist ein Vorschlag – bitte mit dem Steuerberater abgleichen.
 
 ![Screenshot: EÜR & Export](docs/bilder/euer.png)
+
+#### Checkliste vor der Steuererklärung
+
+Neben der EÜR steht die **Checkliste** des gewählten Jahres mit einem Balken „5 von 9 erledigt“. Von selbst geprüft werden:
+
+- ungeprüfte Belege, bezahlte Rechnungen ohne Bezahlt-Datum (unter **nachtragen** mit einem Klick das Rechnungsdatum übernehmen oder einzeln eintragen), Fahrten ohne Kilometer, Tankbelege beim Privatauto, Bewirtungen ohne Angaben, Geschenke ohne Empfänger,
+- nicht bestätigte Abo-Abbuchungen und [doppelt bezahlte Ausgaben](#doppelt-bezahlt),
+- ob der Datencheck ohne Probleme war und ob es in den letzten 14 Tagen eine geprüfte Sicherung gibt.
+
+Hinweise wie noch offene Rechnungen oder fehlende Belege stehen dabei, zählen aber nicht mit. Was die App nicht wissen kann, hakst du selbst ab (je Jahr gemerkt): **Kontoauszüge durchgesehen**, **bar erhaltenes Geld ohne Rechnung erfasst**, **privat bezahlte Ausgaben fürs Geschäft nachgetragen**. **ansehen** führt jeweils an die richtige Stelle. Unten geht es weiter mit **🔒 Jahr abschließen …** (ab dem 11. Januar des Folgejahres) und **✉ An den Steuerberater senden …**. Ist alles erledigt, steht da „Alles erledigt – bereit für die Steuererklärung“.
 
 #### DATEV-Export
 
@@ -1073,6 +1099,7 @@ rechnungen/
     selbstupdate.py      Selbst-Update der Desktop-App: Paket laden, Prüfsumme, Sicherung, Tausch-Skript
     zuschlaege.py        Zuschläge für besondere Termine, gesetzliche Feiertage je Bundesland
     kette.py             Buchungsprotokoll mit Prüfsummenkette (GoBD), Prüfung, CSV
+    checkliste.py        Jahres-Checkliste vor der Steuererklärung (seit 1.25)
     preisliste.py        Preiskalkulator: Preisliste je Jahr (Leistungen, Extras, Zuschläge, Anfahrt), neues Jahr mit Erhöhung
     pruefung.py          Prüfung im Hintergrund: Sicherungen, Datencheck, Speicher, alte Sicherungen aufräumen
     betriebspruefung.py  Export für die Betriebsprüfung (CSV + index.xml nach GDPdU-Beschreibungsstandard)
