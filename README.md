@@ -97,6 +97,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - [Datensicherung](#daten--backup)
 - [Sicherungs-Passwort & Cloud-Kopie](#sicherungs-passwort)
 - [Prüfung & Speicher](#prüfung--speicher)
+- [Buchungsprotokoll (GoBD)](#buchungsprotokoll)
 - [Was ist neu?](#was-ist-neu)
 - [Sicherheit](#schutz-vor-fremden-webseiten)
 
@@ -945,6 +946,18 @@ Ist alles in Ordnung, merkst du davon nichts. Stimmt etwas nicht, erscheint auf 
 
 ![Screenshot: Prüfung & Speicher](docs/bilder/pruefung.png)
 
+### Buchungsprotokoll
+
+Die GoBD verlangen, dass Buchungen nicht unbemerkt verändert werden können. Dafür führt die App seit 1.25 ein **Buchungsprotokoll**: Jede Änderung an Rechnungen, Zahlungen, Mahnungen, Ausgaben, sonstigen Einnahmen, Fahrten, Anschaffungen und Barzahlungen bekommt einen Eintrag – mit Zeitpunkt, Art („angelegt“, „geändert“, „gelöscht“) und einer **Prüfsumme** (SHA-256) des Datensatzes. Jeder Eintrag enthält außerdem die Prüfsumme des Eintrags davor; so entsteht eine **Kette**. Wird ein alter Eintrag verändert oder entfernt, passt sie ab dort nicht mehr. Die Datenbank selbst lehnt Änderungen und Löschungen im Protokoll ab.
+
+- **Beim Start** vergleicht die App ihre Daten mit dem Protokoll. Hat jemand die Datenbank geändert, während die App nicht lief (z. B. mit einem anderen Programm), steht das als „außerhalb der App geändert“ im Protokoll und als roter Hinweis bei der Prüfung und auf der Startseite.
+- **Unter Prüfung & Speicher** steht der Stand: ob die Kette vollständig ist, wie viele Einträge es gibt, die letzte Prüfsumme und **Protokoll herunterladen (CSV)**. Die wöchentliche Prüfung rechnet die Kette nach.
+- **Im Export für die Betriebsprüfung** liegt das Protokoll als `Buchungsprotokoll.csv`, im **Jahresabschluss** steht der Stand der Kette (Nummer und Prüfsumme). Was dort einmal steht, muss später in der Kette wiederzufinden sein.
+- Gespeichert werden nur Prüfsummen und Nummern – keine Namen, Beträge oder Texte.
+- Texterkennung und andere Arbeiten im Hintergrund, die an der Buchung nichts ändern, erzeugen keine Einträge.
+
+Eine Grenze bleibt: Wer die Datenbankdatei selbst in der Hand hat, könnte die ganze Kette neu berechnen. Darum ist der Stand, der im Jahresabschluss und im Export steht, der Anker – und die Verfahrensdokumentation beschreibt das Protokoll.
+
 ### Was ist neu?
 
 Nach einem Update zeigt die App beim ersten Öffnen einmal kurz, was neu ist – in ein paar Sätzen, ohne Technik. Bei einer neuen Installation kommt das Fenster nicht. Unter **⚙ Einstellungen → Über die App → Was ist neu?** lässt es sich jederzeit wieder öffnen; die Einzelheiten stehen im [Changelog](rechnungen/CHANGELOG.md).
@@ -1059,6 +1072,7 @@ rechnungen/
     aufbewahrung.py      Aufbewahrungsfristen je Jahr, „Jahr aufräumen“, alte Kundendaten löschen (DSGVO)
     selbstupdate.py      Selbst-Update der Desktop-App: Paket laden, Prüfsumme, Sicherung, Tausch-Skript
     zuschlaege.py        Zuschläge für besondere Termine, gesetzliche Feiertage je Bundesland
+    kette.py             Buchungsprotokoll mit Prüfsummenkette (GoBD), Prüfung, CSV
     preisliste.py        Preiskalkulator: Preisliste je Jahr (Leistungen, Extras, Zuschläge, Anfahrt), neues Jahr mit Erhöhung
     pruefung.py          Prüfung im Hintergrund: Sicherungen, Datencheck, Speicher, alte Sicherungen aufräumen
     betriebspruefung.py  Export für die Betriebsprüfung (CSV + index.xml nach GDPdU-Beschreibungsstandard)

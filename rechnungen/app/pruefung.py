@@ -29,6 +29,7 @@ from pathlib import Path
 from flask import Blueprint, jsonify, request
 
 import db
+import formate
 import verschluesselung as vs
 
 bp = Blueprint("pruefung", __name__)
@@ -300,6 +301,24 @@ def daten_pruefen():
             if r["id"] in zahlungen and zahlungen[r["id"]] - float(r["gesamt"] or 0) > 0.011:
                 funde.append(_fund("Rechnungen", f"Rechnung {r['nummer']}: mehr Zahlungen eingetragen als der Betrag",
                                    {"tab": "liste", "id": r["id"]}))
+    funde += kette_funde()
+    return funde
+
+
+def kette_funde():
+    """Seit 1.25: Buchungsprotokoll – Kette nachrechnen, Änderungen von außerhalb der App melden."""
+    import kette
+    k = kette.pruefen()
+    funde = [_fund("Buchungsprotokoll", f, {"tab": "einstellungen"}, schwer=True) for f in k["fehler"][:5]]
+    if len(k["fehler"]) > 5:
+        funde.append(_fund("Buchungsprotokoll", f"… und {len(k['fehler']) - 5} weitere Unstimmigkeiten in der Kette", schwer=True))
+    ziele = {"rechnungen": "liste", "ausgaben": "ausgaben", "fahrten": "fahrten", "anlagen": "anschaffungen"}
+    for e in k["extern"][-10:]:
+        ziel = {"tab": ziele[e["tabelle"]]} if e["tabelle"] in ziele else None
+        if ziel and e["tabelle"] in ("rechnungen", "ausgaben") and "gelöscht" not in e["aktion"]:
+            ziel["id"] = e["ref_id"]
+        funde.append(_fund("Buchungsprotokoll", f"{e['bezeichnung']}: {e['aktion']} (bemerkt am {formate.datum(e['zeit'][:10])}, "
+                                                f"{e['zeit'][11:16]} Uhr)", ziel, schwer=True))
     return funde
 
 
@@ -391,14 +410,19 @@ def alte_sicherungen_aufraeumen(jetzt=None):
 
 # ---------- Alles zusammen ----------
 
-def alles_pruefen(grund="woche"):
-    """Volle Prüfung: Probe-Sicherung, Datencheck, Speicher, Aufräumen. Rückgabe: stand()."""
-    probe_sicherung()
+def daten_jetzt(grund):
+    """Nur den Datencheck (z. B. beim Start, wenn das Buchungsprotokoll Änderungen von außen bemerkt hat)."""
     try:
         funde = daten_pruefen()
     except Exception as e:   # noqa: BLE001 – der Check selbst darf nie die App stören
         funde = [_fund("Datenbank", f"Datencheck nicht möglich ({e.__class__.__name__})", schwer=True)]
     _merken("daten", {"am": _jetzt(), "ok": not funde, "funde": funde[:MAX_FUNDE], "anzahl": len(funde), "grund": grund})
+
+
+def alles_pruefen(grund="woche"):
+    """Volle Prüfung: Probe-Sicherung, Datencheck, Speicher, Aufräumen. Rückgabe: stand()."""
+    probe_sicherung()
+    daten_jetzt(grund)
     speicher_pruefen()
     _merken("version", _main().APP_VERSION)
     return stand()
@@ -488,7 +512,10 @@ def waechter_starten():
 
 def _antwort():
     s = stand()
+    import kette
+    k = kette.pruefen()
     return {"stand": s, "probleme": probleme(s), "speicher": speicher(), "desktop": _main().DESKTOP,
+            "kette": {"ok": k["ok"], "anzahl": k["anzahl"], "kopf": k["kopf"], "extern": len(k["extern"])},
             "passwort": bool(db.get_settings().get("_sicherung_pub")),
             "automatisch": [p.name for p in automatische_sicherungen()][-1:]}
 

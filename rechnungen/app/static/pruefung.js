@@ -24,6 +24,12 @@ function pruefungZeichnen(d) {
   $("#pruef-stand").innerHTML =
     zeile(si ? si.ok : null, "Sicherung", si ? `${esc(PR_QUELLE[si.quelle] || "Sicherung")} am ${prZeit(si.am)}: ${esc(si.text)}` : "Noch nicht geprüft – passiert von selbst nach der nächsten Sicherung bzw. spätestens in einer Woche.")
     + zeile(da ? da.ok : null, "Daten", da ? (da.ok ? `Zuletzt geprüft am ${prZeit(da.am)} – alles in Ordnung.` : `Am ${prZeit(da.am)}: ${da.anzahl} Problem${da.anzahl === 1 ? "" : "e"} gefunden.`) : "Noch nicht geprüft.")
+    + (d.kette ? zeile(d.kette.anzahl ? d.kette.ok && !d.kette.extern : null, "Buchungsprotokoll", d.kette.anzahl
+      ? `${d.kette.ok ? "Prüfsummenkette vollständig" : "Kette beschädigt – siehe unten"} · ${ZAHL_GANZ.format(d.kette.anzahl)} Einträge`
+        + `${d.kette.extern ? ` · ${d.kette.extern} Änderung${d.kette.extern === 1 ? "" : "en"} von außerhalb der App` : ""}`
+        + `<br>Stand: Eintrag ${d.kette.kopf.nr} vom ${prZeit(d.kette.kopf.zeit)} · Prüfsumme <code class="pr-hash">${esc(d.kette.kopf.hash.slice(0, 16))}…</code>`
+        + ` · <a href="api/buchungsprotokoll.csv" class="mehr" download>Protokoll herunterladen (CSV)</a>`
+      : "Noch keine Einträge – entsteht mit der ersten Rechnung oder Ausgabe.") : "")
     + zeile(sp ? !sp.knapp : null, "Speicher", sp ? `${groesseText(sp.frei)} frei${sp.gesamt ? ` von ${groesseText(sp.gesamt)}` : ""}${sp.knapp ? " – bitte Platz schaffen" : ""}` : "");
   const funde = da && !da.ok ? da.funde || [] : [];
   $("#pruef-funde").innerHTML = funde.length ? `<ul class="pr-funde">${funde.map(f => `<li${f.schwer ? ' class="schwer"' : ""}><b>${esc(f.bereich)}:</b> ${esc(f.text)}${prZiel(f.ziel)}</li>`).join("")}

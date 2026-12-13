@@ -32,6 +32,7 @@ import aufbewahrung
 import selbstupdate
 import zuschlaege
 import preisliste
+import kette
 import neuigkeiten
 import pruefung
 import betriebspruefung
@@ -74,6 +75,7 @@ app.register_blueprint(aufbewahrung.bp)  # Aufbewahrungsfristen, alte Kundendate
 app.register_blueprint(meldungen.bp)   # Benachrichtigungen (seit 1.17)
 app.register_blueprint(zuschlaege.bp)   # Zuschläge für besondere Termine (seit 1.22)
 app.register_blueprint(preisliste.bp)   # Preiskalkulator (seit 1.24)
+app.register_blueprint(kette.bp)   # Buchungsprotokoll mit Prüfsummenkette (seit 1.25)
 app.register_blueprint(nachweise.bp)    # Verlauf je Ausgabe, Geschenke, Bewirtungsbeleg (seit 1.23)
 app.register_blueprint(verfahren.bp)    # Verfahrensdokumentation (seit 1.23)
 app.register_blueprint(steuerfristen.bp)  # Steuer-Fristen (seit 1.23)
@@ -145,6 +147,17 @@ def _schutz():
 APP_CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
            "font-src 'self' data:; connect-src 'self'; frame-src 'self' blob:; object-src 'none'; base-uri 'none'; "
            "form-action 'self'; frame-ancestors 'self'")
+
+
+@app.after_request
+def _protokoll(resp):
+    """Seit 1.25: nach jeder Änderung das Buchungsprotokoll fortschreiben (auch nach dem Einspielen einer Sicherung)."""
+    if request.method not in LESEND and resp.status_code < 400 and kette.offen():
+        try:
+            kette.fortschreiben()
+        except Exception as e:   # noqa: BLE001 – die Antwort ist schon fertig; der Takt im Hintergrund holt es nach
+            app.logger.warning("Buchungsprotokoll: %s", e)
+    return resp
 
 
 @app.after_request
@@ -1466,6 +1479,7 @@ def backup_restore():
         _belege_uebernehmen(os.path.join(tmp, unterlagen.ORDNER), unterlagen.ORDNER)
         if letzte and letzte > (db.get_settings().get("_letzte_sicherung") or ""):
             db.save_settings({"_letzte_sicherung": letzte})   # Zeitpunkt der letzten Sicherung nicht zurückdrehen
+    kette.geschrieben()   # seit 1.25: Buchungsprotokoll mit dem eingespielten Stand abgleichen (after_request)
     return jsonify({"anzahl": anzahl, "belege": belege, "vorher_gesichert": vorher})
 
 
@@ -2361,6 +2375,7 @@ if __name__ == "__main__":
     from waitress import serve
 
     db.init()
+    kette.start()                        # seit 1.25: Buchungsprotokoll – vor allem anderen, was etwas ändert
     absender_festhalten()
     abschluss.jahre_festhalten()         # seit 1.8: Kleinunternehmer/Fahrzeug je Jahr
     finanzen.ordner_waechter_starten()   # Belege-Ordner regelmäßig einlesen

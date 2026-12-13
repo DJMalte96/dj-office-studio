@@ -243,7 +243,10 @@ def _abschliessen(jahr, heute):
     teil = ziel + ".teil"
     try:
         e = finanzen.euer(jahr)
-        daten = {"app": "DJ Office Studio", "version": main.APP_VERSION, "jahr": jahr, "fassung": fassung, "abgeschlossen_am": jetzt,
+        import kette   # seit 1.25: Stand des Buchungsprotokolls festhalten – was hier steht, muss in der Kette bleiben
+        kette.fortschreiben()
+        kopf = kette.pruefen()["kopf"]
+        daten = {"buchungsprotokoll": kopf, "app": "DJ Office Studio", "version": main.APP_VERSION, "jahr": jahr, "fassung": fassung, "abgeschlossen_am": jetzt,
                  "kleinunternehmer": bool(w.get("kleinunternehmer")), "fahrzeug": w.get("fahrzeug") or "privat",
                  "euer": {k: e[k] for k in ("einnahmen", "ausgaben", "gewinn", "einnahmen_zeilen", "ausgaben_zeilen", "afa", "fahrtkosten",
                                             "anzahl_rechnungen")}}

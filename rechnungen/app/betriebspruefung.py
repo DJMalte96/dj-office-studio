@@ -197,10 +197,13 @@ def paket(jahr, ziel):
         zf.writestr("index.xml", index_xml(jahr, a, set(t)))
         zf.write(DTD, "gdpdu-01-09-2004.dtd")
         zf.writestr("Verfahrensdokumentation.pdf", verfahren.pdf_bauen(a))   # seit 1.23: aktuelle Fassung
-        zf.writestr("LIESMICH.txt", liesmich(jahr, {k: len(v) for k, v in t.items()}).encode("utf-8"))
+        import kette   # seit 1.25: Buchungsprotokoll mit Prüfsummenkette (alle Jahre – die Kette gehört zusammen)
+        kette.fortschreiben()
+        zf.writestr("Buchungsprotokoll.csv", ("\ufeff" + kette.csv_text()).encode("utf-8"))
+        zf.writestr("LIESMICH.txt", liesmich(jahr, {k: len(v) for k, v in t.items()}, kette.kopf_text()).encode("utf-8"))
 
 
-def liesmich(jahr, anzahl):
+def liesmich(jahr, anzahl, protokoll=None):
     zeilen = [f"Export für die Betriebsprüfung – Jahr {jahr}", f"Erstellt mit DJ Office Studio am {date.today():%d.%m.%Y}.", "",
               "Inhalt:",
               "- index.xml und gdpdu-01-09-2004.dtd: Beschreibung der Tabellen nach dem Beschreibungsstandard",
@@ -211,6 +214,10 @@ def liesmich(jahr, anzahl):
     zeilen += ["- Rechnungen/: alle Rechnungen des Jahres als PDF", "- Belege/: die Belege der Ausgaben (Dateiname beginnt mit AusgabeID)",
                "- Verfahrensdokumentation.pdf: Beschreibung des Ablaufs der Buchführung (aktuelle Fassung; frühere Fassungen",
                "  liegen in der App unter Unterlagen)",
+               "- Buchungsprotokoll.csv: jede Änderung an Rechnungen, Zahlungen, Ausgaben, Fahrten und Anschaffungen mit",
+               "  Prüfsummenkette (SHA-256; Pruefsumme = SHA-256 über „vorher|Nr|Zeit|Tabelle|Datensatz-ID|Aktion|",
+               "  Pruefsumme_Datensatz“). Wird ein Eintrag verändert oder entfernt, passt die Kette ab dort nicht mehr.",
+               *([f"  {protokoll}"] if protokoll else []),
                "", "Die Daten entsprechen dem Stand in der App beim Erstellen. Keine Steuerberatung – bitte bei Fragen",
                "an die Steuerberatung wenden."]
     return "\r\n".join(zeilen) + "\r\n"

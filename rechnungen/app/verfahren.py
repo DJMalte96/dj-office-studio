@@ -124,6 +124,12 @@ def abschnitte(a=None, heute=None):
         "gesperrt, ein Paket mit allen Unterlagen und einer Prüfsumme wird abgelegt.",
         "Für eine Betriebsprüfung erzeugt die App einen Export nach dem Beschreibungsstandard für die Datenträgerüberlassung "
         "(index.xml, Tabellen als CSV, Rechnungen und Belege).",
+        "Seit Version 1.25 führt die App ein Buchungsprotokoll: Jede Änderung an Rechnungen, Zahlungen, Mahnungen, Ausgaben, "
+        "sonstigen Einnahmen, Fahrten, Anschaffungen und Barzahlungen erhält einen Eintrag mit Zeitpunkt und der Prüfsumme "
+        "(SHA-256) des Datensatzes. Jeder Eintrag enthält die Prüfsumme des vorigen (Prüfsummenkette); die Datenbank lässt "
+        "Einträge weder ändern noch löschen. Beim Start und bei jeder Prüfung rechnet die App die Kette nach und meldet "
+        "Änderungen, die außerhalb der App vorgenommen wurden. Der Stand der Kette (Nummer und Prüfsumme) steht im "
+        "Jahresabschluss und im Export für die Betriebsprüfung.",
     ]))
     notiz = (s.get("verfahren_notiz") or "").strip()
     if notiz:

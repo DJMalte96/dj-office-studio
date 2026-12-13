@@ -2,6 +2,10 @@
 
 Wird nach einem Update einmal in der App gezeigt. Je Version eine Überschrift „## x.y.z“ und Punkte mit „- “.
 
+## 1.25.0
+- **Buchungsprotokoll:** Die App schreibt jetzt jede Änderung an Rechnungen, Ausgaben und Zahlungen in ein Protokoll, das sich nicht nachträglich ändern lässt – so wie es die GoBD verlangen. Ändert jemand die Daten an der App vorbei, meldet sie das.
+- Den Stand siehst du unter Einstellungen → Datensicherung → Prüfung & Speicher.
+
 ## 1.24.0
 - **Preiskalkulator:** Unter Angebote → Preiskalkulator trägst du deine Preise ein – z. B. Hochzeit 900 € inkl. 6 Stunden, jede weitere Stunde 90 €, oder einen Kofferjob pauschal. Je Jahr eine eigene Liste; fürs nächste Jahr erhöhst du alles mit einem Klick um ein paar Prozent.
 - **Preise schlägt die App jetzt vor:** Im Angebot Rechnungsposten und Uhrzeiten wählen – der Preis aus deiner Liste steht schon da. Extras wie das Lichtpaket fügst du mit „＋ Extra“ hinzu.

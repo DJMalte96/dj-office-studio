@@ -195,6 +195,7 @@ def main():
     from waitress import create_server
 
     db.init()
+    webapp.kette.start()                # seit 1.25: Buchungsprotokoll – vor allem, was etwas ändert
     automatische_sicherung(db)
     import sicherung
     sicherung.tageskopie_im_hintergrund()   # seit 1.15: verschlüsselte Komplettsicherung in den Cloud-Ordner

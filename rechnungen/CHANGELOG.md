@@ -2,6 +2,15 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.25.0 – 2026-12-13
+
+### Neu
+- **Buchungsprotokoll mit Prüfsummenkette (GoBD)**: Jede Änderung an Rechnungen, Zahlungen, Mahnungen, Ausgaben, sonstigen Einnahmen, Fahrten, Anschaffungen und Barzahlungen bekommt einen Eintrag mit Zeitpunkt, Art und SHA-256-Prüfsumme des Datensatzes; jeder Eintrag enthält die Prüfsumme des vorigen. Die Datenbank lehnt Änderungen und Löschungen im Protokoll ab. Gespeichert werden nur Prüfsummen und Nummern, keine Namen oder Beträge.
+- Beim Start erkennt die App Änderungen, die außerhalb der App an der Datenbank vorgenommen wurden („außerhalb der App geändert“) – Hinweis bei der Prüfung und auf der Startseite. Die wöchentliche Prüfung rechnet die Kette nach und meldet veränderte oder fehlende Einträge.
+- Prüfung & Speicher zeigt den Stand der Kette (Einträge, letzte Prüfsumme) und bietet das Protokoll als CSV an.
+- Export für die Betriebsprüfung mit `Buchungsprotokoll.csv` und Stand der Kette im LIESMICH; der Jahresabschluss hält den Stand der Kette fest.
+- Die Verfahrensdokumentation beschreibt das Buchungsprotokoll.
+
 ## 1.24.0 – 2026-12-11
 
 ### Neu

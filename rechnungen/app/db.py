@@ -3,6 +3,7 @@ import re
 import json
 import os
 import sqlite3
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -387,6 +388,18 @@ CREATE TABLE IF NOT EXISTS jahr_einstellungen (
     kleinunternehmer INTEGER NOT NULL,
     fahrzeug TEXT NOT NULL
 );
+-- seit 1.25: Buchungsprotokoll mit Prüfsummenkette (kette.py) – nur anhängen, nie ändern oder löschen
+CREATE TABLE IF NOT EXISTS buchungsprotokoll (
+    nr INTEGER PRIMARY KEY,
+    zeit TEXT NOT NULL,
+    tabelle TEXT NOT NULL,
+    ref_id INTEGER,
+    bezeichnung TEXT,
+    aktion TEXT NOT NULL,
+    datensatz TEXT,                              -- SHA-256 des Datensatzes (leer = gelöscht)
+    vorher TEXT NOT NULL,
+    hash TEXT NOT NULL
+);
 -- seit 1.24: Preiskalkulator – eine Preisliste je Jahr (JSON, siehe preisliste.py)
 CREATE TABLE IF NOT EXISTS preislisten (
     jahr INTEGER PRIMARY KEY,
@@ -490,6 +503,17 @@ def _verlauf_trigger(con):
                 f" INSERT INTO ausgabe_verlauf (ausgabe_id, art, alt_json) VALUES (OLD.id, 'geloescht', {obj('OLD')}); END")
 
 
+PROTOKOLL_FEST = "DJOS_PROTOKOLL"
+
+
+def _protokoll_trigger(con):
+    """Seit 1.25: Einträge im Buchungsprotokoll lassen sich weder ändern noch löschen."""
+    for art in ("UPDATE", "DELETE"):
+        con.execute(f"DROP TRIGGER IF EXISTS protokoll_fest_{art.lower()}")
+        con.execute(f"CREATE TRIGGER protokoll_fest_{art.lower()} BEFORE {art} ON buchungsprotokoll"
+                    f" BEGIN SELECT RAISE(ABORT, '{PROTOKOLL_FEST}'); END")
+
+
 def ist_gesperrt_fehler(e):
     return isinstance(e, sqlite3.IntegrityError) and GESPERRT in str(e)
 
@@ -529,11 +553,37 @@ LEGACY_TEXTBAUSTEINE = {
 }
 
 
+# seit 1.25: nach jedem Schreiben das Buchungsprotokoll anstoßen (kette.py setzt NACH_SCHREIBEN)
+NACH_SCHREIBEN = None
+_lokal = threading.local()
+
+
+def ohne_protokoll(an):
+    """Für kette.py: die eigenen Schreibvorgänge des Protokolls nicht wieder melden."""
+    _lokal.ohne = an
+
+
+class _Verbindung(sqlite3.Connection):
+    def _melden(self):
+        if self.total_changes and NACH_SCHREIBEN and not getattr(_lokal, "ohne", False):
+            NACH_SCHREIBEN()
+
+    def commit(self):
+        super().commit()
+        self._melden()
+
+    def __exit__(self, art, wert, tb):
+        r = super().__exit__(art, wert, tb)
+        if art is None:
+            self._melden()
+        return r
+
+
 def connect():
     os.makedirs(DATA_DIR, exist_ok=True)
     # 30 s statt 5 s warten, wenn gerade geschrieben wird – auf langsamen Geräten (Raspberry Pi, Texterkennung
     # im Hintergrund) dauert ein Schreibvorgang mal länger; sonst bricht eine Abfrage mit „database is locked“ ab
-    con = sqlite3.connect(DB_PATH, timeout=30)
+    con = sqlite3.connect(DB_PATH, timeout=30, factory=_Verbindung)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys = ON")
     return con
@@ -663,6 +713,7 @@ def init():
                 con.execute(f"ALTER TABLE ausgaben ADD COLUMN {spalte} TEXT")
         _trigger_anlegen(con)
         _verlauf_trigger(con)
+        _protokoll_trigger(con)
         for (titel, text), anlass in LEGACY_TEXTBAUSTEINE.items():
             con.execute("UPDATE textbausteine SET titel = ?, text = ?, preis = NULL, grundpreis = NULL,"
                         " grundstunden = NULL, stundensatz = NULL WHERE titel = ? AND text = ?",

@@ -160,6 +160,7 @@
     ["Aufbewahrungsfristen, Jahr aufräumen, alte Kundendaten (DSGVO)", "aufbewahrung", "⌛"],
     ["Zuschläge für Silvester, Feiertage, Sonntag (Preiskalkulator)", "zuschlaege", "％"],
     ["Prüfung & Speicher (Sicherung prüfen, Datencheck)", "pruefung", "✓"],
+    ["Buchungsprotokoll (GoBD, Prüfsummenkette)", "pruefung", "⛓"],
     ["Export für die Betriebsprüfung (GoBD, index.xml)", "betriebspruefung", "⇩"],
     ["Was ist neu?", "neuigkeiten", "★"],
     ["Steuer-Fristen (Vorauszahlung, Steuererklärung)", "steuerfristen", "§"],

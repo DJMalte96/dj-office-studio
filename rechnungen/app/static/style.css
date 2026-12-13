@@ -1654,3 +1654,4 @@ body.modus-angebot .pos.optional::before { content: "+"; background: transparent
 .kalk-knoepfe { flex-wrap: nowrap; }
 .kalk-jahre .kalk-j { padding: 5px 14px; font-size: 14px; box-shadow: none; }
 .kalk-knoepfe button, .kalk-abschnitt > button { white-space: nowrap; }
+.pr-hash { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
