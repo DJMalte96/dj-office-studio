@@ -2,6 +2,11 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.27.2 – 2026-12-13
+
+### Behoben
+- Angebote: Bei vielen Knöpfen in einer Zeile – etwa bei einem abgelehnten Angebot mit „→ Rechnung“ und „Bar bezahlt“ – ragte die Zeile rechts aus der Karte. Die Knöpfe brechen jetzt in eine zweite Zeile um. Angebotsnummer und Datum bleiben in einer Zeile.
+
 ## 1.27.1 – 2026-12-13
 
 ### Geändert

@@ -206,6 +206,9 @@ table.list th { font-size: 11.5px; color: var(--muted); font-weight: 600; text-t
 table.list td.num, table.list th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; }
 table.list td.btns { text-align: right; white-space: nowrap; }
 table.list td.btns button { margin-left: 4px; }
+/* seit 1.27.2: Angebote haben bis zu sieben Knöpfe – die brechen um, statt rechts aus der Karte zu ragen */
+#angebote-alle table.list td.btns { white-space: normal; }
+#angebote-alle table.list td.btns button { margin: 2px 0 2px 4px; white-space: nowrap; }
 table.list td small { color: var(--muted); }
 .search { max-width: 260px; }
 #liste-summe { margin-top: 14px; font-weight: 500; }

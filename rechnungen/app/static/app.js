@@ -2015,8 +2015,8 @@ function renderAngebote() {
   $("#angebote-body").innerHTML = list.map(a => `
     <tr data-id="${a.id}" class="${a.status === "offen" ? "" : "angebot-zu"}${auswahlA.has(a.id) ? " markiert" : ""}">
       <td class="auswahl-spalte"><input type="checkbox" class="auswahl"${auswahlA.has(a.id) ? " checked" : ""} title="Markieren (Herunterladen / Paperless)"></td>
-      <td>${esc(a.nummer)}${versandChip(a)}${a.paperless_am ? plChip(a) : ""}</td>
-      <td>${fmtDate(a.datum)}</td>
+      <td><span class="nowrap">${esc(a.nummer)}</span>${versandChip(a)}${a.paperless_am ? plChip(a) : ""}</td>
+      <td class="nowrap">${fmtDate(a.datum)}</td>
       <td><span class="mit-avatar">${avatar(a.kunde.name)}<span>${esc(a.kunde.name)}<br><small>${esc(a.kunde.ort)}</small></span></span></td>
       <td class="num">${fmtEuro(a.gesamt)}</td>
       <td>${gueltigBadge(a)}${(() => {

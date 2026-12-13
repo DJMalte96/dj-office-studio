@@ -2,6 +2,9 @@
 
 Wird nach einem Update einmal in der App gezeigt. Je Version eine Überschrift „## x.y.z“ und Punkte mit „- “.
 
+## 1.27.2
+- **Angebote:** Die Knöpfe in der Liste passen jetzt immer in die Karte – auch bei abgelehnten Angeboten.
+
 ## 1.27.1
 - **Pauschal:** Im Preiskalkulator ist „Pauschal“ jetzt ein Betrag ohne Stunden – egal wie lange. Deine Preise bleiben gleich.
 
