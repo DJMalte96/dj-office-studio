@@ -40,6 +40,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - [Per WhatsApp senden](#per-whatsapp-senden)
 - [QR-Code zum Bezahlen](#qr-code-zum-bezahlen)
 - [E-Rechnung (ZUGFeRD)](#e-rechnung-schreiben)
+- [XRechnung für Behörden](#xrechnung-für-behörden)
 - [Absender ändern](#absender-ändern-umzug-neues-konto)
 
 </td>
@@ -75,6 +76,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - [Belegfoto-Prüfung](#belegfoto-prüfung)
 - [Verlauf einer Ausgabe](#verlauf-einer-ausgabe)
 - [Belege in Dollar, Pfund, Franken](#belege-in-dollar-pfund-und-franken)
+- [Eigenbeleg](#eigenbeleg)
 - [Beleg aufteilen](#beleg-aufteilen)
 - [Belege aus dem Postfach](#belege-aus-dem-postfach)
 - [Abos](#abos-wiederkehrende-ausgaben)
@@ -82,6 +84,9 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - [Anschaffungen & Abschreibung](#anschaffungen)
 - [Investitionsabzug (§ 7g)](#investitionsabzug--7g)
 - [Steuer-Schätzung](#steuer-schätzung)
+- [Rücklage fürs Finanzamt](#rücklage-fürs-finanzamt)
+- [Jahresend-Check](#jahresend-check)
+- [Steuerbescheide](#steuerbescheide)
 - [EÜR & Export](#eür--export)
 - [Checkliste vor der Steuererklärung](#checkliste-vor-der-steuererklärung)
 - [Jahr abschließen](#jahr-abschließen)
@@ -141,7 +146,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
   - **Nachlass** als eigene Zeile – Prozent oder fester Betrag, z. B. Stammkunden- oder Freitagsrabatt
   - **Zuschläge für besondere Termine**: z. B. Silvester +50 %, gesetzliche Feiertage (bundesweit oder je Bundesland) oder Sonntag – kommt automatisch als eigene Zeile dazu, sobald der Tag der Feier passt
   - **Preiskalkulator**: deine Preisliste je Jahr (Grundpreis + Überstunden, stundenweise, pauschal), Extras, Zuschläge und Anfahrt – der Editor schlägt den Preis für die Dauer der Feier vor, **＋ Extra** fügt Lichtpaket & Co. hinzu, **＋ Überstunden** rechnet längeres Spielen nach
-  - **E-Rechnung (ZUGFeRD)** für Firmen und Vereine: das PDF enthält zusätzlich die maschinenlesbare Rechnung (EN 16931) für deren Buchhaltung – bei Firmen und Vereinen schon vorausgewählt
+  - **E-Rechnung (ZUGFeRD)** für Firmen und Vereine: das PDF enthält zusätzlich die maschinenlesbare Rechnung (EN 16931) für deren Buchhaltung – bei Firmen und Vereinen schon vorausgewählt; für Behörden mit **Leitweg-ID** zusätzlich als **XRechnung** (XML)
 - **PDF** im A4-Layout mit Absenderzeile, Adressfeld, Positionstabelle, QR-Code zum Bezahlen und Fußzeile (Bankverbindung, Steuernummer, Kleinunternehmer-Hinweis nach § 19 UStG bzw. Umsatzsteuer). Vorschau vor dem Speichern; beim Speichern wird eine Kopie im PDF-Ordner abgelegt (Home Assistant: `/share/rechnungen`, Desktop: `Dokumente/DJ Office Studio/PDFs`).
 - **Offene Rechnungen** auf einen Blick: eine Summenzeile mit Anzahl, Gesamtbetrag und nächster Frist; darunter je Rechnung Rechnungsname (z. B. `Rechnung_037_311026`), Betrag, verbleibende Zeit („noch 5 Tage“, „3 Tage überfällig“), ein Haken zum Abhaken, wenn bezahlt wurde, und Buttons für **Zahlungserinnerung / Mahnung**, QR-Code zum Bezahlen, Senden per E-Mail, Kopieren, Festschreiben (🔒) und Löschen bzw. Stornieren (✕). Das Zahlungsziel wird aus der Zahlungsbedingung gelesen (z. B. „innerhalb der nächsten 8 Tage“) und ab dem Rechnungsdatum gerechnet – bei „… 7 Tage nach der Veranstaltung“ ab dem Tag der Feier.
 - **Archiv** für bezahlte und stornierte Rechnungen: Wird eine offene Rechnung abgehakt, wandert sie ins Archiv – mit Suche und Sortierung nach Nummer, Datum, Betrag oder Kunde. Bezahlte Rechnungen lassen sich wieder auf „offen“ setzen. Mehrere Rechnungen markieren und **als ZIP herunterladen** oder **an Paperless-ngx senden**.
@@ -176,13 +181,16 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
   - **Dein Stundenlohn**: Was je Auftritt nach Fahrtkosten pro Stunde übrig bleibt – mit Spielzeit aus der Rechnung, Fahrzeit aus der Route und Vorbereitung, Auf- und Abbau.
   - **Fahrten**: Zu jeder Rechnung wird automatisch die Hin- und Rückfahrt zum Veranstaltungsort erfasst – auf Wunsch mit Kilometern von OpenStreetMap, sonst von Hand. Pro Rechnung abwählbar, eigene Fahrten (z. B. zum Musikladen) lassen sich ergänzen. Mit Privatfahrzeug zählt die Kilometerpauschale (Standard 0,30 €/km).
   - **Anschaffungen & Abschreibung**: Geräte über 800 € netto werden über die Nutzungsdauer abgeschrieben (linear, monatsgenau; Computer im Kaufjahr voll). Anlagenverzeichnis mit Restwerten, Übernahme von Geräten aus Vorjahren und Verkauf/Ausscheiden.
-  - **Übersicht** mit Einnahmen, Ausgaben und Gewinn des Jahres samt **Rücklage fürs Finanzamt** (einstellbarer Anteil vom Gewinn), Diagramm je Monat (auch als Tabelle) und Ausgaben nach Kategorie.
+  - **Übersicht** mit Einnahmen, Ausgaben und Gewinn des Jahres samt **Rücklage fürs Finanzamt** (nach der Steuer-Schätzung oder als fester Anteil vom Gewinn, mit monatlicher Erinnerung), Diagramm je Monat (auch als Tabelle) und Ausgaben nach Kategorie.
   - **Kleinunternehmer-Grenzen**: Die Übersicht zeigt, wie viel Umsatz im Jahr schon zusammengekommen ist – gemessen an den 25.000 € (entscheidet, ob man im nächsten Jahr noch Kleinunternehmer ist) und den 100.000 € (darüber sofort umsatzsteuerpflichtig), dazu den Vorjahresumsatz. Wird es knapp – auch mit offenen Rechnungen –, warnen Übersicht, Startseite und Checkliste.
   - **E-Rechnungen empfangen**: XRechnung und ZUGFeRD/Factur-X aus XML, PDF oder Mail lesen – mit Lesefassung, Original und Warnungen (eigene Rechnung, Gutschrift, Fremdwährung, doppelt).
   - **EÜR & Export**: Einnahmen-Überschuss-Rechnung nach Zahlungseingang und -ausgang mit Vorschlag für die Zeilen der Anlage EÜR, Checkliste vor der Steuererklärung (ungeprüfte Belege, fehlende Bezahlt-Daten, fehlende Kilometer, doppelt bezahlte Ausgaben, Sicherung …) und ein ZIP für den Steuerberater mit allen Tabellen, Rechnungen und Belegen. Sonstige Einnahmen ohne Rechnung (z. B. Verkauf eines alten Geräts) lassen sich ergänzen.
   - **Export für die Betriebsprüfung**: alle Daten eines Jahres als Tabellen mit Beschreibung (index.xml nach dem Beschreibungsstandard für die Datenträgerüberlassung), dazu Rechnungen und Belege – so, wie das Finanzamt sie bei einer Prüfung anfordert.
   - **Verfahrensdokumentation** (GoBD): Die App beschreibt aus deinen Einstellungen, wie du Belege erfasst, aufbewahrst und sicherst – als PDF und in den Unterlagen; erlaubt das Wegwerfen von Papierbelegen nach dem Scannen.
   - **Steuer-Fristen**: Erinnerung an die Steuererklärung und – nur wenn gewählt – an Vorauszahlungen (Einkommensteuer, Gewerbesteuer) und die Umsatzsteuer-Voranmeldung, auf der Startseite und als Benachrichtigung.
+  - **Steuerbescheide**: Einkommensteuerbescheid eintragen oder hochladen, Vergleich mit EÜR und Schätzung, neue Vorauszahlungen übernehmen, Erinnerung an Einspruchsfrist und Nachzahlung.
+  - **Jahresend-Check** ab November: was eine Anschaffung noch in diesem Jahr spart und was erst im neuen Jahr zählt.
+  - **Eigenbeleg**: Ersatzbeleg mit Unterschrift für Ausgaben ohne Quittung.
   - **DATEV-Export**: Buchungsstapel (SKR 03 oder 04), den der Steuerberater direkt in DATEV einliest – mit Vorschau jeder Buchung und auf Wunsch mit allen Belegen.
   - **An den Steuerberater senden**: Export oder DATEV-Stapel mit einem Klick über das eigene Postfach – ist der Anhang zu groß, fragt die App, ob sie ohne die Belege senden soll.
   - **Abos**: Musikpool, DJ-Software & Co. einmal anlegen – wöchentlich bis alle paar Jahre oder im eigenen Rhythmus. Fällige Abbuchungen erscheinen zum Bestätigen; kommt die Rechnung als Mail oder PDF, hängt die App sie an, statt doppelt zu buchen. Preisänderungen ab einem Datum, Kündigung mit Enddatum, 10-Tage-Regel automatisch. Mit Mindestlaufzeit und Kündigungsfrist erinnert die App rechtzeitig, bevor sich ein Abo verlängert.
@@ -376,6 +384,18 @@ Für eine E-Rechnung braucht es die **Steuernummer** (oder USt-IdNr.) unter ⚙ 
 
 ![Screenshot: E-Rechnung im Editor](docs/bilder/erechnung.png)
 
+### XRechnung für Behörden
+
+Spielst du für eine **Stadt, Gemeinde, Schule oder ein Amt**, verlangen die meist eine **XRechnung** – eine reine XML-Datei – und die **Leitweg-ID**, unter der sie Rechnungen annehmen (steht im Auftrag oder in der Bestellung, z. B. `04011000-1234512345-06`). Mit Haken bei **E-Rechnung** erscheint im Editor das Feld **Leitweg-ID**:
+
+- Die App prüft das Format und die **Prüfziffer** und merkt sich die Leitweg-ID **beim Kunden** (auch unter Stammdaten → Kunden). Bei Kunden, deren Name nach Behörde aussieht (Stadt, Gemeinde, Landkreis, Amt …), ist der E-Rechnungs-Haken schon gesetzt.
+- Mit Leitweg-ID entsteht zusätzlich eine **XRechnung 3.0** (Syntax CII). Beim **Versand per Mail** hängt sie neben dem PDF als `…_XRechnung.xml` an; im Editor lädt **⇩ XRechnung (XML) herunterladen** sie herunter, z. B. für ein Rechnungsportal. Die Leitweg-ID steht auch in der ZUGFeRD-Rechnung im PDF.
+- Für die XRechnung braucht es **Telefon und E-Mail** im Absender, die IBAN und die PLZ des Kunden – fehlt etwas, sagt die App beim Speichern, was.
+
+Die XRechnungen der App sind mit den offiziellen Prüfregeln (KoSIT XRechnung 3.0.2 und EN 16931) getestet. Ob eine Behörde die Rechnung per Mail annimmt oder nur über ihr Portal (z. B. ZRE, OZG-RE), steht im Auftrag.
+
+![Screenshot: XRechnung im Editor](docs/bilder/xrechnung.png)
+
 ### Versenden
 
 Der Briefumschlag an jeder Rechnung und jedem Angebot (auch im Editor nach dem Speichern: **Senden**) öffnet den Versand-Dialog. Empfänger, Betreff und Text sind vorausgefüllt und lassen sich ändern; bei einer Rechnung mit Mahnung wird standardmäßig die letzte Mahnung samt Rechnung verschickt. Fehlt beim Kunden noch die E-Mail-Adresse, kann sie direkt mitgespeichert werden. Wer lieber über einen anderen Messenger schickt, lädt das PDF unten im Dialog herunter (auf dem Handy bzw. über HTTPS gibt es zusätzlich **Teilen …**).
@@ -520,7 +540,7 @@ Die Jahresmenüs reichen vom ältesten Eintrag bis heute.
 
 #### Übersicht
 
-Einnahmen, Ausgaben und Gewinn des gewählten Jahres – so gerechnet wie in der EÜR: Einnahmen zählen am Tag des Zahlungseingangs, Ausgaben am Tag der Bezahlung. Für Kleinunternehmer folgt die Karte **Kleinunternehmer-Grenzen** (Umsatz nach Zahlungseingang gegenüber 25.000 € und 100.000 €, Vorjahresumsatz, offene Rechnungen, grobe Hochrechnung) mit Warnungen, wenn es eng wird. Unter dem Gewinn steht, wie viel man ungefähr **fürs Finanzamt zurücklegen** sollte – standardmäßig 25 % vom Gewinn, einstellbar unter ⚙ Einstellungen → Finanzen & Fahrten (0 % blendet die Zeile aus; auch auf der Startseite unter „Dein Jahr“). Das ist nur eine grobe Richtgröße für die Einkommensteuer, keine Berechnung. Darunter Hinweise auf offene Punkte, das Diagramm je Monat (Maus darüber zeigt die Werte, **Als Tabelle** zeigt alle Zahlen) und die Ausgaben nach Kategorie. Die Abschreibung steht als Jahresbetrag im Dezember.
+Einnahmen, Ausgaben und Gewinn des gewählten Jahres – so gerechnet wie in der EÜR: Einnahmen zählen am Tag des Zahlungseingangs, Ausgaben am Tag der Bezahlung. Für Kleinunternehmer folgt die Karte **Kleinunternehmer-Grenzen** (Umsatz nach Zahlungseingang gegenüber 25.000 € und 100.000 €, Vorjahresumsatz, offene Rechnungen, grobe Hochrechnung) mit Warnungen, wenn es eng wird. Wie viel man ungefähr **fürs Finanzamt zurücklegen** sollte, steht unter der Steuer-Schätzung (siehe [Rücklage fürs Finanzamt](#rücklage-fürs-finanzamt); auch auf der Startseite unter „Dein Jahr“). Darunter Hinweise auf offene Punkte, das Diagramm je Monat (Maus darüber zeigt die Werte, **Als Tabelle** zeigt alle Zahlen) und die Ausgaben nach Kategorie. Die Abschreibung steht als Jahresbetrag im Dezember.
 
 ![Screenshot: Finanzen – Übersicht](docs/bilder/finanzen.png)
 
@@ -598,6 +618,18 @@ Eine Ausgabe ohne Beleg (z. B. Parkautomat, Abo-Abbuchung) bekommt ihren Beleg s
 
 ![Screenshot: Ausgaben ohne Beleg](docs/bilder/ohne-beleg.png)
 
+#### Eigenbeleg
+
+Gibt es keinen Beleg und wird auch keiner mehr kommen (Parkautomat ohne Quittung, Kassenbon verloren, Trinkgeld), erstellt **✍ Eigenbeleg erstellen** im Kasten „Ohne Beleg“ einer Ausgabe einen **Ersatzbeleg** als PDF:
+
+- **Ausgefüllt aus der Ausgabe:** Zahlungsempfänger, Tag der Zahlung, Betrag und Zweck – änderbar. Dazu die **Zahlungsart** (bar, Karte, Überweisung …) und **warum** es keinen Originalbeleg gibt (Vorschläge zum Antippen oder eigener Grund).
+- **Unterschrift** mit Finger, Stift oder Maus, dazu Ort und Datum. Als Aussteller steht dein Name aus dem Absender.
+- Das PDF wird als **Beleg an die Ausgabe gehängt** – Betrag, Kategorie und Datum bleiben, wie sie sind. Hat die Ausgabe schon einen Beleg, geht es nicht.
+
+Ein Eigenbeleg ist für **kleine Beträge** gedacht und ersetzt keine Rechnung, die man sich noch besorgen kann. Ohne Kleinunternehmerregelung erinnert die App: **Vorsteuer** darf aus einem Eigenbeleg nicht abgezogen werden.
+
+![Screenshot: Eigenbeleg erstellen](docs/bilder/eigenbeleg.png)
+
 #### Garantie
 
 Bei Ausgaben der Kategorien Technik und Anschaffung gibt es das Feld **Garantie bis** – mit **1 Jahr / 2 Jahre / 3 Jahre** ab Kaufdatum. Es lässt sich auch in abgeschlossenen Jahren ändern (es zählt nicht in der EÜR). Unter **Anschaffungen** steht die Liste **Garantien** mit dem Kaufbeleg; 30 Tage vor dem Ende erinnern Startseite und Benachrichtigung.
@@ -641,7 +673,7 @@ XRechnung (XML, UBL und CII) und ZUGFeRD/Factur-X (PDF mit eingebetteter XML) ko
 - Die Werte stammen aus den Rechnungsdaten. Bei XML und Mails zeigt die App eine Lesefassung, bei PDFs schaltet **Rechnungsdaten anzeigen** um.
 - Maßgeblich und aufzubewahren ist die XML bzw. das PDF im Original – die App speichert sie unverändert, der Export legt sie unter `Belege/` ab.
 - Gutschriften werden negativ vorgeschlagen. Bei Dollar, Pfund und Franken rechnet die App zum EZB-Kurs um ([Belege in Dollar, Pfund und Franken](#belege-in-dollar-pfund-und-franken)); andere Währungen trägt man in Euro ein. Bei mehreren Steuersätzen bleibt der Satz leer.
-- Die App prüft nicht amtlich, ob eine E-Rechnung gültig ist, und schreibt selbst keine E-Rechnungen. XML-Dateien über 20 MB liest sie nicht.
+- Die App prüft nicht amtlich, ob eine empfangene E-Rechnung gültig ist. XML-Dateien über 20 MB liest sie nicht.
 
 ![Screenshot: E-Rechnung prüfen](docs/bilder/e-rechnung.png)
 
@@ -713,6 +745,47 @@ Unter Finanzen → Übersicht steht, wie viel **Einkommensteuer, Solidaritätszu
 Nur eine Schätzung – ohne Kinderfreibeträge und Gewerbesteuer, keine Steuerberatung.
 
 ![Screenshot: Steuer-Schätzung](docs/bilder/steuer-schaetzung.png)
+
+#### Rücklage fürs Finanzamt
+
+Unter der Steuer-Schätzung steht, wie viel du **fürs Finanzamt zurücklegen** solltest. Standard seit 1.27 ist **nach der Steuer-Schätzung**: der Teil der geschätzten Jahressteuer, der auf den bisherigen Gewinn entfällt – abzüglich der Vorauszahlungen, die schon fällig waren, und dem, was du schon zurückgelegt hast. Gerundet wird auf volle 10 € nach oben.
+
+- **✓ … zurückgelegt** trägt den Betrag als zurückgelegt ein, **Anderen Betrag …** einen anderen, **ändern** korrigiert die Summe des Jahres.
+- Einmal im Monat erinnert die Startseite („🏦 Rücklage …“) und eine Benachrichtigung an den offenen Rest – bis du ihn für den Monat eingetragen hast.
+- Unter **⚙ Einstellungen → Finanzen & Fahrten** lässt sich stattdessen ein **fester Anteil vom Gewinn** wählen (0 % blendet die Rücklage aus).
+
+Das Geld selbst bewegt die App nicht – sie merkt sich nur, was du zurückgelegt hast.
+
+![Screenshot: Rücklage](docs/bilder/ruecklage.png)
+
+#### Jahresend-Check
+
+Ab **November** steht unter Finanzen → Übersicht der **Jahresend-Check** (einmal im Jahr auch auf der Startseite und als Benachrichtigung):
+
+- **Was 100 € mehr Gewinn kosten** – nach der Steuer-Schätzung, bzw. was 100 € Ausgaben sparen.
+- **Kleingeräte bis 800 €** (netto; als Kleinunternehmer brutto) noch im Dezember bezahlt, zählen ganz in diesem Jahr – mit der ungefähren Ersparnis.
+- **Teurere Anschaffungen** werden über Jahre abgeschrieben, im Dezember zählt nur ein Monat – hier hilft der [Investitionsabzug](#investitionsabzug--7g).
+- **Offene Rechnungen** zählen erst, wenn das Geld da ist – was im Januar eingeht, gehört ins neue Jahr.
+- **Regelmäßige Zahlungen** (Abos, Miete) zwischen 22.12. und 10.1. zählen nach der 10-Tage-Regel ins Jahr, zu dem sie gehören.
+- Die **Vorauszahlung am 10.12.**, wenn sie in den Steuer-Fristen eingetragen ist.
+
+Keine Steuerberatung – im Zweifel den Steuerberater fragen.
+
+![Screenshot: Jahresend-Check](docs/bilder/jahresende.png)
+
+#### Steuerbescheide
+
+Kommt der **Einkommensteuerbescheid**, trägst du ihn unter Finanzen → Übersicht → **Steuerbescheide → ＋ Bescheid erfassen** ein:
+
+- **Datei wählen** (PDF oder Foto): Die App liest die Zahlen vor (Jahr, Datum, festgesetzte Einkommensteuer, Soli und Kirchensteuer, Einkünfte aus Gewerbebetrieb, Nachzahlung oder Erstattung, Zahltag, neue Vierteljahres-Vorauszahlungen) – bitte prüfen. Die Datei kommt unter [Unterlagen](#unterlagen) („Finanzamt & Steuer“). Ohne Datei einfach von Hand eintragen.
+- **Vergleich:** Gewinn laut Bescheid gegenüber dem Gewinn aus der EÜR (mit Investitionsabzug) und – für vergangene Jahre – die festgesetzte Steuer gegenüber der Steuer-Schätzung.
+- **Neue Vorauszahlungen übernehmen** trägt die Beträge in die [Steuer-Fristen](#steuer-fristen) ein.
+- **Einspruchsfrist:** ein Monat ab Bekanntgabe (Bescheiddatum + 4 Tage, vorsichtig gerechnet; Wochenende und Feiertag verschieben das Ende). Zwei Wochen vorher erscheint sie auf der Startseite und als Benachrichtigung – bis du **Passt** oder **Einspruch eingelegt** wählst.
+- **Nachzahlung:** eine Woche vor dem Zahltag erinnert die App, bis **bezahlt** angehakt ist.
+
+Keine Steuerberatung – maßgeblich ist der Bescheid.
+
+![Screenshot: Steuerbescheide](docs/bilder/steuerbescheide.png)
 
 #### EÜR & Export
 
@@ -840,7 +913,7 @@ Alle Einstellungen werden **in der App** gemacht: oben rechts auf **⚙** klicke
 | Aussehen der PDFs | Stil der Rechnungen, Angebote und Mahnungen (Bisher, Klassisch, Kräftig, Farbig), Akzentfarbe per Farbwähler, Logo (freiwillig), Vorschau als PDF – siehe [Aussehen der PDFs](#aussehen-der-pdfs) |
 | Nummern & Fristen | Rechnungen ab Nr., Angebote ab Nr. (danach wird automatisch hochgezählt), Gültigkeit neuer Angebote in Tagen; **Nummernformat** je Rechnungen und Angebote: Präfix (z. B. „RE-“), Jahr davor („RE-2026-038“) und auf Wunsch jedes Jahr wieder ab 1 – ohne Neubeginn wird einfach weitergezählt, schon geschriebene Nummern bleiben |
 | Ablage & Paperless | Ordner für PDF-Kopien (Standard `/share/rechnungen`), **Belege-Ordner** (Standard `/share/belege`, wird automatisch eingelesen) mit „Eingelesene Dateien verschieben“, „Paperless-ngx ist installiert“, Paperless-Eingangsordner; **Belege aus Paperless** |
-| Finanzen & Fahrten | Fahrzeug (Privatfahrzeug mit Kilometerpauschale / Betriebsfahrzeug), Kilometersatz, Startadresse (Standard: eigene Adresse), Kartendienst OpenStreetMap ein/aus, „Fahrt erfassen“ bei neuen Rechnungen; **Rücklage fürs Finanzamt** in % vom Gewinn (Standard 25 %, 0 = aus); **Zeitaufwand je Auftritt** (Vorbereitung, Aufbau, Abbau – für den Stundenlohn); **Steuerberater & DATEV**: Mailadresse des Steuerberaters, Berater- und Mandantennummer, Kontenrahmen (SKR 03/04), eigene Konten |
+| Finanzen & Fahrten | Fahrzeug (Privatfahrzeug mit Kilometerpauschale / Betriebsfahrzeug), Kilometersatz, Startadresse (Standard: eigene Adresse), Kartendienst OpenStreetMap ein/aus, „Fahrt erfassen“ bei neuen Rechnungen; **Rücklage fürs Finanzamt** nach der Steuer-Schätzung (Standard) oder in % vom Gewinn (0 = aus); **Zeitaufwand je Auftritt** (Vorbereitung, Aufbau, Abbau – für den Stundenlohn); **Steuerberater & DATEV**: Mailadresse des Steuerberaters, Berater- und Mandantennummer, Kontenrahmen (SKR 03/04), eigene Konten |
 | E-Mail-Versand | eigene E-Mail-Adresse, Anbieter-Vorlage, Postausgangsserver (SMTP), Port, Verschlüsselung, Benutzername, Passwort, „Antworten an“, Kopie an mich, Textvorlagen für Rechnung / Angebot / Mahnung |
 
 Unten auf der Seite steht außerdem die installierte Version mit **Was ist neu?**.
@@ -878,7 +951,7 @@ Diese Anleitung gibt es auch in der App: **⚙ Einstellungen → Über die App �
 Unter **⚙ Einstellungen → Benachrichtigungen** schaltest du ein, dass die App sich von selbst meldet:
 
 - **Wann:** einmal am Tag zur eingestellten Uhrzeit (Standard 9:00 Uhr) eine Meldung mit allem, was **neu** ansteht. Jeder Punkt kommt nur einmal – eine überfällige Rechnung nach einer Woche noch einmal, falls sie dann immer noch offen ist. Neue Belege aus dem Postfach melden sich gleich nach dem Abholen.
-- **Was:** Rechnung überfällig, Vertrag seit einer Woche nicht unterschrieben zurück, Angebot nachfragen, neue Belege aus dem Postfach, Sicherung fällig, Belege fehlen noch (seit einer Woche, dann wöchentlich), Abo-Kündigungsfrist naht, Garantie läuft ab, Frist einer Unterlage naht, Problem bei Sicherung, Daten oder Speicher (seit 1.22, siehe [Prüfung & Speicher](#prüfung--speicher)), Anzahlung vor der Feier noch offen, Frist für einen Investitionsabzug endet (beide seit 1.26) – jedes einzeln abschaltbar. Darunter zeigt die App, was gerade anstehen würde.
+- **Was:** Rechnung überfällig, Vertrag seit einer Woche nicht unterschrieben zurück, Angebot nachfragen, neue Belege aus dem Postfach, Sicherung fällig, Belege fehlen noch (seit einer Woche, dann wöchentlich), Abo-Kündigungsfrist naht, Garantie läuft ab, Frist einer Unterlage naht, Problem bei Sicherung, Daten oder Speicher (seit 1.22, siehe [Prüfung & Speicher](#prüfung--speicher)), Anzahlung vor der Feier noch offen, Frist für einen Investitionsabzug endet (beide seit 1.26), Rücklage für diesen Monat, Einspruchsfrist oder Nachzahlung eines Steuerbescheids, Jahresend-Check (alle drei seit 1.27) – jedes einzeln abschaltbar. Darunter zeigt die App, was gerade anstehen würde.
 - **Wohin – Home Assistant:** an der **Glocke** in der Seitenleiste von Home Assistant, nicht aufs Handy. Eine neue Meldung ersetzt die vorige. Dafür darf das Add-on seit 1.17 die Home-Assistant-Schnittstelle nutzen – nur für diese Meldung.
 - **Wohin – Desktop-Version:** als Mitteilung von Windows bzw. macOS. Gemeldet wird, solange die App geöffnet ist. Auf dem Mac erscheint sie als Mitteilung von „Skripteditor“; falls nichts kommt, unter Systemeinstellungen → Mitteilungen erlauben.
 - **Probemeldung senden** prüft die Einrichtung.
@@ -1142,7 +1215,8 @@ rechnungen/
     zuschlaege.py        Zuschläge für besondere Termine, gesetzliche Feiertage je Bundesland
     kette.py             Buchungsprotokoll mit Prüfsummenkette (GoBD), Prüfung, CSV
     checkliste.py        Jahres-Checkliste vor der Steuererklärung (seit 1.25)
-    steuerschaetzung.py  Steuer-Schätzung: Tarif § 32a EStG, Soli, Kirchensteuer, Hochrechnung (seit 1.26)
+    steuerschaetzung.py  Steuer-Schätzung: Tarif § 32a EStG, Soli, Kirchensteuer, Hochrechnung (seit 1.26); Rücklage, Jahresend-Check (seit 1.27)
+    steuerbescheid.py    Steuerbescheide: erfassen, aus PDF/Foto lesen, Vergleich, Einspruchsfrist, Nachzahlung (seit 1.27)
     iab.py               Investitionsabzugsbetrag § 7g: planen, Frist, Hinzurechnung (seit 1.26)
     fotopruefung.py      Belegfoto-Prüfung beim Hochladen: Schärfe, Helligkeit, Größe (seit 1.26)
     preisliste.py        Preiskalkulator: Preisliste je Jahr (Leistungen, Extras, Zuschläge, Anfahrt), neues Jahr mit Erhöhung
@@ -1150,7 +1224,7 @@ rechnungen/
     betriebspruefung.py  Export für die Betriebsprüfung (CSV + index.xml nach GDPdU-Beschreibungsstandard)
     neuigkeiten.py       „Was ist neu?“ nach einem Update (Texte in neuigkeiten.md)
     steuerfristen.py     Steuer-Fristen: Vorauszahlungen, Umsatzsteuer-Voranmeldung, Steuererklärung (Werktag, Feiertage)
-    nachweise.py         Verlauf je Ausgabe, Geschenke je Empfänger, Bewirtungsblatt (PDF)
+    nachweise.py         Verlauf je Ausgabe, Geschenke je Empfänger, Bewirtungsblatt und Eigenbeleg (PDF)
     verfahren.py         Verfahrensdokumentation (GoBD) aus den Einstellungen, PDF, Ablage in den Unterlagen
     pdf_stile.py         PDF-Stile Klassisch, Kräftig, Farbig (Akzentfarbe, Logo) für Rechnungen, Angebote, Mahnungen
     static/              Oberfläche (HTML, CSS, JavaScript; vertraege.js = Dokumente, kundenakte.js = Kundenakte und Vertrag → Rechnung,
@@ -1159,6 +1233,7 @@ rechnungen/
                          steuerberater.js = An den Steuerberater senden und Garantien, design.js = Seitenkopf, Akzentfarbe,
                          unterlagen.js = Unterlagen, aufbewahrung.js = Aufbewahrungsfristen und alte Kundendaten, zuschlaege.js = Zuschläge, preisliste.js = Preiskalkulator, Extras und Überstunden, pruefung.js = Prüfung & Speicher und Betriebsprüfung, neuigkeiten.js = Was ist neu?,
                          wahl.js = Angebot mit Auswahl, nachweise.js = Bewirtung, Geschenke, Verlauf je Ausgabe, steuerfristen.js = Steuer-Fristen und Verfahrensdokumentation,
+                         steuerschaetzung.js = Steuer-Schätzung, Rücklage, Jahresend-Check, Steuerbescheide, eigenbeleg.js = Eigenbeleg mit Unterschrift,
                          design.css = Aussehen seit 1.19.4, fonts/ = Schriften Inter und Libre Baskerville,
                          pdfstile/ = Vorschaubilder der PDF-Stile, erzeugt von docs/pdfstil_bilder.py)
 desktop/

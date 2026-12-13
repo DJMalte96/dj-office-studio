@@ -216,6 +216,7 @@ const istAngebot = () => state.modus === "angebot";
 function speichernText() {
   const art = istAngebot() ? "Angebot" : "Rechnung";
   $("#btn-senden").classList.toggle("hidden", !state.editId);
+  leitwegZeigen();
   $("#btn-speichern").textContent = state.editId
     ? `${art} ${$("#r-nummer").value} aktualisieren & PDF öffnen`
     : `${art} speichern & PDF öffnen`;
@@ -310,6 +311,7 @@ async function ladeEinstellungen() {
   if (typeof meldungenLaden === "function") meldungenLaden();   // meldungen.js (seit 1.17)
   if (typeof stundenEinstellungen === "function") stundenEinstellungen(werte);   // stundenlohn.js (seit 1.19)
   if (typeof pdfStilLaden === "function") pdfStilLaden(werte);   // einstellungen.js (seit 1.19.6)
+  if (typeof rlArtZeigen === "function") rlArtZeigen();   // steuerschaetzung.js (seit 1.27)
   form.elements.km_satz.value = Number(werte.km_satz || 0.3).toFixed(2).replace(".", ",");
   if (typeof nrBeispiel === "function") nrBeispiel();   // einstellungen.js
   zeigeUstFelder();
@@ -628,11 +630,22 @@ function fillKunde(k) {
   $("#k-strasse").value = k.strasse || "";
   $("#k-plz").value = k.plz || "";
   $("#k-ort").value = k.ort || "";
+  $("#k-leitweg").value = k.leitweg_id || "";   // seit 1.27
   setKundeHinweis();
   kundeGewaehlt();   // Spickzettel und ggf. Anzahlungen der Schlussrechnung zum neuen Kunden
   kundenNotizZeigen(k);
   terminPruefen();
-  if (state.eAuto && !istAngebot()) $("#r-erechnung").checked = /(gmbh|\bag\b|e\.\s?v\.?|\bkg\b|\bohg\b|\bug\b|gbr|verein|schule|gemeinde|firma)/i.test(`${k.name || ""} ${k.zusatz || ""}`);
+  if (state.eAuto && !istAngebot()) $("#r-erechnung").checked = !!k.leitweg_id || /(gmbh|\bag\b|e\.\s?v\.?|\bkg\b|\bohg\b|\bug\b|gbr|verein|schule|gemeinde|stadt|landkreis|amt\b|firma)/i.test(`${k.name || ""} ${k.zusatz || ""}`);
+  leitwegZeigen();
+}
+
+/* Seit 1.27: Leitweg-ID (öffentliche Auftraggeber) – nur bei E-Rechnung; gespeichert: XRechnung zum Herunterladen. */
+function leitwegZeigen() {
+  const an = !istAngebot() && $("#r-erechnung").checked;
+  $("#r-leitweg-zeile").hidden = !an;
+  const link = $("#r-xrechnung-link");
+  link.hidden = !(an && state.editId && state.leitwegGespeichert);
+  if (!link.hidden) link.href = `api/rechnungen/${state.editId}/xrechnung`;
 }
 
 /* Seit 1.15: eigene Notiz zum Kunden im Editor zeigen (nur hier, nie auf dem Beleg). */
@@ -646,7 +659,7 @@ async function kundenNotizZeigen(k) {
   box.textContent = notiz ? `📝 ${notiz}` : "";
   box.classList.toggle("hidden", !notiz);
 }
-$("#r-erechnung").addEventListener("change", () => { state.eAuto = false; });
+$("#r-erechnung").addEventListener("change", () => { state.eAuto = false; leitwegZeigen(); });
 
 function closeAc() { acList.classList.add("hidden"); acIndex = -1; }
 
@@ -1111,6 +1124,7 @@ function readForm() {
       id: state.kundeId,
       name: $("#k-name").value, zusatz: $("#k-zusatz").value, strasse: $("#k-strasse").value,
       plz: $("#k-plz").value, ort: $("#k-ort").value,
+      leitweg_id: istAngebot() || !$("#r-erechnung").checked ? undefined : $("#k-leitweg").value,   // seit 1.27
     },
     rechnungsart: istAngebot() ? undefined : ra.modus,
     positionen: $$("#positionen .pos").map(pos => ({
@@ -1132,6 +1146,7 @@ function checkPlaceholders(data) {
 
 async function resetForm() {
   state.editId = null;
+  state.leitwegGespeichert = false;
   $("#r-erechnung").checked = false;
   $("#r-sprache").value = "de";
   state.eAuto = true;   // E-Rechnung folgt dem Kunden (Firma/Verein), bis der Haken von Hand gesetzt wird
@@ -1227,6 +1242,7 @@ function loadIntoForm(inv) {
   setModus("rechnung");
   setAusAngebot(null);
   state.editId = inv.id;
+  state.leitwegGespeichert = !!(inv.erechnung && inv.kunde?.leitweg_id);
   $("#r-erechnung").checked = !!inv.erechnung;
   $("#r-sprache").value = inv.sprache === "en" ? "en" : "de";
   state.eAuto = false;
@@ -1330,6 +1346,7 @@ $("#rechnung").addEventListener("submit", e => {
       ? await api(`${pfad}/${state.editId}`, { method: "PUT", body: data })
       : await api(pfad, { method: "POST", body: data });
     state.editId = res.id;
+    if (!istAngebot()) state.leitwegGespeichert = !!(data.erechnung && data.kunde.leitweg_id);   // seit 1.27
     if (data.angebot_id || data.vertrag_id) setAusAngebot(null);   // Angebot angenommen bzw. Rechnung am Vertrag
     speichernText();
     toast(`${art} ${data.nummer} gespeichert` + (res.datei ? ` → ${res.datei.split("/").pop()}` : ""));
@@ -2463,7 +2480,7 @@ const STAMM = {
     titel: "Kunden", einzahl: "Kunde",
     felder: [
       ["name", "Name"], ["zusatz", "Zusatz"], ["strasse", "Straße"],
-      ["plz", "PLZ"], ["ort", "Ort"], ["email", "E-Mail"], ["telefon", "Telefon"],
+      ["plz", "PLZ"], ["ort", "Ort"], ["email", "E-Mail"], ["telefon", "Telefon"], ["leitweg_id", "Leitweg-ID (nur Behörden)"],
     ],
     zeile: k => `${esc(k.name)}${k.zusatz ? `<br><small>${esc(k.zusatz)}</small>` : ""}`,
     info: k => esc([k.strasse, [k.plz, k.ort].filter(Boolean).join(" ")].filter(Boolean).join(", ")),
@@ -2779,7 +2796,8 @@ async function renderStart() {
     api("vertraege").catch(() => []), api("barzahlungen").catch(() => []), api("kunden/erinnerung").catch(() => ({})),
     api("kunden").catch(() => []), api("ausgaben/fehlende-belege").catch(() => ({ anzahl: 0, jahre: [] })),
     api("abos/kuendigungen").catch(() => []), api("garantien").catch(() => []), api("unterlagen/fristen").catch(() => []),
-    api("pruefung/kurz").catch(() => ({ probleme: [] })), api("steuerfristen").catch(() => ({ fristen: [] }))]);
+    api("pruefung/kurz").catch(() => ({ probleme: [] })), api("steuerfristen").catch(() => ({ fristen: [] })),
+    api("steuer/start").catch(() => ({ bescheide: [] }))]);
   let eu, faellig, abos, abschluss;
   try {
     [state.rechnungen, state.angebote, , eu, faellig, abos, abschluss] = await Promise.all([api("rechnungen"), api("angebote"), ladeAbsender(),
@@ -2827,7 +2845,7 @@ async function renderStart() {
   if (ohneDatum) wichtig.push(["gelb", "📅 Bezahlt-Datum fehlt", `data-start="bezahlt-am"`]);
   const baldAb = angebote.filter(a => a.rest !== null && a.rest >= 0 && a.rest <= 3).length;
   if (baldAb) wichtig.push(["gelb", `✎ ${baldAb} Angebot${baldAb === 1 ? " läuft" : "e laufen"} bald ab`, `data-start="angebote"`]);
-  const [vertraege, bar, ruhe, kundenListe, fehlend, kuend, garant, unterlagenFristen, pruefKurz, steuer] = await zweite;
+  const [vertraege, bar, ruhe, kundenListe, fehlend, kuend, garant, unterlagenFristen, pruefKurz, steuer, steuerStart] = await zweite;
   [ka.vertraege, ka.bar, ka.ruhe, ka.kunden] = [vertraege, bar, ruhe, kundenListe];
   if (fehlend.anzahl) wichtig.push(["gelb", `📎 ${fehlend.anzahl} Beleg${fehlend.anzahl === 1 ? " fehlt" : "e fehlen"} noch`, `data-start="ohne-beleg" data-jahr="${esc(fehlend.jahre[0] || "")}"`]);
   for (const k of kuend.slice(0, 3)) wichtig.push(["gelb", `✂ ${esc(k.lieferant)} kündigen bis ${fmtDate(k.kuendigen_bis)}?`, `data-start="abos" title="${esc(`Verlängert sich am ${fmtDate(k.verlaengert_am)}`)}"`]);
@@ -2846,6 +2864,13 @@ async function renderStart() {
   for (const f of steuer.fristen.slice(0, 3))   // seit 1.23: Steuer-Fristen
     wichtig.push([f.tage < 0 ? "rot" : "gelb", `§ ${esc(f.titel)} ${f.tage < 0 ? "überfällig" : `bis ${fmtDate(f.datum)}`}`,
       `data-start="steuerfrist" data-schluessel="${esc(f.schluessel)}"`]);
+  for (const b of steuerStart.bescheide || [])   // seit 1.27: Steuerbescheid – Einspruchsfrist, Nachzahlung
+    wichtig.push([b.tage <= 3 ? "rot" : "gelb", b.art === "einspruch" ? `📄 Bescheid ${b.jahr}: Einspruch bis ${fmtDate(b.datum)}`
+      : `💸 Nachzahlung ${euroGanz(b.betrag)} ${b.tage < 0 ? "überfällig" : `bis ${fmtDate(b.datum)}`}`,
+      `data-start="bescheid" data-id="${b.id}" title="${esc(b.text)}"`]);
+  if (steuerStart.ruecklage)   // seit 1.27: Rücklage einmal im Monat
+    wichtig.push(["gelb", `🏦 ${euroGanz(steuerStart.ruecklage.offen)} fürs Finanzamt zurücklegen`, `data-start="ruecklage"`]);
+  if (steuerStart.jahresende) wichtig.push(["gruen", `🎯 Jahresend-Check ${jahr}`, `data-start="jahresende"`]);
   const kaChips = kaStartChips(heute);   // Vertrag → Rechnung, Stammkunden (kundenakte.js)
   const erster = Object.entries(termine).filter(([t]) => t > heute).sort(([a], [b]) => a < b ? -1 : 1)[0];
 
@@ -2937,8 +2962,8 @@ async function renderStart() {
       <div><b>${imJahr.length ? euroGanz(imJahr.reduce((s, r) => s + r.gesamt, 0) / imJahr.length) : "–"}</b><small>im Schnitt je Rechnung</small></div>
       <div><b>${monate[bester]?.einnahmen ? MONATE[bester] : "–"}</b><small>stärkster Monat${monate[bester]?.einnahmen ? ` · ${euroGanz(monate[bester].einnahmen)}` : ""}</small></div>
       <div><b>${kunden}</b><small>Kund${kunden === 1 ? "e" : "en"}</small></div>
-      <div><b>${euroGanz(eu?.gewinn)}</b><small>${(eu?.gewinn || 0) < 0 ? "Verlust" : "Gewinn"} bisher${typeof ruecklageText === "function" && ruecklageText(eu?.gewinn)
-        ? ` · zurücklegen ~${euroGanz(Math.round(eu.gewinn * Number(state.absender.ruecklage_prozent) / 100 / 10) * 10)}` : ""}</small></div></div></section>
+      <div><b>${euroGanz(eu?.gewinn)}</b><small>${(eu?.gewinn || 0) < 0 ? "Verlust" : "Gewinn"} bisher${steuerStart.stand?.zeigen && steuerStart.stand.soll > 0
+        ? ` · fürs Finanzamt ~${euroGanz(Math.round(steuerStart.stand.soll / 10) * 10)}` : ""}</small></div></div></section>
     <section class="start-status">
       <button type="button" class="start-plakette${sich.faellig ? " rot" : ""}" data-start="sichern">⇩ Sicherung ${sich.tage === null ? "noch nie" : tageText(sich.tage)} – jetzt sichern</button>
       ${anteil !== null ? `<button type="button" class="start-plakette${anteil >= 80 ? " gelb" : ""}" data-start="finanzen">Kleinunternehmer-Grenze ${Math.round(anteil)} % <span class="mini"><i style="width:${anteil}%"></i></span></button>` : ""}
@@ -2971,6 +2996,7 @@ $("#start").addEventListener("click", async e => {
       case "einstellungen": return $("#einstellungen-btn").click();
       case "pruefung": return pruefungZeigen();   // pruefung.js
       case "steuerfrist": return steuerfristZeigen(b.dataset.schluessel);   // seit 1.23 (steuerfristen.js)
+      case "bescheid": case "ruecklage": case "jahresende": return steuerKarteZeigen(was, Number(b.dataset.id) || null);   // seit 1.27 (steuerschaetzung.js)
       case "zu-karte": {
         const z = $(`#start ${b.dataset.ziel}`);
         z?.scrollIntoView({ behavior: "smooth", block: "center" });

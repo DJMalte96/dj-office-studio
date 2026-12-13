@@ -147,6 +147,12 @@
               <select id="r-sprache"><option value="de">Deutsch</option><option value="en">English – PDF und E-Mail auf Englisch</option></select></label>
             <label class="erechnung-wahl nur-rechnung"><input type="checkbox" id="r-erechnung">
               <span><b>E-Rechnung (ZUGFeRD)</b><small>Für Firmen und Vereine: Das PDF enthält zusätzlich die Daten für deren Buchhaltung. Für Privatkunden nicht nötig.</small></span></label>
+            <div id="r-leitweg-zeile" class="leitweg-zeile nur-rechnung" hidden>
+              <label>Leitweg-ID <span class="opt">(nur für Behörden, Schulen, Gemeinden – dann zusätzlich als XRechnung)</span>
+                <input id="k-leitweg" placeholder="z. B. 04011000-1234512345-06" autocomplete="off" spellcheck="false" maxlength="46"></label>
+              <p class="hint">Die Leitweg-ID steht im Auftrag oder kommt von der Stelle selbst. Die XRechnung (XML) hängt beim Versand per Mail automatisch an – viele Ämter wollen sie stattdessen über ihr Rechnungsportal hochgeladen haben.
+                <a id="r-xrechnung-link" href="#" hidden download>⇩ XRechnung (XML) herunterladen</a></p>
+            </div>
           </div>
         </div>
 
@@ -577,9 +583,11 @@
         </div>
         <div class="card" id="ruecklage-karte" data-thema="fahrten">
           <h2>Rücklage fürs Finanzamt <span class="h2-sub">unter Finanzen und auf der Startseite</span></h2>
-          <label>Vom Gewinn zurücklegen <span class="opt">(%, 0 = nicht anzeigen)</span>
+          <label>Wie viel zurücklegen?<select name="ruecklage_art">
+            <option value="schaetzung">nach der Steuer-Schätzung (empfohlen)</option><option value="prozent">fester Anteil vom Gewinn</option></select></label>
+          <label class="rl-prozent">Vom Gewinn zurücklegen <span class="opt">(%, 0 = nicht anzeigen)</span>
             <input name="ruecklage_prozent" type="number" min="0" max="60" step="1"></label>
-          <p class="hint">Die App zeigt, wie viel du vom bisherigen Gewinn ungefähr für die Einkommensteuer beiseitelegen solltest. Das ist nur eine grobe Richtgröße – wie viel es wirklich ist, hängt von deinen übrigen Einkünften ab; im Zweifel den Steuerberater fragen. Häufig genommen werden 20–30 %.</p>
+          <p class="hint">Nach der Steuer-Schätzung: so viel, wie ungefähr an Einkommensteuer (mit Soli und Kirchensteuer) auf deinen bisherigen Gewinn entfällt – abzüglich der Vorauszahlungen, die schon fällig waren, und dem, was du schon zurückgelegt hast. Einmal im Monat erinnert die App an den Rest. Je genauer deine Angaben bei der Steuer-Schätzung (z. B. ein Gehalt), desto besser passt es. Fester Anteil: wie bisher ein Prozentsatz vom Gewinn (häufig 20–30 %).</p>
         </div>
         <div class="card" id="aufwand-karte" data-thema="fahrten">
           <h2>Zeitaufwand je Auftritt <span class="h2-sub">für deinen Stundenlohn unter Finanzen</span></h2>
@@ -1102,7 +1110,19 @@
           <p class="mini-hinweis">Gespeichert nur in deiner App (nicht verschickt). Sie gelten für alle Jahre – außer dem erwarteten Gewinn.</p>
         </div>
         <div class="sz-ergebnis" id="sz-ergebnis"></div>
+        <div class="rl-block" id="rl-block" hidden></div>
         <p class="mini-hinweis">Nur eine Schätzung nach dem Einkommensteuertarif (§ 32a EStG) mit Solidaritätszuschlag und Kirchensteuer – ohne Kinderfreibeträge und Gewerbesteuer. Der DJ-Anteil ist der Unterschied zur Steuer ohne den DJ-Gewinn. Keine Steuerberatung.</p>
+      </div>
+      <div class="card je-karte" id="je-karte" hidden>
+        <h2>🎯 Jahresend-Check <span class="h2-sub" id="je-unter"></span></h2>
+        <p class="hint">Was du bis zum 31.12. noch wissen solltest – gerechnet mit deiner Steuer-Schätzung. Keine Steuerberatung: Kauf nichts nur wegen der Steuer.</p>
+        <ul class="je-liste" id="je-liste"></ul>
+      </div>
+      <div class="card" id="bescheid-karte">
+        <div class="row between"><h2>Steuerbescheide <span class="h2-sub">Einspruchsfrist, Nachzahlung, Vorauszahlungen</span></h2>
+          <button type="button" class="small" id="bescheid-neu">＋ Bescheid erfassen</button></div>
+        <p class="hint">Kommt der Einkommensteuerbescheid, trägst du ihn hier ein (oder lädst ihn hoch – die App liest die Zahlen vor). Sie vergleicht ihn mit deiner EÜR, übernimmt die neuen Vorauszahlungen in die Steuer-Fristen und erinnert an die Einspruchsfrist (ein Monat) und an eine Nachzahlung.</p>
+        <div id="bescheid-liste"></div>
       </div>
       <div class="card" id="stunden-karte" hidden>
         <h2>Dein Stundenlohn <span class="h2-sub" id="stunden-schnitt"></span></h2>
@@ -1186,6 +1206,65 @@
   </main>
 
   <!-- ================= Hinweis beim ersten Start (Nutzung ohne Gewähr) ================= -->
+  <dialog id="bescheid-dialog" class="dialog bescheid-dialog" aria-labelledby="bescheid-titel">
+    <form id="bescheid-form" method="dialog">
+      <h2 id="bescheid-titel">Steuerbescheid erfassen</h2>
+      <label class="bescheid-datei">Bescheid als PDF oder Foto <span class="opt">(optional – kommt unter Unterlagen, die App liest die Zahlen vor)</span>
+        <input type="file" name="datei" accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,application/pdf,image/*"></label>
+      <p class="mini-hinweis" id="bescheid-lese-stand" role="status"></p>
+      <div class="vt-zwei">
+        <label>Für das Jahr<input name="jahr" inputmode="numeric" maxlength="4" required></label>
+        <label>Datum des Bescheids <span class="opt">(oben rechts)</span><input name="datum" type="date" required></label>
+      </div>
+      <h3 class="bescheid-h3">Festgesetzt <span class="opt">(Zeile „Festgesetzt werden“)</span></h3>
+      <div class="bescheid-drei">
+        <label>Einkommensteuer<input name="est" inputmode="decimal"></label>
+        <label>Solidaritätszuschlag<input name="soli" inputmode="decimal"></label>
+        <label>Kirchensteuer<input name="kist" inputmode="decimal"></label>
+      </div>
+      <label>Einkünfte aus Gewerbebetrieb <span class="opt">(laut Bescheid – zum Vergleich mit deiner EÜR)</span><input name="gewinn" inputmode="decimal"></label>
+      <div class="vt-zwei">
+        <label>Nachzahlung <span class="opt">(Erstattung mit Minus, z. B. −220)</span><input name="nachzahlung" inputmode="decimal"></label>
+        <label>Zahlen bis<input name="zahlen_bis" type="date"></label>
+      </div>
+      <h3 class="bescheid-h3">Neue Vorauszahlungen je Quartal <span class="opt">(10.03., 10.06., 10.09., 10.12.)</span></h3>
+      <div class="bescheid-drei">
+        <label>Einkommensteuer<input name="vz_est" inputmode="decimal"></label>
+        <label>Solidaritätszuschlag<input name="vz_soli" inputmode="decimal"></label>
+        <label>Kirchensteuer<input name="vz_kist" inputmode="decimal"></label>
+      </div>
+      <label class="check"><input type="checkbox" name="vz_uebernehmen" checked> In die Steuer-Fristen übernehmen <span class="opt">(alles leer oder 0 = keine Vorauszahlungen mehr)</span></label>
+      <label>Notiz <span class="opt">(optional)</span><input name="notiz" maxlength="1000"></label>
+      <div class="actions"><button type="button" class="danger secondary hidden" data-bd="loeschen">Löschen</button><span class="grow"></span>
+        <button type="button" class="secondary" data-bd="zu">Abbrechen</button><button type="submit">Speichern</button></div>
+    </form>
+  </dialog>
+  <dialog id="eb-dialog" class="dialog eb-dialog" aria-labelledby="eb-titel">
+    <form id="eb-form" method="dialog">
+      <h2 id="eb-titel">Eigenbeleg erstellen</h2>
+      <p class="hint">Gibt es keinen Originalbeleg (Parkautomat ohne Quittung, Kassenbon verloren), hältst du die Ausgabe in einem Eigenbeleg fest. Die App erstellt daraus ein PDF mit deiner Unterschrift und hängt es als Beleg an – Betrag und Kategorie bleiben, wie sie sind.</p>
+      <p class="eb-betrag" id="eb-betrag"></p>
+      <div class="vt-zwei">
+        <label>An wen bezahlt<input name="empfaenger" maxlength="120" required placeholder="z. B. Parkhaus am Markt"></label>
+        <label>Tag der Zahlung<input name="datum" type="date" required></label>
+      </div>
+      <label>Wofür <span class="opt">(Ware oder Leistung, betrieblicher Anlass)</span><input name="zweck" maxlength="300" required placeholder="z. B. Parken beim Auftritt Hochzeit Beispiel"></label>
+      <div class="vt-zwei">
+        <label>Warum es keinen Originalbeleg gibt<select name="grund_wahl">
+          <option value="Automat gibt keine Quittung aus">Automat gibt keine Quittung aus</option>
+          <option value="Kassenbon verloren gegangen">Kassenbon verloren gegangen</option>
+          <option value="Beleg unleserlich geworden">Beleg unleserlich geworden</option>
+          <option value="Verkäufer konnte keine Quittung ausstellen">Verkäufer konnte keine Quittung ausstellen</option>
+          <option value="">Anderer Grund …</option></select></label>
+        <label>Bezahlt<select name="weg"><option value="bar">bar</option><option value="karte">mit Karte</option><option value="ueberweisung">per Überweisung</option><option value="paypal">per PayPal</option><option value="sonst">anders</option></select></label>
+      </div>
+      <label class="eb-grund-frei" hidden>Anderer Grund<input name="grund_frei" maxlength="300"></label>
+      <div class="sign-feld eb-sign"><div class="kopf"><b>Deine Unterschrift</b><button type="button" class="small secondary" data-eb="leer">Löschen</button></div>
+        <canvas></canvas><small>Hier mit Finger, Stift oder Maus unterschreiben</small></div>
+      <label>Ort<input name="ort" maxlength="80"></label>
+      <div class="actions"><button type="button" class="secondary" data-eb="zu">Abbrechen</button><button type="submit" id="eb-ok" disabled>Eigenbeleg erstellen &amp; anhängen</button></div>
+    </form>
+  </dialog>
   <dialog id="foto-dialog" class="dialog">
     <h2>Foto schlecht lesbar?</h2>
     <p class="hint">Belege müssen auch in Jahren noch lesbar sein. Wenn du den Zettel noch hast: lieber jetzt noch einmal fotografieren – gerade hingelegt, hell, ohne Wackeln. Gespeichert ist das Foto trotzdem.</p>
@@ -1949,5 +2028,6 @@
   <script src="static/pruefung.js"></script>
   <script src="static/neuigkeiten.js"></script>
   <script src="static/steuerschaetzung.js"></script>
+  <script src="static/eigenbeleg.js"></script>
 </body>
 </html>

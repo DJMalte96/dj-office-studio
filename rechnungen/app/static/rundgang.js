@@ -172,6 +172,11 @@
     ["Steuer-Schätzung (wie viel Steuer auf den Gewinn?)", "steuer-schaetzung", "§"],
     ["Investitionsabzug § 7g (Anschaffung planen)", "iab", "⇣"],
     ["Preisblatt für Kunden (PDF mit deinen Preisen)", "preisblatt", "📄"],
+    ["Steuerbescheid erfassen (Einspruchsfrist, Vorauszahlungen)", "bescheid", "📄"],
+    ["Jahresend-Check (was spart eine Anschaffung noch?)", "jahresende", "🎯"],
+    ["Rücklage fürs Finanzamt (wie viel zurücklegen?)", "ruecklage", "🏦"],
+    ["Eigenbeleg (Ausgabe ohne Quittung)", "eigenbeleg", "✍"],
+    ["XRechnung für Behörden (Leitweg-ID)", "xrechnung", "E"],
   ];
   let daten = null, treffer = [], aktiv = 0, textTreffer = { q: "", liste: [] }, textUhr = null;
   const norm = t => String(t ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -281,6 +286,9 @@
     if (ziel === "schnell-angebot") { showTab("angebote"); return saOeffnen(); }
     if (ziel === "steuer-schaetzung") { showTab("finanzen"); return setTimeout(() => $("#schaetzung-karte").scrollIntoView({ behavior: "smooth", block: "start" }), 600); }
     if (ziel === "iab") { showTab("anschaffungen"); return setTimeout(() => $("#iab-karte").scrollIntoView({ behavior: "smooth", block: "start" }), 600); }
+    if (ziel === "bescheid" || ziel === "jahresende" || ziel === "ruecklage") return steuerKarteZeigen(ziel);   // seit 1.27
+    if (ziel === "eigenbeleg") { ohneBelegZeigen(); return toast("Ausgabe ohne Beleg öffnen – dort „✍ Eigenbeleg erstellen“"); }
+    if (ziel === "xrechnung") { neueRechnung(); return setTimeout(() => { $("#r-erechnung").checked = true; state.eAuto = false; leitwegZeigen(); $("#k-leitweg").focus(); }, 500); }
     if (ziel === "preisblatt") { showTab("preise"); return setTimeout(() => (pbListe() ? pbOeffnen() : toast("Erst Leistungen in den Preiskalkulator eintragen")), 800); }
     if (ziel === "checkliste") { showTab("euer"); return setTimeout(() => $("#euer-pruefliste-karte").scrollIntoView({ behavior: "smooth", block: "start" }), 600); }
     if (ziel === "betriebspruefung") { showTab("euer"); return setTimeout(() => $("#euer-bp").scrollIntoView({ behavior: "smooth", block: "center" }), 600); }

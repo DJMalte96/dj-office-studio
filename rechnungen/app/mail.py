@@ -210,7 +210,7 @@ def senden(cfg, an, betreff, text, anhaenge=(), kopie_an=None, ssl_kontext=None)
     msg.set_content(text)
     for name, daten in anhaenge:   # seit 1.19 auch ZIP und CSV (Export an den Steuerberater)
         endung = name.rsplit(".", 1)[-1].lower()
-        subtype = {"pdf": "pdf", "zip": "zip", "csv": "octet-stream"}.get(endung, "octet-stream")
+        subtype = {"pdf": "pdf", "zip": "zip", "csv": "octet-stream", "xml": "xml"}.get(endung, "octet-stream")
         msg.add_attachment(daten, maintype="application", subtype=subtype, filename=name)
     empfaenger = list(an) + ([kopie_an] if kopie_an and kopie_an not in an else [])
 

@@ -203,3 +203,124 @@ def bewirtung_api(aid):
     daten = bewirtung_pdf(a, main.absender())
     name = f"Bewirtung_{a.get('belegdatum') or a['id']}.pdf"
     return Response(daten, mimetype="application/pdf", headers={"Content-Disposition": f'inline; filename="{name}"'})
+
+
+# ---------- Eigenbeleg (seit 1.27) ----------
+
+EB_WEGE = {"bar": "bar", "karte": "mit Karte", "ueberweisung": "per Überweisung", "paypal": "per PayPal", "sonst": ""}
+EB_MAX = {"empfaenger": 120, "zweck": 300, "grund": 300, "ort": 80}
+
+
+def eigenbeleg_pdf(a, w, unterschrift_png, absender):
+    """Ersatzbeleg für eine Ausgabe ohne Originalbeleg – mit allen Angaben, die das Finanzamt erwartet, und Unterschrift."""
+    import io
+
+    from fpdf import FPDF
+
+    from pdf import _find_fonts
+    reg, bold = _find_fonts()
+    pdf = FPDF(format="A4")
+    pdf.set_margins(22, 22, 22)
+    pdf.set_auto_page_break(True, 22)
+    pdf.add_font("Body", "", reg)
+    pdf.add_font("Body", "B", bold)
+    pdf.add_page()
+    breite = pdf.w - 44
+
+    def text(t, groesse=10.5, fett=False, farbe=(17, 17, 17), h=5.6):
+        pdf.set_font("Body", "B" if fett else "", groesse)
+        pdf.set_text_color(*farbe)
+        pdf.multi_cell(breite, h, t, new_x="LMARGIN", new_y="NEXT")
+
+    def feld(name, wert):
+        pdf.set_font("Body", "B", 10)
+        pdf.set_text_color(85, 85, 85)
+        pdf.multi_cell(breite, 5, name, new_x="LMARGIN", new_y="NEXT")
+        text(wert or " ", 11, h=6)
+        pdf.set_draw_color(200, 200, 200)
+        pdf.line(22, pdf.get_y() + 1, 22 + breite, pdf.get_y() + 1)
+        pdf.ln(4)
+
+    text("Eigenbeleg", 18, True, h=9)
+    text("Ersatzbeleg für eine Ausgabe, zu der es keinen Originalbeleg (mehr) gibt", 9.5, farbe=(85, 85, 85))
+    pdf.ln(6)
+    weg = EB_WEGE.get(w["weg"]) or ""
+    feld("Zahlungsempfänger", w["empfaenger"])
+    feld("Tag der Zahlung", formate.datum(w["datum"]))
+    feld("Betrag" + (f" ({weg} bezahlt)" if weg else ""), formate.euro(a["betrag"]) + " (Bruttobetrag, wie bezahlt)")
+    feld("Wofür (Ware oder Leistung, betrieblicher Anlass)", w["zweck"])
+    feld("Warum es keinen Originalbeleg gibt", w["grund"])
+    aussteller = ", ".join(x for x in (absender.get("name"), absender.get("strasse"), absender.get("plz_ort")) if x)
+    feld("Ausgestellt von", aussteller)
+    feld("Ort, Datum der Ausstellung", ", ".join(x for x in (w["ort"], formate.datum(date.today().isoformat())) if x))
+    pdf.ln(2)
+    y = pdf.get_y()
+    pdf.image(io.BytesIO(unterschrift_png), x=22, y=y, h=18, keep_aspect_ratio=True, w=90)
+    pdf.set_y(y + 20)
+    pdf.set_draw_color(17, 17, 17)
+    pdf.line(22, pdf.get_y(), 22 + 90, pdf.get_y())
+    pdf.ln(1.5)
+    name = absender.get("name") or ""
+    text(f"Unterschrift ({name})" if name else "Unterschrift", 9.5, farbe=(85, 85, 85))
+    pdf.ln(8)
+    text("Ein Eigenbeleg ersetzt den Originalbeleg nur ausnahmsweise – etwa bei Parkautomaten ohne Quittung oder einem verlorenen "
+         "Kassenbon. Umsatzsteuer darf daraus nicht als Vorsteuer abgezogen werden. "
+         f"Erstellt mit DJ Office Studio zur Ausgabe Nr. {a['id']}.", 8.5, farbe=(110, 110, 110), h=4.4)
+    return bytes(pdf.output())
+
+
+def _eb_werte(d, a):
+    if not isinstance(d, dict):
+        raise ValueError("Ungültige Angaben")
+    w = {k: " ".join(str(d.get(k) or "").split())[:n] for k, n in EB_MAX.items()}
+    w["datum"] = str(d.get("datum") or "")
+    w["weg"] = d.get("weg") if d.get("weg") in EB_WEGE else "sonst"
+    if not w["empfaenger"]:
+        raise ValueError("Bitte eintragen, an wen du bezahlt hast.")
+    if not w["zweck"]:
+        raise ValueError("Bitte eintragen, wofür die Ausgabe war.")
+    if len(w["grund"]) < 3:
+        raise ValueError("Bitte kurz eintragen, warum es keinen Originalbeleg gibt.")
+    try:
+        tag = date.fromisoformat(w["datum"])
+    except ValueError:
+        raise ValueError("Bitte das Datum der Zahlung eintragen.") from None
+    if tag > date.today() or tag.year < 2000:
+        raise ValueError("Das Datum der Zahlung liegt in der Zukunft.")
+    if a.get("betrag") is None or a["betrag"] <= 0:
+        raise ValueError("Bei der Ausgabe fehlt noch ein Betrag.")
+    return w
+
+
+@bp.post("/api/ausgaben/<int:aid>/eigenbeleg")
+def eigenbeleg_api(aid):
+    """Eigenbeleg erstellen und als Beleg an die Ausgabe (ohne Beleg) hängen. Betrag, Kategorie usw. bleiben."""
+    import main
+    import vertraege
+    a = finanzen.holen(aid) or abort(404)
+    if a["status"] != "ok" or a.get("beleg_datei"):
+        return jsonify({"error": "Diese Ausgabe hat schon einen Beleg."}), 409
+    d = request.get_json(silent=True) or {}
+    try:
+        w = _eb_werte(d, a)
+        try:
+            png = vertraege._unterschrift_png(str(d.get("unterschrift") or ""))
+        except ValueError as e:
+            raise ValueError("Die Unterschrift ist ungültig." if "ungültig" in str(e) else "Bitte unterschreiben.") from None
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    absender = main.absender()
+    daten = eigenbeleg_pdf(a, w, png, absender)
+    name = f"Eigenbeleg_{w['datum']}_{w['empfaenger'][:40]}.pdf"
+    neu, _ = finanzen.beleg_aufnehmen(name, daten)
+    if not neu:
+        return jsonify({"error": "Der Eigenbeleg konnte nicht gespeichert werden – bitte noch einmal versuchen."}), 409
+    try:
+        aus, hinweis = finanzen.anhaengen(neu["id"], aid)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 409
+    hinweis = None   # der Betrag im Eigenbeleg ist der der Ausgabe – kein Vergleich nötig
+    ku = bool(finanzen.einstellungen_im_jahr(str((aus.get("bezahlt_am") or aus.get("belegdatum") or "")[:4] or date.today().year)).get("kleinunternehmer"))
+    if aus.get("ust_satz") and not ku:
+        hinweis = "Aus einem Eigenbeleg darfst du keine Vorsteuer abziehen – bitte bei der Ausgabe die Umsatzsteuer auf „keine“ stellen."
+    return jsonify({"ausgabe": aus, "hinweis": hinweis})

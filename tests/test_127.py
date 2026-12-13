@@ -1,0 +1,320 @@
+"""Version 1.27: Eigenbeleg, Steuerbescheid, Jahresend-Check, XRechnung mit Leitweg-ID, Rücklage nach der Schätzung."""
+import base64
+import io
+import json
+from datetime import date, timedelta
+
+import pytest
+
+import db
+from conftest import KUNDE, pdf_text
+
+HEUTE = date.today()
+Y = HEUTE.year
+LEITWEG = "04011000-1234512345-06"     # Test-Leitweg-ID der KoSIT (gültige Prüfziffer)
+
+
+def unterschrift():
+    from PIL import Image, ImageDraw
+    bild = Image.new("RGBA", (300, 100), (0, 0, 0, 0))
+    ImageDraw.Draw(bild).line((20, 70, 120, 30, 200, 60, 280, 40), fill=(20, 33, 61, 255), width=4)
+    out = io.BytesIO()
+    bild.save(out, "PNG")
+    return "data:image/png;base64," + base64.b64encode(out.getvalue()).decode()
+
+
+def ohne_beleg(client, **mehr):
+    r = client.post("/api/ausgaben", json={"belegdatum": f"{Y}-03-03", "bezahlt_am": f"{Y}-03-03", "lieferant": "Parkhaus am Markt",
+                                           "beschreibung": "Parken beim Auftritt", "betrag": "12,50", "kategorie": "reise",
+                                           "notiz": "Automat"} | mehr)
+    assert r.status_code == 201, r.get_json()
+    return r.get_json()
+
+
+def bezahlt(client, datum, preis, nummer="090"):
+    r = client.post("/api/rechnungen", json={"nummer": nummer, "datum": datum, "kunde": KUNDE, "zahlungsbedingung": "8 Tage",
+                                             "fahrt_erfassen": False, "positionen": [{"beschreibung": "DJ", "lieferdatum": datum, "preis": preis}]})
+    inv = r.get_json()["id"]
+    client.patch(f"/api/rechnungen/{inv}/bezahlt", json={"bezahlt": True})
+    assert client.put(f"/api/rechnungen/{inv}/bezahlt_am", json={"bezahlt_am": datum}).status_code == 204
+    return inv
+
+
+# ---------- Eigenbeleg ----------
+
+EB = {"empfaenger": "Parkhaus am Markt", "datum": f"{Y}-03-03", "zweck": "Parken beim Auftritt Hochzeit Beispiel",
+      "grund": "Automat gibt keine Quittung aus", "weg": "bar", "ort": "Musterstadt"}
+
+
+def test_eigenbeleg_wird_als_beleg_angehaengt(client):
+    a = ohne_beleg(client)
+    r = client.post(f"/api/ausgaben/{a['id']}/eigenbeleg", json=EB | {"unterschrift": unterschrift()})
+    assert r.status_code == 200, r.get_json()
+    aus = r.get_json()["ausgabe"]
+    assert aus["id"] == a["id"] and aus["beleg_datei"] and aus["beleg_name"].startswith(f"Eigenbeleg_{Y}-03-03")
+    assert (aus["betrag"], aus["kategorie"], aus["lieferant"]) == (12.5, "reise", "Parkhaus am Markt")   # bleibt, wie es war
+    with db.connect() as con:   # keine übrig gebliebene „neue“ Ausgabe
+        assert con.execute("SELECT COUNT(*) FROM ausgaben").fetchone()[0] == 1
+    text = pdf_text(client.get(f"/api/ausgaben/{a['id']}/beleg").data)
+    for teil in ("Eigenbeleg", "Parkhaus am Markt", "12,50 €", "bar bezahlt", "Automat gibt keine Quittung aus",
+                 "Parken beim Auftritt Hochzeit Beispiel", "Max Beispiel", "keine Vorsteuer" if False else "Vorsteuer"):
+        assert teil in text, teil
+    # zweimal geht nicht
+    assert client.post(f"/api/ausgaben/{a['id']}/eigenbeleg", json=EB | {"unterschrift": unterschrift()}).status_code == 409
+
+
+@pytest.mark.parametrize("mehr, fehler", [
+    ({"unterschrift": ""}, "unterschreiben"),
+    ({"unterschrift": "data:image/png;base64,AAAA"}, "Unterschrift"),
+    ({"grund": ""}, "warum"),
+    ({"empfaenger": " "}, "an wen"),
+    ({"zweck": ""}, "wofür"),
+    ({"datum": (HEUTE + timedelta(days=2)).isoformat()}, "Zukunft"),
+    ({"datum": "03.03.2026"}, "Datum"),
+])
+def test_eigenbeleg_pruefungen(client, mehr, fehler):
+    a = ohne_beleg(client)
+    r = client.post(f"/api/ausgaben/{a['id']}/eigenbeleg", json=EB | {"unterschrift": unterschrift()} | mehr)
+    assert r.status_code == 400 and fehler.lower() in r.get_json()["error"].lower(), r.get_json()
+
+
+def test_eigenbeleg_mit_umsatzsteuer_gibt_hinweis(client):
+    client.put("/api/einstellungen", json={"kleinunternehmer": False, "ust_satz": 19})
+    a = ohne_beleg(client, ust_satz=19)
+    d = client.post(f"/api/ausgaben/{a['id']}/eigenbeleg", json=EB | {"unterschrift": unterschrift()}).get_json()
+    assert "keine Vorsteuer" in d["hinweis"]
+
+
+# ---------- XRechnung mit Leitweg-ID ----------
+
+STADT = {"name": "Stadt Musterstadt – Kulturamt", "strasse": "Rathausplatz 1", "plz": "12345", "ort": "Musterstadt", "leitweg_id": LEITWEG}
+
+
+@pytest.fixture
+def xr_absender(client):
+    client.put("/api/einstellungen", json={"steuernummer": "12/345/67890", "telefon": "0170 1234567", "absender_email": "max@example.org"})
+
+
+def xr_rechnung(client, kunde=STADT, nummer="037"):
+    return client.post("/api/rechnungen", json={
+        "nummer": nummer, "datum": f"{Y}-11-01", "kunde": kunde, "erechnung": True, "zahlungsbedingung": "Bitte innerhalb von 14 Tagen überweisen.",
+        "positionen": [{"beschreibung": "DJ beim Stadtfest", "lieferdatum": f"{Y}-10-31", "preis": 700}]})
+
+
+def test_leitweg_pruefziffer():
+    import zugferd
+    assert zugferd.leitweg_id(" 04011000-1234512345-06 ") == LEITWEG
+    assert zugferd.leitweg_id("991-33333test-33") == "991-33333TEST-33"
+    assert zugferd.leitweg_id("") == ""
+    for falsch in ("04011000-1234512345-07", "abc", "0401-"):
+        with pytest.raises(ValueError):
+            zugferd.leitweg_id(falsch)
+
+
+def test_xrechnung_fuer_behoerde(client, xr_absender):
+    from lxml import etree
+    import erechnung
+    r = xr_rechnung(client)
+    assert r.status_code == 201, r.get_json()
+    rid = r.get_json()["id"]
+    x = client.get(f"/api/rechnungen/{rid}/xrechnung")
+    assert x.status_code == 200 and "XRechnung.xml" in x.headers["Content-Disposition"]
+    baum = etree.fromstring(x.data)
+    ns = {"ram": "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100"}
+    assert baum.findtext(".//ram:GuidelineSpecifiedDocumentContextParameter/ram:ID", namespaces=ns).endswith("xrechnung_3.0")
+    assert baum.findtext(".//ram:BuyerReference", namespaces=ns) == LEITWEG
+    assert baum.findtext(".//ram:DefinedTradeContact/ram:TelephoneUniversalCommunication/ram:CompleteNumber", namespaces=ns) == "0170 1234567"
+    assert baum.find(".//ram:BuyerTradeParty/ram:URIUniversalCommunication/ram:URIID", namespaces=ns).get("schemeID") == "0204"
+    assert erechnung.lesen(x.data)["brutto"] == 700
+    # Leitweg-ID auch im ZUGFeRD-PDF, und beim Kunden gespeichert
+    anh = dict(erechnung.pdf_anhaenge(client.get(f"/api/rechnungen/{rid}/pdf").data))
+    assert LEITWEG.encode() in anh["factur-x.xml"] and b"xrechnung" not in anh["factur-x.xml"]
+    k = [k for k in client.get("/api/kunden").get_json() if k["name"] == STADT["name"]][0]
+    assert k["leitweg_id"] == LEITWEG
+    # beim Versand hängt die XRechnung zusätzlich an
+    v = client.get(f"/api/versand/entwurf?art=rechnung&id={rid}").get_json()
+    assert any(n.endswith("_XRechnung.xml") for n in v["anhaenge"]), v["anhaenge"]
+
+
+def test_xrechnung_pflichtangaben(client):
+    client.put("/api/einstellungen", json={"steuernummer": "12/345/67890"})
+    r = xr_rechnung(client)
+    assert r.status_code == 400 and "Telefonnummer" in r.get_json()["error"] and "E-Mail" in r.get_json()["error"]
+    r = xr_rechnung(client, kunde=STADT | {"leitweg_id": "04011000-1234512345-07"})
+    assert r.status_code == 400 and "Prüfziffer" in r.get_json()["error"]
+
+
+def test_ohne_leitweg_keine_xrechnung(client, xr_absender):
+    rid = xr_rechnung(client, kunde=STADT | {"leitweg_id": ""}).get_json()["id"]
+    assert client.get(f"/api/rechnungen/{rid}/xrechnung").status_code == 400
+
+
+def test_angebot_loescht_leitweg_nicht(client, xr_absender):
+    xr_rechnung(client)
+    k = [k for k in client.get("/api/kunden").get_json() if k["name"] == STADT["name"]][0]
+    client.post("/api/angebote", json={"nummer": "A-1", "datum": f"{Y}-11-02", "kunde": {x: STADT[x] for x in ("name", "strasse", "plz", "ort")} | {"id": k["id"]},
+                                       "positionen": [{"beschreibung": "DJ", "lieferdatum": f"{Y}-12-01", "preis": 500}]})
+    k = [k for k in client.get("/api/kunden").get_json() if k["name"] == STADT["name"]][0]
+    assert k["leitweg_id"] == LEITWEG
+
+
+def test_stammdaten_pruefen_leitweg(client):
+    r = client.post("/api/kunden", json={"name": "Gemeinde X", "leitweg_id": "falsch"})
+    assert r.status_code == 400 and "Leitweg-ID" in r.get_json()["error"]
+    assert client.post("/api/kunden", json={"name": "Gemeinde X", "leitweg_id": "991-33333test-33"}).status_code == 201
+
+
+# ---------- Rücklage nach der Schätzung ----------
+
+def test_ruecklage_nach_schaetzung(client):
+    import steuerschaetzung as s
+    bezahlt(client, f"{Y}-01-15", 30000)
+    db.save_settings({"steuer_schaetzung": {"andere": 0, "abzuege": 0, "kist": 0}})
+    d = s.schaetzen(Y, date(Y, 12, 31))
+    r = s.ruecklage(Y, date(Y, 12, 31))
+    # Steuer auf den bisherigen Gewinn: Jahressteuer × Anteil des bisherigen am hochgerechneten Gewinn
+    assert r["art"] == "schaetzung" and r["soll"] == round(d["summe"] * min(1, d["gewinn_bisher"] / d["gewinn_jahr"]), 2)
+    assert 0 < r["soll"] <= d["summe"] and r["vorauszahlungen"] == 0
+    assert r["offen"] >= r["soll"] and r["offen"] - r["soll"] < 10   # auf 10 € aufgerundet
+    # Vorauszahlungen und schon Zurückgelegtes zählen ab
+    db.save_settings({"steuer_est_vz": True, "steuer_est_betrag": 500})
+    r2 = s.ruecklage(Y, date(Y, 12, 31))
+    assert r2["vorauszahlungen"] == 2000 and r2["offen"] == s._aufrunden(r2["soll"] - 2000)
+    # fester Anteil wie bisher
+    db.save_settings({"ruecklage_art": "prozent", "ruecklage_prozent": 25})
+    assert s.ruecklage(Y, date(Y, 12, 31))["soll"] == 7500
+
+
+def test_ruecklage_buchen_und_erinnern(client):
+    import meldungen
+    import steuerschaetzung as s
+    bezahlt(client, f"{Y}-01-15", 30000)
+    r = client.get("/api/ruecklage").get_json()
+    assert r["offen"] > 0 and not r["monat_erledigt"]
+    punkte = [p for p in meldungen.anstehend() if p["art"] == "ruecklage"]
+    assert len(punkte) == 1 and "diesen Monat" in punkte[0]["text"]
+    neu = client.post("/api/ruecklage", json={"betrag": "1.000"}).get_json()
+    assert neu["zurueckgelegt"] == 1000 and neu["monat_erledigt"] and neu["offen"] == s._aufrunden(r["soll"] - 1000)
+    assert not [p for p in meldungen.anstehend() if p["art"] == "ruecklage"]
+    assert client.post("/api/ruecklage", json={"gesamt": "250"}).get_json()["zurueckgelegt"] == 250
+    assert client.post("/api/ruecklage", json={"betrag": "0"}).status_code == 400
+    assert client.post("/api/ruecklage", json={"betrag": "abc"}).status_code == 400
+
+
+def test_ruecklage_art_einstellen(client):
+    assert client.put("/api/einstellungen", json={"ruecklage_art": "quatsch"}).status_code == 400
+    assert client.put("/api/einstellungen", json={"ruecklage_art": "prozent"}).status_code in (200, 204)
+    assert client.get("/api/einstellungen").get_json()["ruecklage_art"] == "prozent"
+
+
+# ---------- Jahresend-Check ----------
+
+def test_jahresende(client):
+    import meldungen
+    import steuerschaetzung as s
+    assert not s.jahresende_hinweisen(date(Y, 11, 15))                     # ohne Gewinn kein Hinweis
+    assert not [p for p in meldungen.anstehend(date(Y, 11, 1)) if p["art"] == "jahresende"]
+    bezahlt(client, f"{Y}-01-15", 30000)
+    assert s.jahresende_hinweisen(date(Y, 11, 15)) and not s.jahresende_hinweisen(date(Y, 10, 31))
+    client.post("/api/rechnungen", json={"nummer": "091", "datum": f"{Y}-11-20", "kunde": KUNDE, "zahlungsbedingung": "8 Tage",
+                                         "positionen": [{"beschreibung": "DJ", "lieferdatum": f"{Y}-11-20", "preis": 800}]})
+    j = s.jahresende(Y, date(Y, 11, 15))
+    assert j["zeigen"] and j["je_100"] > 0 and j["offen"] == {"anzahl": 1, "summe": 800, "steuer": round(j["je_100"] * 8)}
+    assert j["gwg"]["grenze"] == 800 and j["gwg"]["mit_ust"] is True and j["gwg"]["ersparnis"] == round(j["je_100"] * 8)
+    assert not s.jahresende(Y, date(Y, 10, 31))["zeigen"]
+    assert [p["schluessel"] for p in meldungen.anstehend(date(Y, 11, 1)) if p["art"] == "jahresende"] == [f"jahresende|{Y}"]
+    assert not [p for p in meldungen.anstehend(date(Y, 10, 31)) if p["art"] == "jahresende"]
+    assert client.get(f"/api/jahresende?jahr={Y}").status_code == 200
+
+
+def test_grenzsteuer_passt_zum_tarif():
+    import steuerschaetzung as s
+    d = {"einstellungen": {"zusammen": False, "kist": 0}, "zve": 50000}
+    assert s.grenzsteuer(d, 2026) == s.est(50100, 2026) - s.est(50000, 2026)
+
+
+# ---------- Steuerbescheid ----------
+
+BESCHEID_TEXT = f"""Finanzamt Musterstadt                                   Datum 12.05.{Y}
+Bescheid für {Y - 1} über Einkommensteuer, Solidaritätszuschlag und Kirchensteuer
+Einkünfte aus Gewerbebetrieb  12.345
+Festsetzung                    Einkommensteuer  Solidaritätszuschlag  Kirchensteuer
+Festgesetzt werden             4.123            0,00                  329,84
+Abrechnung
+Nachzahlung  1.045,44 €   Bitte zahlen Sie spätestens bis 15.06.{Y}
+Vorauszahlungen ab {Y}
+Vierteljahresbeträge  1.031  0,00  82,48
+"""
+
+
+def test_bescheid_lesen():
+    import steuerbescheid as b
+    w = b.lesen(BESCHEID_TEXT)
+    assert w == {"jahr": Y - 1, "datum": f"{Y}-05-12", "gewinn": 12345, "est": 4123, "soli": 0, "kist": 329.84,
+                 "nachzahlung": 1045.44, "zahlen_bis": f"{Y}-06-15", "vz_est": 1031, "vz_soli": 0, "vz_kist": 82.48}
+    assert b.lesen("Erstattung 220,00 €")["nachzahlung"] == -220
+    assert b.lesen("") == {}
+
+
+@pytest.mark.parametrize("datum, bis", [
+    ("2026-05-12", "2026-06-16"),   # Bekanntgabe 16.05., Frist 16.06. (Dienstag)
+    ("2026-01-27", "2026-03-02"),   # Bekanntgabe 31.01. → 28.02. ist Samstag → Montag 02.03.
+    ("2024-05-13", "2024-06-17"),   # vor 2025: dritter Tag (16.05.) → 16.06. ist Sonntag → 17.06.
+])
+def test_einspruchsfrist(datum, bis):
+    import steuerbescheid as b
+    assert b.einspruch_bis(date.fromisoformat(datum)).isoformat() == bis
+
+
+def test_bescheid_erfassen_und_vorauszahlungen(client):
+    import steuerfristen
+    bezahlt(client, f"{Y - 1}-06-01", 12000)
+    pdf_datei = (io.BytesIO(b"%PDF-1.4\n%%EOF"), "Bescheid.pdf")
+    r = client.post("/api/steuerbescheide", data={"jahr": str(Y - 1), "datum": f"{Y}-05-12", "est": "4.123", "kist": "329,84",
+                                                  "gewinn": "12.345", "nachzahlung": "1.045,44", "zahlen_bis": f"{Y}-06-15",
+                                                  "vz_est": "1031", "vz_kist": "82,48", "vz_uebernehmen": "1", "datei": pdf_datei},
+                    content_type="multipart/form-data")
+    assert r.status_code == 201, r.get_json()
+    x = r.get_json()
+    assert x["vz_uebernommen"] and x["unterlage_id"] and x["einspruch_bis"]
+    assert x["vergleich"]["gewinn_app"] == 12000 and x["vergleich"]["gewinn_diff"] == 345
+    e = steuerfristen.einstellungen()
+    assert e["est"] and (e["est_betrag"], e["kist_betrag"], e["soli_betrag"]) == (1031, 82.48, None)
+    u = client.get("/api/unterlagen").get_json()["unterlagen"]
+    assert [(z["titel"], z["bereich"]) for z in u] == [(f"Einkommensteuerbescheid {Y - 1}", "finanzamt")]
+    # Stand ändern: passt / bezahlt
+    assert client.put(f"/api/steuerbescheide/{x['id']}", json={"einspruch": "passt", "nachzahlung_bezahlt": True}).get_json()["einspruch"] == "passt"
+    assert client.put(f"/api/steuerbescheide/{x['id']}", json={"einspruch": "egal"}).status_code == 400
+    assert client.delete(f"/api/steuerbescheide/{x['id']}").status_code == 204
+    assert client.get("/api/unterlagen").get_json()["unterlagen"]   # die Datei bleibt
+
+
+@pytest.mark.parametrize("mehr, fehler", [
+    ({"jahr": str(Y + 1)}, "Zukunft"),
+    ({"datum": ""}, "Datum des Bescheids"),
+    ({"datum": f"{Y - 1}-03-01"}, "passt nicht"),
+    ({"est": "viel"}, "Zahl"),
+    ({"est": "-5"}, "ab 0"),
+])
+def test_bescheid_pruefungen(client, mehr, fehler):
+    r = client.post("/api/steuerbescheide", json={"jahr": str(Y - 1), "datum": f"{Y}-05-12"} | mehr)
+    assert r.status_code == 400 and fehler in r.get_json()["error"], r.get_json()
+
+
+def test_bescheid_erinnerungen(client):
+    import meldungen
+    import steuerbescheid as b
+    datum = HEUTE - timedelta(days=25)
+    r = client.post("/api/steuerbescheide", json={"jahr": str(datum.year - 1), "datum": datum.isoformat(), "est": "4000",
+                                                  "nachzahlung": "500", "zahlen_bis": (HEUTE + timedelta(days=3)).isoformat()})
+    bid = r.get_json()["id"]
+    arten = {x["art"] for x in b.erinnerungen(HEUTE)}
+    assert arten == {"einspruch", "zahlen"}
+    assert {p["schluessel"] for p in meldungen.anstehend() if p["art"] == "bescheid"} == {f"bescheid|{bid}|einspruch", f"bescheid|{bid}|zahlen"}
+    client.put(f"/api/steuerbescheide/{bid}", json={"einspruch": "passt", "nachzahlung_bezahlt": True})
+    assert b.erinnerungen(HEUTE) == []
+
+
+def test_bescheid_lesen_api(client):
+    r = client.post("/api/steuerbescheide/lesen", data={"datei": (io.BytesIO(b"kein pdf"), "x.pdf")}, content_type="multipart/form-data")
+    assert r.status_code == 400

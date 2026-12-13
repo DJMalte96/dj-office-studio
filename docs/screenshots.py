@@ -262,6 +262,15 @@ db.save_settings({"steuer_fristen": True, "steuer_est_vz": True, "steuer_est_bet
 c.put("/api/steuer-schaetzung", json={"andere": 32000, "abzuege": 4800, "kist": 8})
 c.post("/api/iab", json={"beschreibung": "Line-Array-Anlage", "jahr": j, "kosten": 6400, "prozent": 50,
                          "notiz": "Angebot vom Musterhaus Technik"})
+# seit 1.27: Steuerbescheid fürs Vorjahr (erfundene Zahlen), schon 500 € zurückgelegt
+_bd = date.today() - timedelta(days=20)
+_bescheid = {"jahr": str(j - 1), "datum": _bd.isoformat(), "soli": "0", "nachzahlung": "245,40",
+             "zahlen_bis": (_bd + timedelta(days=30)).isoformat(), "vz_est": "400", "vz_kist": "36"}
+_bid = c.post("/api/steuerbescheide", json=_bescheid).get_json()["id"]
+_v = next(x for x in c.get("/api/steuerbescheide").get_json()["liste"] if x["id"] == _bid)["vergleich"]
+_est = round(_v.get("est_geschaetzt") or 1900)   # Bescheid passt zur EÜR der Beispieldaten
+c.put(f"/api/steuerbescheide/{_bid}", json=_bescheid | {"gewinn": str(round(_v["gewinn_app"])), "est": str(_est), "kist": str(round(_est * 0.08, 2)).replace(".", ",")})
+c.post("/api/ruecklage", json={"gesamt": 500})
 
 # seit 1.20: Unterlagen (erfundene Dokumente, ein Frist bald fällig)
 import io  # noqa: E402
@@ -435,6 +444,25 @@ with sync_playwright() as p:
     page.screenshot(path=str(ZIEL / "finanzen.png"), full_page=True)
     page.wait_for_timeout(600)   # seit 1.26: Steuer-Schätzung
     page.locator("#schaetzung-karte").screenshot(path=str(ZIEL / "steuer-schaetzung.png"))
+    # seit 1.27: Rücklage, Jahresend-Check (sonst erst ab November sichtbar), Steuerbescheide
+    page.locator("#rl-block").screenshot(path=str(ZIEL / "ruecklage.png"))
+    page.evaluate("jeLaden(true)")
+    page.wait_for_timeout(800)
+    page.locator("#je-karte").screenshot(path=str(ZIEL / "jahresende.png"))
+    page.locator("#bescheid-karte").screenshot(path=str(ZIEL / "steuerbescheide.png"))
+    # seit 1.27: Eigenbeleg (nur der Dialog, mit Unterschrift; wird nicht angehängt)
+    page.evaluate(f"""eigenbelegOeffnen({{ id: 0, lieferant: 'Parkhaus am Markt', betrag: 8.5, belegdatum: '{j}-01-27',
+        beschreibung: 'Parken beim Auftritt Firmenfeier', notiz: '' }})""")
+    page.wait_for_timeout(400)
+    _box = page.locator("#eb-dialog canvas").bounding_box()
+    page.mouse.move(_box["x"] + 30, _box["y"] + 100)
+    page.mouse.down()
+    for dx, dy in ((60, 40), (100, 90), (140, 50), (190, 100), (240, 60), (300, 85)):
+        page.mouse.move(_box["x"] + dx, _box["y"] + dy, steps=6)
+    page.mouse.up()
+    page.evaluate("document.activeElement && document.activeElement.blur()")
+    page.locator("#eb-dialog").screenshot(path=str(ZIEL / "eigenbeleg.png"))
+    page.evaluate("document.querySelector('#eb-dialog').close()")
     oeffne(page, "Finanzen", "anschaffungen")   # seit 1.26: Investitionsabzug
     page.wait_for_timeout(800)
     page.locator("#iab-karte").screenshot(path=str(ZIEL / "investitionsabzug.png"))
@@ -823,6 +851,16 @@ with sync_playwright() as p:
     page.wait_for_timeout(500)
     page.evaluate("document.activeElement && document.activeElement.blur(); window.scrollTo(0, 0)")
     page.locator("#tab-neu .grid2").first.screenshot(path=str(ZIEL / "erechnung.png"))
+    # seit 1.27: XRechnung für eine Behörde mit Leitweg-ID (nicht gespeichert)
+    page.evaluate("neueRechnung()")
+    page.wait_for_timeout(900)
+    page.fill("#k-name", "Stadt Musterstadt – Kulturamt")
+    page.fill("#k-strasse", "Rathausplatz 1"); page.fill("#k-plz", "12345"); page.fill("#k-ort", "Musterstadt")
+    page.fill("#k-leitweg", "04011000-1234512345-06")
+    page.locator("#k-name").dispatch_event("input")
+    page.wait_for_timeout(500)
+    page.evaluate("document.activeElement && document.activeElement.blur(); window.scrollTo(0, 0)")
+    page.locator("#tab-neu .grid2").first.screenshot(path=str(ZIEL / "xrechnung.png"))
 
     # seit 1.19.3: ältere Belege neu ausgelesen (zum Schluss – die zusätzlichen Ausgaben sollen auf keinem anderen Bild stehen)
     import belege_muster as bm

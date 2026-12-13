@@ -396,7 +396,9 @@ async function oeffneBeleg(id) {
   if (!a || !a.beleg_datei) {
     v.innerHTML = `<div class="ohne-beleg"><b>Ohne Beleg</b><br>Für Ausgaben ohne Quittung (z. B. Parkautomat) bitte in der Notiz festhalten, warum es keinen Beleg gibt.`
       + (a ? `<br><button type="button" class="small" id="beleg-nachreichen-knopf">📎 Beleg nachreichen</button>
-        <br><small>Taucht der Beleg doch noch auf (PDF, Foto, Mail), hängst du ihn hier an – Betrag und Kategorie bleiben, wie sie sind.</small>` : "")
+        <br><small>Taucht der Beleg doch noch auf (PDF, Foto, Mail), hängst du ihn hier an – Betrag und Kategorie bleiben, wie sie sind.</small>`
+        + (a.status === "ok" ? `<br><button type="button" class="small secondary" id="eigenbeleg-knopf">✍ Eigenbeleg erstellen</button>
+        <br><small>Gibt es keinen Beleg (Automat, verloren)? Dann ein Ersatzbeleg mit deiner Unterschrift.</small>` : "") : "")
       + `</div>`;
     $("#beleg-original").textContent = "";
   } else {
@@ -1960,6 +1962,7 @@ function nachreichenFertig(d) {
 
 $("#beleg-vorschau").addEventListener("click", e => {
   if (e.target.closest("#beleg-nachreichen-knopf") && fin.aktuell) nachreichenWaehlen(fin.aktuell.id);
+  if (e.target.closest("#eigenbeleg-knopf") && fin.aktuell) eigenbelegOeffnen(fin.aktuell);   // seit 1.27 (eigenbeleg.js)
 });
 
 $("#ohne-beleg-filter").addEventListener("click", () => { fin.ohneBeleg = !fin.ohneBeleg; renderAusgaben(); });
@@ -2165,7 +2168,9 @@ $("#beleg-form").elements.betrag.addEventListener("input", () => { if (fin.teile
 /* Seit 1.18: Rücklage fürs Finanzamt – ein einstellbarer Anteil vom Gewinn (grobe Richtgröße für die Einkommensteuer). */
 function ruecklageText(gewinn) {
   const p = Number(state.absender?.ruecklage_prozent ?? 25);
-  if (!p || !(gewinn > 0)) return "";
+  if (!(gewinn > 0)) return "";
+  if (state.absender?.ruecklage_art !== "prozent") return "Fürs Finanzamt zurücklegen: …";   // seit 1.27: rlLaden() füllt nach der Schätzung
+  if (!p) return "";
   return `Fürs Finanzamt zurücklegen: <b>~${euroGanz(Math.round(gewinn * p / 100 / 10) * 10)}</b> (${p} % vom Gewinn)`;
 }
 

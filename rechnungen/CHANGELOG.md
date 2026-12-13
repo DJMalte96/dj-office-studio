@@ -2,6 +2,16 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.27.0 – 2026-12-13
+
+### Neu
+- **Eigenbeleg**: Bei einer Ausgabe ohne Beleg (Parkautomat ohne Quittung, Kassenbon verloren) erstellt „✍ Eigenbeleg erstellen“ einen Ersatzbeleg als PDF – mit Zahlungsempfänger, Tag, Betrag, Zahlungsart, Zweck, Grund für den fehlenden Originalbeleg, Aussteller, Ort und Datum und der Unterschrift mit Finger, Stift oder Maus. Er wird als Beleg an die Ausgabe gehängt; Betrag und Kategorie bleiben. Ohne Kleinunternehmerregelung erinnert die App daran, dass aus einem Eigenbeleg keine Vorsteuer abgezogen werden darf.
+- **Steuerbescheide** (Finanzen → Übersicht): Einkommensteuerbescheid erfassen – von Hand oder als PDF/Foto, aus dem die App die Zahlen vorschlägt (festgesetzte Steuer, Einkünfte aus Gewerbebetrieb, Nachzahlung oder Erstattung, Zahltag, neue Vorauszahlungen). Die Datei kommt unter Unterlagen („Finanzamt & Steuer“). Vergleich mit der EÜR (Gewinn mit Investitionsabzug) und der Steuer-Schätzung; die neuen Vorauszahlungen lassen sich in die Steuer-Fristen übernehmen. Die Einspruchsfrist (ein Monat ab Bekanntgabe, vorsichtig gerechnet, Wochenende und Feiertage berücksichtigt) und eine Nachzahlung erscheinen auf der Startseite und als Benachrichtigung, bis „Passt“, „Einspruch eingelegt“ bzw. „Bezahlt“.
+- **Jahresend-Check** (ab November unter Finanzen → Übersicht, einmal als Hinweis auf der Startseite und als Benachrichtigung): was jeder weitere 100 € Gewinn an Steuer kostet, was ein Kleingerät bis 800 € noch in diesem Jahr spart, warum sich teurere Geräte im Dezember kaum lohnen (Investitionsabzug), welche offenen Rechnungen erst im neuen Jahr zählen, die 10-Tage-Regel für regelmäßige Zahlungen und die Vorauszahlung am 10.12.
+- **XRechnung für Behörden**: Mit Haken bei E-Rechnung gibt es im Editor das Feld „Leitweg-ID“ (Prüfziffer wird geprüft, gespeichert beim Kunden, auch in den Stammdaten). Dann entsteht zusätzlich eine XRechnung 3.0 (CII) – beim Versand per Mail hängt sie als XML an, im Editor gibt es „⇩ XRechnung (XML) herunterladen“. Die Leitweg-ID steht auch in der ZUGFeRD-Rechnung im PDF. Für die XRechnung braucht es Telefon und E-Mail im Absender. Geprüft mit den offiziellen Prüfregeln (KoSIT XRechnung 3.0.2, EN 16931).
+- **Rücklage nach der Steuer-Schätzung** (neue Einstellung, Standard): statt eines festen Anteils so viel, wie ungefähr an Steuer auf den bisherigen Gewinn entfällt – abzüglich schon fälliger Vorauszahlungen und dem, was schon zurückgelegt ist. Unter der Steuer-Schätzung mit „✓ … zurückgelegt“, „Anderen Betrag …“ und „ändern“; einmal im Monat erinnert die Startseite und eine Benachrichtigung an den Rest. Der feste Anteil vom Gewinn bleibt wählbar.
+- Neue Benachrichtigungen „Rücklage“, „Steuerbescheid“ und „Jahresend-Check“ (bei eigener Auswahl einmalig dazugeschaltet). Schnellsuche findet alle neuen Funktionen.
+
 ## 1.26.0 – 2026-12-13
 
 ### Neu

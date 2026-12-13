@@ -130,13 +130,13 @@ def schaetzen(jahr, heute=None, s=None, e=None):
     vz_quartal = round(sum(st[k] or 0 for k in ("est_betrag", "kist_betrag", "soli_betrag")), 2) if st["est"] else 0
     vz_bisher = vz_quartal * sum(1 for m in (3, 6, 9, 12) if date(jahr, m, 10) <= heute)
     prozent = s.get("ruecklage_prozent", 25)
-    ruecklage = round(max(0, e["gewinn"]) * (prozent or 0) / 100, 2)
+    ruecklage_ = round(max(0, e["gewinn"]) * (prozent or 0) / 100, 2)
     return {"jahr": jahr, "tarif_jahr": tarif_jahr(jahr), "gewinn_bisher": e["gewinn"], "hochrechnung": h,
             "gewinn_eigen": eigen, "gewinn_jahr": gewinn_jahr, "iab": i, "gewinn_steuer": dj,
             "einstellungen": ein, "zve": mit, "est_gesamt": est_mit, "teile": teile, "summe": summe,
             "satz": round(summe / dj * 100, 1) if dj > 0 else None,
             "vorauszahlung": {"quartal": vz_quartal, "jahr": round(vz_quartal * 4, 2), "bisher": round(vz_bisher, 2)},
-            "ruecklage": {"prozent": prozent, "betrag": ruecklage},
+            "ruecklage": {"prozent": prozent, "betrag": ruecklage_},
             "nachzahlung": round(summe - vz_quartal * 4, 2)}
 
 
@@ -210,3 +210,166 @@ def api_einstellen():
         return jsonify({"error": str(e)}), 400
     db.save_settings({EINSTELLUNG: neu})
     return jsonify(einstellungen())
+
+
+# ---------- Rücklage fürs Finanzamt nach der Schätzung (seit 1.27) ----------
+# Statt eines festen Anteils vom Gewinn: Steuer auf den bisherigen Gewinn laut Schätzung, abzüglich der schon fälligen
+# Vorauszahlungen und dem, was schon zurückgelegt ist. Einmal im Monat erinnert die App an den Rest.
+
+ZURUECKGELEGT = "ruecklage_zurueckgelegt"     # {jahr: betrag}
+MONAT_ERLEDIGT = "_ruecklage_monat_erledigt"  # ["2026-12", …]
+RUECKLAGE_ARTEN = ("schaetzung", "prozent")
+
+
+def _aufrunden(x, auf=10):
+    return float(math.ceil(round(x, 2) / auf) * auf) if x > 0 else 0.0
+
+
+def ruecklage(jahr=None, heute=None, s=None, d=None):
+    """→ {art, prozent, soll, vorauszahlungen, zurueckgelegt, offen, monat, monat_erledigt, zeigen}"""
+    heute = heute or date.today()
+    s = s if s is not None else db.get_settings()
+    jahr = int(jahr or heute.year)
+    art = s.get("ruecklage_art") if s.get("ruecklage_art") in RUECKLAGE_ARTEN else "schaetzung"
+    prozent = s.get("ruecklage_prozent", 25)
+    d = d or schaetzen(jahr, heute, s)
+    gewinn = max(0.0, d["gewinn_bisher"])
+    if art == "prozent":
+        soll = round(gewinn * (prozent or 0) / 100, 2)
+    else:
+        anteil = 1.0 if d["hochrechnung"]["wie"] in ("fertig", "bisher", "zu_frueh") or d["gewinn_jahr"] <= 0 \
+            else min(1.0, gewinn / d["gewinn_jahr"])
+        soll = round(max(0.0, d["summe"]) * anteil, 2)
+    zur = s.get(ZURUECKGELEGT) if isinstance(s.get(ZURUECKGELEGT), dict) else {}
+    bereit = float(zur.get(str(jahr)) or 0)
+    vz = d["vorauszahlung"]["bisher"]
+    offen = _aufrunden(soll - vz - bereit)
+    monat = heute.strftime("%Y-%m")
+    return {"jahr": jahr, "art": art, "prozent": prozent, "soll": soll, "vorauszahlungen": vz, "zurueckgelegt": round(bereit, 2),
+            "offen": offen, "monat": monat, "monat_erledigt": monat in (s.get(MONAT_ERLEDIGT) or []),
+            "zeigen": art == "schaetzung" or bool(prozent)}
+
+
+def ruecklage_erinnern(heute=None, s=None):
+    """Für Startseite und Benachrichtigung: diesen Monat noch zurücklegen? → dict oder None (ab 10 €, laufendes Jahr)."""
+    heute = heute or date.today()
+    r = ruecklage(heute.year, heute, s)
+    if not r["zeigen"] or r["monat_erledigt"] or r["offen"] < 10:
+        return None
+    return r
+
+
+@bp.get("/api/ruecklage")
+def api_ruecklage():
+    jahr = request.args.get("jahr") or str(date.today().year)
+    if not jahr.isdigit() or not 2000 <= int(jahr) <= 2100:
+        return jsonify({"error": "Ungültiges Jahr"}), 400
+    return jsonify(ruecklage(jahr))
+
+
+@bp.post("/api/ruecklage")
+def api_ruecklage_buchen():
+    """{betrag} → so viel zusätzlich zurückgelegt (Monat erledigt); {gesamt} → Stand von Hand korrigieren; {jahr} optional."""
+    d = request.get_json(silent=True) or {}
+    heute = date.today()
+    jahr = str(d.get("jahr") or heute.year)
+    if not jahr.isdigit() or not 2000 <= int(jahr) <= heute.year:
+        return jsonify({"error": "Ungültiges Jahr"}), 400
+    s = db.get_settings()
+    zur = dict(s.get(ZURUECKGELEGT) or {})
+    try:
+        if "gesamt" in d:
+            zur[jahr] = _zahl(d["gesamt"], "Zurückgelegt")
+        else:
+            betrag_ = _zahl(d.get("betrag"), "Betrag")
+            if not betrag_:
+                raise ValueError("Betrag: bitte mehr als 0 €")
+            zur[jahr] = round(float(zur.get(jahr) or 0) + betrag_, 2)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    werte = {ZURUECKGELEGT: {k: v for k, v in zur.items() if int(k) >= heute.year - 3}}
+    if "gesamt" not in d and int(jahr) == heute.year:
+        erledigt = [m for m in (s.get(MONAT_ERLEDIGT) or []) if isinstance(m, str) and m >= f"{heute.year - 1}"]
+        werte[MONAT_ERLEDIGT] = sorted(set(erledigt) | {heute.strftime("%Y-%m")})
+    db.save_settings(werte)
+    return jsonify(ruecklage(jahr))
+
+
+# ---------- Jahresend-Check (seit 1.27) ----------
+# Ab November: Was kostet jeder weitere Euro Gewinn, was spart eine Anschaffung noch in diesem Jahr, welche offenen
+# Rechnungen fallen erst ins nächste Jahr (Zuflussprinzip, § 11 EStG)?
+
+GWG_GRENZE = 800          # § 6 Abs. 2 EStG – netto, als Kleinunternehmer mit Umsatzsteuer (kein Vorsteuerabzug)
+JAHRESENDE_AB = 11        # Monat, ab dem die Karte erscheint
+
+
+def grenzsteuer(d, jahr, plus=100):
+    """Steuer (ESt + Soli + KiSt) auf `plus` Euro mehr Gewinn – bei der aktuellen Schätzung."""
+    ein = d["einstellungen"]
+    z = ein["zusammen"]
+    zve = d["zve"]
+    a, b = est(zve, jahr, z), est(zve + plus, jahr, z)
+    mehr = (b - a) + (soli(b, jahr, z) - soli(a, jahr, z)) + (b - a) * ein["kist"] / 100
+    return round(mehr, 2)
+
+
+def jahresende(jahr=None, heute=None):
+    import finanzen
+    import iab
+    heute = heute or date.today()
+    jahr = int(jahr or heute.year)
+    d = schaetzen(jahr, heute)
+    je_100 = grenzsteuer(d, jahr)
+    ku = bool(finanzen.einstellungen_im_jahr(str(jahr)).get("kleinunternehmer"))
+    offen = [r for r in db.list_invoices() if (r.get("offen_betrag") or 0) > 0 and not r.get("storniert_durch")]
+    offen_summe = round(sum(r["offen_betrag"] for r in offen), 2)
+    geplant = [x for x in iab.liste() if x["stand"] == "geplant"]
+    return {"jahr": jahr, "zeigen": jahr == heute.year and heute.month >= JAHRESENDE_AB, "tage_bis_ende": (date(jahr, 12, 31) - heute).days,
+            "gewinn_jahr": d["gewinn_jahr"], "satz": d["satz"], "je_100": je_100,
+            "gwg": {"grenze": GWG_GRENZE, "mit_ust": ku, "ersparnis": round(je_100 * GWG_GRENZE / 100)},
+            "offen": {"anzahl": len(offen), "summe": offen_summe, "steuer": round(je_100 * offen_summe / 100)},
+            "iab": {"geplant": len(geplant), "abzug_jahr": d["iab"]["abzug"]},
+            "vorauszahlung_dezember": d["vorauszahlung"]["quartal"]}
+
+
+@bp.get("/api/jahresende")
+def api_jahresende():
+    jahr = request.args.get("jahr") or str(date.today().year)
+    if not jahr.isdigit() or not 2000 <= int(jahr) <= 2100:
+        return jsonify({"error": "Ungültiges Jahr"}), 400
+    return jsonify(jahresende(jahr))
+
+
+GESEHEN = "_jahresende_gesehen"   # Jahr, in dem der Jahresend-Check schon angesehen wurde
+
+
+def jahresende_hinweisen(heute=None):
+    """Ab November auf den Jahresend-Check hinweisen – nur, wenn es im Jahr schon Gewinn gibt (sonst spart nichts)."""
+    heute = heute or date.today()
+    if heute.month < JAHRESENDE_AB:
+        return False
+    try:
+        return (jahresende(heute.year, heute)["gewinn_jahr"] or 0) > 0
+    except Exception:   # noqa: BLE001 – ein Hinweis darf nie etwas anderes verhindern
+        return False
+
+
+@bp.get("/api/steuer/start")
+def api_start():
+    """Seit 1.27: was die Startseite zur Steuer zeigt – Rücklage diesen Monat, Steuerbescheid, Jahresend-Check."""
+    import steuerbescheid
+    heute = date.today()
+    s = db.get_settings()
+    try:
+        stand = ruecklage(heute.year, heute, s)
+        r = stand if stand["zeigen"] and not stand["monat_erledigt"] and stand["offen"] >= 10 else None
+    except Exception:   # noqa: BLE001 – die Startseite darf daran nie scheitern
+        stand = r = None
+    return jsonify({"ruecklage": r, "stand": stand, "bescheide": steuerbescheid.erinnerungen(heute),
+                    "jahresende": s.get(GESEHEN) != heute.year and jahresende_hinweisen(heute)})
+
+
+@bp.post("/api/jahresende/gesehen")
+def api_jahresende_gesehen():
+    db.save_settings({GESEHEN: date.today().year})
+    return jsonify({"ok": True})

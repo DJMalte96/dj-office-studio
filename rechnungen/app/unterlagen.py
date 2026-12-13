@@ -145,11 +145,31 @@ def anlegen():
     inhalt = datei.read(MAX_DATEI + 1)
     if len(inhalt) > MAX_DATEI:
         return _fehler("Die Datei ist größer als 30 MB", 413)
+    try:
+        return jsonify(ablegen(name, inhalt, werte)), 201
+    except ValueError as e:
+        return _fehler(str(e))
+
+
+def datei_pruefen(name, inhalt):
+    """Endung und Inhalt einer hochgeladenen Datei prüfen → Endung; ValueError mit verständlichem Text."""
+    endung = os.path.splitext(name)[1].lower()
+    if endung not in ENDUNGEN:
+        raise ValueError("Bitte ein PDF oder ein Foto (JPG, PNG, HEIC) hochladen")
+    if len(inhalt) > MAX_DATEI:
+        raise ValueError("Die Datei ist größer als 30 MB")
     if not inhalt:
-        return _fehler("Die Datei ist leer")
+        raise ValueError("Die Datei ist leer")
     import vertraege
     if not vertraege._inhalt_passt(endung, inhalt):
-        return _fehler("Die Datei passt nicht zu ihrer Endung – bitte ein echtes PDF oder Foto hochladen")
+        raise ValueError("Die Datei passt nicht zu ihrer Endung – bitte ein echtes PDF oder Foto hochladen")
+    return endung
+
+
+def ablegen(name, inhalt, werte):
+    """Datei als Unterlage speichern (werte: titel, bereich, datum, gueltig_bis, notiz – schon geprüft) → Eintrag.
+    Seit 1.27 auch für Steuerbescheide (steuerbescheid.py)."""
+    endung = datei_pruefen(name, inhalt)
     gespeichert = f"{uuid.uuid4().hex}{endung}"
     with open(os.path.join(_ordner(), gespeichert), "wb") as out:
         out.write(inhalt)
@@ -164,7 +184,7 @@ def anlegen():
     except Exception:
         os.remove(os.path.join(_ordner(), gespeichert))
         raise
-    return jsonify(_aus_zeile(r)), 201
+    return _aus_zeile(r)
 
 
 def _zeile(con, uid, papierkorb=False):

@@ -38,8 +38,12 @@ ARTEN = {   # Schlüssel → Beschriftung in den Einstellungen
     "steuer": "Steuer-Frist naht (welche, wählst du unter Finanzen & Fahrten → Steuer-Fristen)",   # seit 1.23
     "anzahlung": "Anzahlung vor der Feier noch offen",   # seit 1.26
     "iab": "Frist für einen Investitionsabzug endet",    # seit 1.26
+    "ruecklage": "Rücklage fürs Finanzamt: diesen Monat zurücklegen",   # seit 1.27
+    "bescheid": "Steuerbescheid: Einspruchsfrist und Nachzahlung",      # seit 1.27
+    "jahresende": "Jahresend-Check (einmal im November)",              # seit 1.27
 }
-NEU_AN = {"anzahlung": "_meldung_neu_126", "iab": "_meldung_neu_126"}   # neue Arten: bei vorhandener Auswahl einmalig dazuschalten
+NEU_AN = {"anzahlung": "_meldung_neu_126", "iab": "_meldung_neu_126",
+          "ruecklage": "_meldung_neu_127", "bescheid": "_meldung_neu_127", "jahresende": "_meldung_neu_127"}   # neue Arten: bei vorhandener Auswahl einmalig dazuschalten
 ANZAHLUNG_TAGE = 14       # so lange vor der Feier meldet sich eine unbezahlte Anzahlungsrechnung
 VERTRAG_TAGE = 7          # so lange nach dem Verschicken darf ein Vertrag unterwegs sein
 TAKT = 300                # Hintergrund prüft alle 5 Minuten, ob die Uhrzeit erreicht ist
@@ -197,6 +201,19 @@ def anstehend(heute=None, a=None):
     import steuerfristen   # seit 1.23: Vorauszahlungen, Steuererklärung
     for f in steuerfristen.fristen(heute):
         punkte.append({"art": "steuer", "schluessel": f"steuer|{f['schluessel']}", "wieder": 3, "text": steuerfristen.text(f)})
+    import steuerbescheid   # seit 1.27: Einspruchsfrist, Nachzahlung
+    for b in steuerbescheid.erinnerungen(heute):
+        punkte.append({"art": "bescheid", "schluessel": b["schluessel"], "wieder": 5, "text": b["text"]})
+    import steuerschaetzung   # seit 1.27: Rücklage einmal im Monat, Jahresend-Check einmal im November
+    try:
+        r = steuerschaetzung.ruecklage_erinnern(heute, a)
+    except Exception:   # noqa: BLE001 – eine Schätzung darf die übrigen Meldungen nie verhindern
+        r = None
+    if r:
+        punkte.append({"art": "ruecklage", "schluessel": f"ruecklage|{r['monat']}", "text": ruecklage_text(r)})
+    if steuerschaetzung.jahresende_hinweisen(heute):
+        punkte.append({"art": "jahresende", "schluessel": f"jahresende|{heute.year}",
+                       "text": f"Jahresend-Check {heute.year}: Was eine Anschaffung noch in diesem Jahr spart – unter Finanzen → Übersicht"})
     import pruefung   # seit 1.22: Ergebnis der Prüfung im Hintergrund – nur wenn etwas nicht stimmt
     for p in pruefung.probleme():
         punkte.append({"art": "pruefung", "schluessel": p["schluessel"], "wieder": 7, "text": p["text"]})
@@ -208,6 +225,10 @@ def anstehend(heute=None, a=None):
             punkte.append({"art": "sicherung", "schluessel": f"sicherung|{(letzte or '')[:10]}", "wieder": 7,
                            "text": "Datensicherung fällig" + (f" – letzte vor {seit} Tagen" if seit else "")})
     return punkte
+
+
+def ruecklage_text(r):
+    return f"Rücklage fürs Finanzamt: diesen Monat {formate.euro(r['offen'])} zurücklegen"
 
 
 def _schon(punkt, heute):

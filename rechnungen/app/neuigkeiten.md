@@ -2,6 +2,13 @@
 
 Wird nach einem Update einmal in der App gezeigt. Je Version eine Überschrift „## x.y.z“ und Punkte mit „- “.
 
+## 1.27.0
+- **Eigenbeleg:** Keine Quittung vom Parkautomaten oder Kassenbon verloren? Bei der Ausgabe auf „Eigenbeleg erstellen“ tippen, kurz eintragen warum, mit dem Finger unterschreiben – fertig ist der Ersatzbeleg.
+- **Steuerbescheid:** Kommt Post vom Finanzamt, trägst du den Bescheid unter Finanzen ein oder lädst ihn hoch. Die App vergleicht ihn mit deinen Zahlen, übernimmt die neuen Vorauszahlungen und erinnert dich an die Einspruchsfrist.
+- **Jahresend-Check:** Ab November zeigt dir die App, was eine Anschaffung noch in diesem Jahr an Steuer spart – und was erst im neuen Jahr zählt.
+- **Rechnungen an Behörden:** Spielst du für eine Stadt, Gemeinde oder Schule, trägst du die Leitweg-ID ein – die App macht daraus die vorgeschriebene XRechnung.
+- **Rücklage, die passt:** Statt pauschal 25 % rechnet die App jetzt aus, wie viel du wirklich fürs Finanzamt zurücklegen solltest, und erinnert dich einmal im Monat.
+
 ## 1.26.0
 - **Anzahlung noch offen?** Ist die Feier in zwei Wochen und die Anzahlung noch nicht da, sagt dir das die Startseite – mit Knopf für eine freundliche Erinnerung per Mail oder WhatsApp.
 - **Steuer-Schätzung:** Unter Finanzen siehst du, wie viel Steuer ungefähr auf deinen DJ-Gewinn kommt – und ob deine Vorauszahlungen und deine Rücklage reichen. Hast du ein Gehalt, trag es unter „Deine Angaben“ ein.

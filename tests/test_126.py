@@ -51,7 +51,7 @@ def test_neue_meldungsarten_werden_einmal_dazugeschaltet(client):
     db.save_settings({"meldung_arten": json.dumps(["ueberfaellig", "sicherung"])})
     meldungen.neue_arten_einschalten()
     a = db.get_settings()
-    assert json.loads(a["meldung_arten"]) == ["ueberfaellig", "sicherung", "anzahlung", "iab"]
+    assert json.loads(a["meldung_arten"]) == ["ueberfaellig", "sicherung", "anzahlung", "iab", "ruecklage", "bescheid", "jahresende"]
     # wer sie danach abschaltet, bekommt sie nicht wieder
     db.save_settings({"meldung_arten": json.dumps(["ueberfaellig"])})
     meldungen.neue_arten_einschalten()

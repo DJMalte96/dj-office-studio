@@ -1717,3 +1717,32 @@ body.modus-angebot .pos.optional::before { content: "+"; background: transparent
 .chip.gelb { background: var(--gelb-soft); border-color: transparent; }
 .chip.rot { background: var(--danger-soft); border-color: transparent; color: var(--danger); }
 .chip.gruen { background: var(--primary-soft); border-color: transparent; }
+
+/* ---------- 1.27: Leitweg-ID (XRechnung) ---------- */
+.leitweg-zeile { margin: 10px 0 0 30px; }
+.leitweg-zeile .hint { margin-top: 4px; }
+.leitweg-zeile a { display: inline-block; margin-top: 4px; font-weight: 600; }
+/* label und a haben eigenes display – hidden muss hier ausdrücklich gelten */
+.leitweg-zeile a[hidden], .eb-grund-frei[hidden], .rl-prozent[hidden] { display: none; }
+
+/* ---------- 1.27: Eigenbeleg ---------- */
+dialog.eb-dialog { width: min(640px, calc(100vw - 16px)); }
+.eb-betrag { font-weight: 700; font-size: 17px; margin: 6px 0 10px; }
+.eb-sign { margin: 12px 0; }
+.eb-sign canvas { height: 150px; }
+
+/* ---------- 1.27: Rücklage, Jahresend-Check, Steuerbescheide ---------- */
+.rl-block { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+.rl-block h3 { margin: 0 0 8px; font-size: 15px; }
+.rl-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.rl-knoepfe small { color: var(--muted); }
+.je-karte { border-color: var(--primary-d); }
+.je-liste { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 10px; line-height: 1.5; }
+.bescheid-tabelle td small { color: var(--muted); }
+.bescheid-tabelle .btns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+dialog.bescheid-dialog { width: min(720px, calc(100vw - 16px)); }
+.bescheid-drei { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+@media (max-width: 640px) { .bescheid-drei { grid-template-columns: 1fr; } }
+.bescheid-h3 { font-size: 14px; margin: 14px 0 4px; }
+.bescheid-datei { margin-bottom: 4px; }
+.rl-aendern { font-size: 13px; margin-left: 6px; }

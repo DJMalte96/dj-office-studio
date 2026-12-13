@@ -34,6 +34,7 @@ import zuschlaege
 import preisliste
 import checkliste
 import iab
+import steuerbescheid
 import steuerschaetzung
 import kette
 import neuigkeiten
@@ -82,6 +83,7 @@ app.register_blueprint(kette.bp)   # Buchungsprotokoll mit Prüfsummenkette (sei
 app.register_blueprint(checkliste.bp)   # Jahres-Checkliste vor der Steuererklärung (seit 1.25)
 app.register_blueprint(steuerschaetzung.bp)   # Steuer-Schätzung (seit 1.26)
 app.register_blueprint(iab.bp)          # Investitionsabzugsbetrag (seit 1.26)
+app.register_blueprint(steuerbescheid.bp)   # Steuerbescheide (seit 1.27)
 app.register_blueprint(nachweise.bp)    # Verlauf je Ausgabe, Geschenke, Bewirtungsbeleg (seit 1.23)
 app.register_blueprint(verfahren.bp)    # Verfahrensdokumentation (seit 1.23)
 app.register_blueprint(steuerfristen.bp)  # Steuer-Fristen (seit 1.23)
@@ -226,6 +228,7 @@ FELDER = {
     "mahnfrist_tage": (int, 7),       # Frist in Zahlungserinnerung/Mahnung (Tage ab Datum)
     "basiszins": (float, 1.27),       # seit 1.17: zuletzt verwendeter Basiszinssatz (Verzugszinsen in der Mahnung)
     "ruecklage_prozent": (int, 25),   # seit 1.18: so viel vom Gewinn fürs Finanzamt zurücklegen (0 = nicht anzeigen)
+    "ruecklage_art": (str, "schaetzung"),   # seit 1.27: schaetzung (nach der Steuer-Schätzung) | prozent (fester Anteil)
     # seit 1.19: Zeitaufwand je Auftritt (Stunden) für den Stundenlohn, wenn nichts Eigenes eingetragen ist
     "aufwand_vorbereitung": (float, 2.0), "aufwand_aufbau": (float, 1.5), "aufwand_abbau": (float, 1.0),
     # seit 1.19: DATEV-Export – Nummern vom Steuerberater, Kontenrahmen und eigene Konten (JSON)
@@ -514,6 +517,8 @@ def settings_put():
             werte[k] = (v or "").strip()
             if k.startswith("mail_betreff_") and not werte[k]:
                 werte[k] = standard
+    if "ruecklage_art" in werte and werte["ruecklage_art"] not in ("schaetzung", "prozent"):
+        fehler.append("Rücklage: nach der Schätzung oder fester Anteil")
     if werte.get("datev_berater") and not re.fullmatch(r"\d{4,7}", werte["datev_berater"]):
         fehler.append("DATEV-Beraternummer: 4 bis 7 Ziffern")
     if werte.get("datev_mandant") and not re.fullmatch(r"\d{1,5}", werte["datev_mandant"]):
@@ -709,6 +714,7 @@ def get_absender():
                       "fahrzeug": a.get("fahrzeug"), "km_satz": a.get("km_satz"),
                       "basiszins": a.get("basiszins"),   # seit 1.17
                       "ruecklage_prozent": a.get("ruecklage_prozent"),   # seit 1.18
+                      "ruecklage_art": a.get("ruecklage_art") or "schaetzung",   # seit 1.27
                       "aufwand_vorbereitung": a.get("aufwand_vorbereitung"), "aufwand_aufbau": a.get("aufwand_aufbau"),
                       "aufwand_abbau": a.get("aufwand_abbau"),   # seit 1.19
                       "anfahrt_satz": a.get("anfahrt_satz"), "anfahrt_frei_km": a.get("anfahrt_frei_km"),
@@ -762,6 +768,11 @@ def _clean(table, data):
         else:
             v = str(v or "").strip()[:STAMM_MAX.get(col, 300)]
         out[col] = v
+    if table == "kunden":   # seit 1.27
+        try:
+            out["leitweg_id"] = zugferd.leitweg_id(out.get("leitweg_id"))
+        except ValueError as e:
+            abort(Response(json.dumps({"error": str(e)}), 400, mimetype="application/json"))
     if table == "textbausteine" and out["titel"] and not out["text"]:
         out["text"] = db.anlass_text(out["titel"])  # Anlass ohne eigene Vorlage → Standardtext
     required = {"kunden": "name", "textbausteine": "titel", "zahlungsbedingungen": "text",
@@ -888,6 +899,11 @@ def _validate_invoice(data, inv_id=None, check_number=True, art="rechnung", pfli
     kunde = data.get("kunde") or {}
     if not (kunde.get("name") or "").strip():
         errors.append("Kundenname fehlt")
+    if kunde.get("leitweg_id"):   # seit 1.27: XRechnung an Behörden
+        try:
+            kunde["leitweg_id"] = zugferd.leitweg_id(kunde["leitweg_id"])
+        except ValueError as e:
+            errors.append(str(e))
     nummer = (data.get("nummer") or "").strip()
     if not nummer:
         errors.append(f"{wort} fehlt")
@@ -1050,6 +1066,24 @@ def beleg_pdf(b, a):
     except Exception as e:   # noqa: BLE001 – das PDF selbst muss immer kommen
         print(f"E-Rechnung {b.get('nummer')}: XML nicht eingebettet ({e})", flush=True)
         return pdf
+
+
+def xrechnung_xml(b, a):
+    """Seit 1.27: die Rechnung als XRechnung (XML) – für Kunden mit Leitweg-ID (Behörden, Schulen, Gemeinden …)."""
+    return zugferd.xml(b, a, _faellig_am(b) if not b.get("storno_von") else None, b.get("storno_zu"), xrechnung=True)
+
+
+def xrechnung_dateiname(b):
+    return pdf_filename(b).removesuffix(".pdf") + "_XRechnung.xml"
+
+
+@app.get("/api/rechnungen/<int:inv_id>/xrechnung")
+def rechnung_xrechnung(inv_id):
+    inv = db.get_invoice(inv_id) or abort(404)
+    if not zugferd.ist_xrechnung(inv):
+        return jsonify({"error": "Diese Rechnung hat keine Leitweg-ID – eine XRechnung gibt es nur für Behörden."}), 400
+    return Response(xrechnung_xml(inv, absender_fuer(inv)), mimetype="application/xml",
+                    headers={"Content-Disposition": f'attachment; filename="{xrechnung_dateiname(inv)}"'})
 
 
 def _write_pdf_file(inv):
@@ -1632,6 +1666,8 @@ def _versand_beleg(art, beleg_id, mahnung_id=None, a=None):
     if art == "mahnung":
         mahnung = next((m for m in beleg["mahnungen"] if m["id"] == mahnung_id), None) or abort(404)
     anhaenge = [(pdf_filename(beleg), beleg_pdf(beleg, absender_fuer(beleg, a)))]
+    if art in ("rechnung", "mahnung") and zugferd.ist_xrechnung(beleg):   # seit 1.27: XRechnung zusätzlich als XML
+        anhaenge.append((xrechnung_dateiname(beleg), xrechnung_xml(beleg, absender_fuer(beleg, a))))
     if mahnung:
         anhaenge.insert(0, (mahnung_filename(beleg, mahnung),
                             build_mahnung_pdf(beleg, mahnung, absender_fuer(mahnung, a), _faellig_am(beleg))))

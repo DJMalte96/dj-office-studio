@@ -30,7 +30,6 @@ CREATE TABLE IF NOT EXISTS kunden_kein_duplikat (
     b INTEGER NOT NULL,
     PRIMARY KEY (a, b)
 );
--- seit 1.25: Ausgaben-Paare, die laut Nutzer nicht doppelt bezahlt sind (gleicher Lieferant und Betrag, kurz nacheinander)
 -- seit 1.26: Investitionsabzugsbetrag (§ 7g EStG) – geplante Anschaffung, im Abzugsjahr bis 50 % vom Gewinn abziehen
 CREATE TABLE IF NOT EXISTS investitionsabzug (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -45,6 +44,23 @@ CREATE TABLE IF NOT EXISTS investitionsabzug (
     notiz TEXT NOT NULL DEFAULT '',
     erstellt TEXT DEFAULT CURRENT_TIMESTAMP
 );
+-- seit 1.27: Steuerbescheide (Einkommensteuer) – Datei unter Unterlagen, Einspruchsfrist, Vorauszahlungen
+CREATE TABLE IF NOT EXISTS steuerbescheide (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    jahr INTEGER NOT NULL,                       -- Jahr, für das der Bescheid gilt
+    datum TEXT,                                  -- Datum des Bescheids (→ Einspruchsfrist)
+    est REAL, soli REAL, kist REAL,              -- festgesetzt
+    gewinn REAL,                                 -- Einkünfte aus Gewerbebetrieb laut Bescheid
+    nachzahlung REAL,                            -- > 0 zahlen, < 0 Erstattung
+    zahlen_bis TEXT,
+    nachzahlung_bezahlt INTEGER NOT NULL DEFAULT 0,
+    vz_est REAL, vz_soli REAL, vz_kist REAL,     -- neue Vorauszahlungen je Quartal
+    einspruch TEXT NOT NULL DEFAULT '',          -- '' offen | passt | eingelegt
+    unterlage_id INTEGER,                        -- Datei unter Unterlagen
+    notiz TEXT NOT NULL DEFAULT '',
+    erstellt TEXT DEFAULT CURRENT_TIMESTAMP
+);
+-- seit 1.25: Ausgaben-Paare, die laut Nutzer nicht doppelt bezahlt sind (gleicher Lieferant und Betrag, kurz nacheinander)
 CREATE TABLE IF NOT EXISTS ausgaben_kein_doppel (
     a INTEGER NOT NULL,
     b INTEGER NOT NULL,
@@ -706,6 +722,8 @@ def init():
             con.execute("ALTER TABLE kunden ADD COLUMN notiz TEXT DEFAULT ''")
         if "telefon" not in {r["name"] for r in con.execute("PRAGMA table_info(kunden)")}:   # seit 1.17
             con.execute("ALTER TABLE kunden ADD COLUMN telefon TEXT DEFAULT ''")
+        if "leitweg_id" not in {r["name"] for r in con.execute("PRAGMA table_info(kunden)")}:   # seit 1.27: XRechnung an Behörden
+            con.execute("ALTER TABLE kunden ADD COLUMN leitweg_id TEXT DEFAULT ''")
         if "weitere_namen" not in {r["name"] for r in con.execute("PRAGMA table_info(kunden)")}:   # seit 1.16
             con.execute("ALTER TABLE kunden ADD COLUMN weitere_namen TEXT DEFAULT '[]'")
         # seit 1.21: für „Alte Kundendaten löschen“ (aufbewahrung.py) – angelegt bzw. letzter Auftrag vor dem Aufräumen
@@ -747,7 +765,7 @@ def rows(cur):
 # ---------- Generisches CRUD für einfache Tabellen ----------
 
 TABLES = {
-    "kunden": ["name", "zusatz", "strasse", "plz", "ort", "email", "telefon"],   # telefon seit 1.17
+    "kunden": ["name", "zusatz", "strasse", "plz", "ort", "email", "telefon", "leitweg_id"],   # telefon seit 1.17, leitweg_id seit 1.27
     "textbausteine": ["titel", "text", "preis", "grundpreis", "grundstunden", "stundensatz"],
     "zahlungsbedingungen": ["titel", "text", "sortierung"],
     "aufgaben": ["titel", "faellig", "erledigt"],
@@ -905,7 +923,7 @@ def upsert_customer(kunde):
             kid = r["id"] if r else None
         alt = con.execute("SELECT * FROM kunden WHERE id = ?", (kid,)).fetchone() if kid else None
     if alt:   # Der Editor kennt E-Mail und Telefon nicht – gespeicherte Werte bleiben (bis 1.16 wurden sie geleert)
-        for c in ("email", "telefon"):
+        for c in ("email", "telefon", "leitweg_id"):   # Leitweg-ID (1.27): Angebote und Importe kennen sie nicht
             if not data[c]:
                 data[c] = alt[c] or ""
     return save_item("kunden", data, kid)
