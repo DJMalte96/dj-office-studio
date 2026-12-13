@@ -2,6 +2,15 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.27.3 – 2026-12-13
+
+### Neu
+- **Steuerbescheid aus den Unterlagen:** Lädst du unter Dokumente → Unterlagen einen Einkommensteuerbescheid hoch, erkennt die App ihn (am Dateinamen, am Titel oder am Text im PDF) und öffnet gleich „Steuerbescheid erfassen“ mit den vorgelesenen Zahlen. Schon abgelegte Bescheide (Bereich „Finanzamt & Steuer“ oder „Bescheid“ im Namen) haben den Knopf **§ Als Steuerbescheid erfassen**. Die Datei bleibt dabei nur einmal unter Unterlagen und wird mit dem Bescheid verknüpft; dort steht dann „✓ Steuerbescheid erfasst“.
+- **Bescheid neben den Feldern:** Im Dialog „Steuerbescheid erfassen“ steht das Dokument links (PDF oder Foto, auch HEIC), rechts die Felder zum Vergleichen und Ergänzen – auch beim Bearbeiten.
+
+### Behoben
+- „Steuerbescheid erfassen“ ließ sich in 1.27.0–1.27.2 nicht speichern („Datum des Bescheids: kein gültiges Datum“): Das Formular schickte das angezeigte Datum (TT.MM.JJJJ) statt des internen Werts. Die App versteht jetzt beides.
+
 ## 1.27.2 – 2026-12-13
 
 ### Behoben

@@ -1748,4 +1748,19 @@ dialog.bescheid-dialog { width: min(720px, calc(100vw - 16px)); }
 @media (max-width: 640px) { .bescheid-drei { grid-template-columns: 1fr; } }
 .bescheid-h3 { font-size: 14px; margin: 14px 0 4px; }
 .bescheid-datei { margin-bottom: 4px; }
+/* seit 1.27.3: Bescheid links, Felder rechts */
+dialog.bescheid-dialog.mit-doku { width: min(1320px, calc(100vw - 16px)); }
+.bescheid-dialog.mit-doku .bescheid-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(320px, 1fr); gap: 20px; align-items: start; }
+.bescheid-doku { border: 1px solid var(--border); border-radius: 12px; background: #fff; overflow: hidden; position: sticky; top: 0; }
+.bescheid-doku[hidden] { display: none; }
+.bescheid-doku iframe { display: block; width: 100%; height: min(76vh, 900px); border: 0; background: #fff; }
+.bescheid-doku img { display: block; width: 100%; max-height: 76vh; object-fit: contain; }
+.bescheid-doku .ohne-beleg { padding: 40px 24px; color: #555; text-align: center; font-size: 14px; }
+.bescheid-aus-ul { margin: 0 0 8px; font-size: 13.5px; color: var(--muted); }
+.bescheid-aus-ul[hidden], .bescheid-datei[hidden] { display: none; }
+@media (max-width: 900px) {
+  .bescheid-dialog.mit-doku .bescheid-layout { grid-template-columns: 1fr; }
+  .bescheid-doku { position: static; }
+  .bescheid-doku iframe { height: 50vh; }
+}
 .rl-aendern { font-size: 13px; margin-left: 6px; }

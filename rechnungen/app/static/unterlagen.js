@@ -12,6 +12,8 @@
   const groesse = b => !b ? "" : b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
   const istBild = u => /\.(jpe?g|png|heic|heif)$/i.test(u.datei_name || "");
   const norm = t => String(t ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  // seit 1.27.3: Kandidaten für „Als Steuerbescheid erfassen“ – Finanzamt-Unterlagen und alles, was „Bescheid“ heißt
+  const bescheidMoeglich = u => u.bereich === "finanzamt" || /bescheid|einkommensteuer/i.test(`${u.titel} ${u.datei_name || ""}`);
 
   function fristText(u) {
     if (!u.gueltig_bis) return "";
@@ -35,6 +37,8 @@
         ${u.notiz ? `<small class="ul-notiz">${esc(u.notiz)}</small>` : ""}</div>
       ${frist ? `<span class="ul-frist ${u.frist_stand || "ok"}">${esc(frist)}</span>` : ""}
       <div class="ul-knoepfe">
+        ${u.bescheid_id ? `<button type="button" class="small secondary" data-ul-act="bescheid-zeigen" title="Unter Finanzen → Übersicht → Steuerbescheide">✓ Steuerbescheid erfasst</button>`
+          : bescheidMoeglich(u) ? `<button type="button" class="small" data-ul-act="bescheid" title="Zahlen auslesen, mit deiner EÜR vergleichen, Einspruchsfrist und Vorauszahlungen">§ Als Steuerbescheid erfassen</button>` : ""}
         <button type="button" class="small secondary" data-ul-act="ansehen">Ansehen</button>
         <button type="button" class="icon" data-ul-act="laden" title="Herunterladen" aria-label="Herunterladen">⇩</button>
         <button type="button" class="icon" data-ul-act="bearbeiten" title="Bearbeiten" aria-label="Bearbeiten">✎</button>
@@ -133,8 +137,14 @@
         const res = await fetch("api/unterlagen", { method: "POST", body: fd, headers: SCHUTZ });
         const d = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(d.error || `Fehler ${res.status}`);
-        toast(`„${d.titel}“ abgelegt${d.gueltig_bis ? " – die App erinnert 30 Tage vor der Frist" : ""}`);
         if (ul.filter && ul.filter !== d.bereich) ul.filter = "";
+        if (d.steuerbescheid) {   // seit 1.27.3: gleich als Steuerbescheid erfassen – Datei bleibt hier, wird nur verknüpft
+          $("#ul-dialog").close();
+          await neuLaden();
+          toast(`„${d.titel}“ abgelegt – sieht nach einem Steuerbescheid aus, die App liest die Zahlen`);
+          return bescheidAusUnterlage(d);
+        }
+        toast(`„${d.titel}“ abgelegt${d.gueltig_bis ? " – die App erinnert 30 Tage vor der Frist" : ""}`);
       }
       $("#ul-dialog").close();
       await neuLaden();
@@ -172,6 +182,8 @@
       switch (b.dataset.ulAct) {
         case "ansehen": return ansehen(u);
         case "laden": return ladeHerunter(`api/unterlagen/${u.id}/datei?download=1`);
+        case "bescheid": return bescheidAusUnterlage(u);
+        case "bescheid-zeigen": return steuerKarteZeigen("bescheid", u.bescheid_id);
         case "bearbeiten": return oeffneDialog(u);
         case "erledigt":
           await api(`unterlagen/${u.id}/frist-erledigt`, { method: "POST" });
@@ -196,6 +208,7 @@
   });
 
   $("#ul-suche").addEventListener("input", render);
+  window.unterlagenNeuLaden = () => { if (ul.bereiche.length) neuLaden(); };   // seit 1.27.3: nach „Steuerbescheid erfassen“
 
   // ---------- Hierher ziehen ----------
 

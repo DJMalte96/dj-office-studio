@@ -261,7 +261,7 @@ $("#je-karte").addEventListener("click", e => {
 
 // ======================= Steuerbescheide (seit 1.27) =======================
 
-const bd = { liste: [], bearbeiten: null };
+const bd = { liste: [], bearbeiten: null, blob: null };
 const BD_FELDER = ["est", "soli", "kist", "gewinn", "nachzahlung", "vz_est", "vz_soli", "vz_kist"];
 const bdBetrag = v => Number(v).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -307,12 +307,63 @@ $("#bescheid-liste").addEventListener("click", async e => {
   bdLaden();
 });
 
-function bdDialog(x) {
+/* Seit 1.27.3: das Dokument links neben den Feldern – PDF im Rahmen, Foto als Bild (HEIC vom Server umgewandelt). */
+function bdDoku(quelle) {
+  const box = $("#bescheid-doku");
+  if (bd.blob) { URL.revokeObjectURL(bd.blob); bd.blob = null; }
+  box.hidden = !quelle;
+  $("#bescheid-dialog").classList.toggle("mit-doku", !!quelle);
+  if (!quelle) { box.innerHTML = ""; return; }
+  const name = (quelle.name || "").toLowerCase();
+  let url = quelle.url;
+  if (quelle.datei) url = bd.blob = URL.createObjectURL(quelle.datei);
+  box.innerHTML = /\.pdf$/.test(name) ? `<iframe src="${esc(url)}#view=FitH" title="Steuerbescheid"></iframe>`
+    : /\.(jpe?g|png)$/.test(name) ? `<img src="${esc(url)}" alt="Steuerbescheid">`
+    : /\.(heic|heif)$/.test(name) && !quelle.datei ? `<img src="${esc(url)}?vorschau=1" alt="Steuerbescheid">`
+    : `<div class="ohne-beleg">Für dieses Foto zeigt der Browser keine Vorschau – nach dem Speichern unter Unterlagen ansehen.</div>`;
+}
+
+/* Zahlen aus der gewählten Datei bzw. aus einer Unterlage vorlesen – schon Eingetragenes bleibt. */
+async function bdLesen(fd) {
+  const stand = $("#bescheid-lese-stand");
+  stand.textContent = "Lese den Bescheid … (Fotos und Scans können eine Minute dauern)";
+  try {
+    const r = await fetch("api/steuerbescheide/lesen", { method: "POST", body: fd, headers: SCHUTZ });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || `Fehler ${r.status}`);
+    const f = $("#bescheid-form");
+    let n = 0;
+    for (const [k, v] of Object.entries(d.werte)) {
+      const feld = f.elements[k];
+      if (!feld || (feld.value && k !== "jahr")) continue;
+      feld.value = typeof v === "number" && k !== "jahr" ? bdBetrag(v) : v;
+      n++;
+    }
+    stand.textContent = n ? `${n} Angabe${n === 1 ? "" : "n"} aus dem Bescheid übernommen – bitte jede mit dem Bescheid links vergleichen.`
+      : "Keine Zahlen gefunden – bitte aus dem Bescheid links abschreiben.";
+  } catch (err) { stand.textContent = err.message; }
+}
+
+/* Seit 1.27.3: aus den Unterlagen – die Datei liegt schon dort und wird nur verknüpft. */
+function bescheidAusUnterlage(u) {
+  bdDialog(null, u);
+  const fd = new FormData();
+  fd.append("unterlage_id", u.id);
+  bdLesen(fd);
+}
+
+function bdDialog(x, ul = null) {
   bd.bearbeiten = x ? x.id : null;
   const f = $("#bescheid-form");
   f.reset();
   $("#bescheid-titel").textContent = x ? `Steuerbescheid ${x.jahr}` : "Steuerbescheid erfassen";
   $("#bescheid-lese-stand").textContent = "";
+  const datei = ul || x?.unterlage;
+  f.elements.unterlage_id.value = ul ? ul.id : "";
+  $(".bescheid-datei").hidden = !!datei;
+  $("#bescheid-aus-ul").hidden = !datei;
+  $("#bescheid-aus-ul").textContent = datei ? `Datei: „${datei.titel}“ (unter Unterlagen)` : "";
+  bdDoku(datei ? { url: `api/unterlagen/${datei.id}/datei`, name: datei.datei_name || "" } : null);
   f.elements.jahr.value = x ? x.jahr : new Date().getFullYear() - 1;
   f.elements.datum.value = x?.datum || "";
   f.elements.zahlen_bis.value = x?.zahlen_bis || "";
@@ -324,29 +375,15 @@ function bdDialog(x) {
 }
 $("#bescheid-neu").addEventListener("click", () => bdDialog(null));
 
-$("#bescheid-form").elements.datei.addEventListener("change", async e => {
+$("#bescheid-form").elements.datei.addEventListener("change", e => {
   const datei = e.target.files[0];
+  bdDoku(datei ? { datei, name: datei.name } : null);
   if (!datei) return;
-  const stand = $("#bescheid-lese-stand");
-  stand.textContent = "Lese den Bescheid … (Fotos können eine Minute dauern)";
   const fd = new FormData();
   fd.append("datei", datei);
-  try {
-    const r = await fetch("api/steuerbescheide/lesen", { method: "POST", body: fd, headers: SCHUTZ });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.error || `Fehler ${r.status}`);
-    const f = $("#bescheid-form");
-    let n = 0;
-    for (const [k, v] of Object.entries(d.werte)) {
-      const feld = f.elements[k];
-      if (!feld || (feld.value && k !== "jahr")) continue;   // schon Eingetragenes bleibt
-      feld.value = typeof v === "number" && k !== "jahr" ? bdBetrag(v) : v;
-      n++;
-    }
-    stand.textContent = n ? `${n} Angabe${n === 1 ? "" : "n"} aus dem Bescheid übernommen – bitte jede mit dem Bescheid vergleichen.`
-      : "Keine Zahlen gefunden – bitte von Hand eintragen. Die Datei wird trotzdem unter Unterlagen abgelegt.";
-  } catch (err) { stand.textContent = err.message; }
+  bdLesen(fd);
 });
+$("#bescheid-dialog").addEventListener("close", () => bdDoku(null));
 
 $("#bescheid-dialog").addEventListener("click", async e => {
   const b = e.target.closest("[data-bd]");
@@ -364,6 +401,9 @@ $("#bescheid-form").addEventListener("submit", async e => {
   const f = e.target, fd = new FormData(f);
   fd.set("vz_uebernehmen", f.elements.vz_uebernehmen.checked ? "1" : "");
   if (!f.elements.datei.files[0]) fd.delete("datei");
+  if (!f.elements.unterlage_id.value) fd.delete("unterlage_id");
+  // Datumsfelder zeigen TT.MM.JJJJ – FormData nähme den angezeigten Text, .value liefert JJJJ-MM-TT (datum.js)
+  for (const k of ["datum", "zahlen_bis"]) fd.set(k, f.elements[k].value);
   try {
     const r = await fetch(`api/steuerbescheide${bd.bearbeiten ? `/${bd.bearbeiten}` : ""}`, { method: bd.bearbeiten ? "PUT" : "POST", body: fd, headers: SCHUTZ });
     const d = await r.json();
@@ -373,6 +413,7 @@ $("#bescheid-form").addEventListener("submit", async e => {
       : d.vz_uebernommen === false ? "Gespeichert – Vorauszahlungen in den Steuer-Fristen ausgeschaltet" : "Gespeichert");
     bdLaden();
     schaetzungLaden();
+    window.unterlagenNeuLaden?.();
   } catch (err) { toast(err.message, true); }
 });
 

@@ -2,6 +2,10 @@
 
 Wird nach einem Update einmal in der App gezeigt. Je Version eine Überschrift „## x.y.z“ und Punkte mit „- “.
 
+## 1.27.3
+- **Steuerbescheid unter Unterlagen:** Lädst du deinen Steuerbescheid bei den Unterlagen hoch, erkennt die App ihn und liest die Zahlen gleich aus – das Dokument steht dabei direkt neben den Feldern.
+- **Behoben:** Das Speichern eines Steuerbescheids klappte nicht. Jetzt schon.
+
 ## 1.27.2
 - **Angebote:** Die Knöpfe in der Liste passen jetzt immer in die Karte – auch bei abgelehnten Angeboten.
 

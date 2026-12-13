@@ -10,6 +10,9 @@ den neuen Vorauszahlungen.
   Bescheids (§ 122 Abs. 2 AO, seit 2025; davor am dritten). Endet die Frist an einem Wochenende oder Feiertag, gilt der
   nächste Werktag (§ 108 Abs. 3 AO). Gerechnet wird vorsichtig: Fällt schon die Bekanntgabe auf ein Wochenende, kann
   die Frist in Wahrheit etwas später enden – nie früher.
+- Seit 1.27.3 auch aus den Unterlagen: Beim Hochladen erkennt die App einen Einkommensteuerbescheid (Dateiname, Titel
+  oder PDF-Text) und bietet „Steuerbescheid erfassen“ an; der Bescheid wird dann mit dieser Unterlage verknüpft – die
+  Datei liegt nur einmal da.
 - Erinnert wird 14 Tage vor Ende der Einspruchsfrist (bis „Passt“ oder „Einspruch eingelegt“) und 7 Tage vor der
   Zahlung einer Nachzahlung (bis „Bezahlt“). Keine Steuerberatung.
 """
@@ -97,6 +100,29 @@ def lesen(text):
         for k, v in zip(("vz_est", "vz_soli", "vz_kist"), zahlen):
             aus[k] = v
     return aus
+
+
+_NAME_BESCHEID = re.compile(r"steuerbescheid|einkommensteuer\w*[\s_-]*bescheid|bescheid\w*[\s_-]*(?:über|ueber|zur)?[\s_-]*einkommensteuer|est[\s_-]?bescheid", re.I)
+
+
+def ist_bescheid(text):
+    """Sieht der Text nach einem Einkommensteuerbescheid aus (nicht nur ein Brief vom Finanzamt)?"""
+    t = re.sub(r"\s+", " ", text or "")
+    return bool(re.search(r"Bescheid\b.{0,120}Einkommensteuer|Einkommensteuer\w*bescheid", t, re.I)
+                and re.search(r"festgesetzt|Vorauszahlung|Abrechnung", t, re.I))
+
+
+def erkennen(name, daten, titel=""):
+    """Schnell (ohne Texterkennung): ist diese Datei ein Einkommensteuerbescheid? – nach Name/Titel oder PDF-Text."""
+    if _NAME_BESCHEID.search(f"{name} {titel}"):
+        return True
+    if os.path.splitext(name)[1].lower() != ".pdf":
+        return False
+    try:
+        import belege
+        return ist_bescheid(belege.pdf_text(daten) or "")
+    except Exception:   # noqa: BLE001 – ein Hinweis darf das Ablegen nie stören
+        return False
 
 
 def text_aus_datei(name, daten):
@@ -206,10 +232,12 @@ def _werte(d, alt=None):
     for k, name in (("datum", "Datum des Bescheids"), ("zahlen_bis", "Zahlen bis")):
         v = str(d.get(k, alt.get(k)) or "").strip()
         if v:
+            m = re.fullmatch(r"(\d{1,2})\.(\d{1,2})\.(\d{4})", v)   # seit 1.27.3 auch TT.MM.JJJJ
             try:
-                tag = date.fromisoformat(v)
+                tag = date(int(m.group(3)), int(m.group(2)), int(m.group(1))) if m else date.fromisoformat(v)
             except ValueError:
                 raise ValueError(f"{name}: kein gültiges Datum") from None
+            v = tag.isoformat()
             if k == "datum" and (tag > date.today() or tag.year <= jahr):
                 raise ValueError("Das Datum des Bescheids passt nicht – es liegt nach dem Jahr, für das er gilt, und nicht in der Zukunft.")
         w[k] = v or None
@@ -244,8 +272,17 @@ def vorauszahlungen_uebernehmen(w):
     return an
 
 
+def _unterlage(uid):
+    """Datei des Bescheids unter Unterlagen (für die Vorschau) – None, wenn es sie nicht (mehr) gibt."""
+    if not uid:
+        return None
+    with db.connect() as con:
+        r = con.execute("SELECT id, titel, datei_name FROM unterlagen WHERE id = ?", (uid,)).fetchone()
+    return dict(r) if r else None
+
+
 def _antwort(x):
-    return x | {"vergleich": _vergleich(x)}
+    return x | {"vergleich": _vergleich(x), "unterlage": _unterlage(x.get("unterlage_id"))}
 
 
 @bp.get("/api/steuerbescheide")
@@ -255,17 +292,24 @@ def liste_api():
 
 @bp.post("/api/steuerbescheide/lesen")
 def lesen_api():
-    """Datei hochladen → Vorschläge (nichts wird gespeichert)."""
+    """Datei hochladen (oder seit 1.27.3 eine Unterlage nennen: unterlage_id) → Vorschläge (nichts wird gespeichert)."""
     import unterlagen
-    f = request.files.get("datei")
-    if not f or not f.filename:
-        return jsonify({"error": "Bitte eine Datei auswählen"}), 400
-    daten = f.read(unterlagen.MAX_DATEI + 1)
-    try:
-        unterlagen.datei_pruefen(f.filename, daten)
-    except ValueError as e:
-        return jsonify({"error": str(e)}), 400
-    werte = lesen(text_aus_datei(f.filename, daten))
+    uid = request.form.get("unterlage_id") or (request.get_json(silent=True) or {}).get("unterlage_id")
+    if uid:
+        try:
+            name, daten = unterlagen.datei_holen(int(uid))
+        except (TypeError, ValueError):
+            return jsonify({"error": "Diese Unterlage gibt es nicht"}), 404
+    else:
+        f = request.files.get("datei")
+        if not f or not f.filename:
+            return jsonify({"error": "Bitte eine Datei auswählen"}), 400
+        name, daten = f.filename, f.read(unterlagen.MAX_DATEI + 1)
+        try:
+            unterlagen.datei_pruefen(name, daten)
+        except ValueError as e:
+            return jsonify({"error": str(e)}), 400
+    werte = lesen(text_aus_datei(name, daten))
     return jsonify({"werte": werte, "gefunden": len(werte)})
 
 
@@ -283,6 +327,18 @@ def _speichern(d, datei, bid=None):
         neu = unterlagen.ablegen(name, daten, {"titel": f"Einkommensteuerbescheid {w['jahr']}", "bereich": "finanzamt",
                                               "datum": w["datum"], "gueltig_bis": None, "notiz": "aus „Steuerbescheid erfassen“"})
         unterlage_id = neu["id"]
+    elif d.get("unterlage_id") not in (None, ""):   # seit 1.27.3: vorhandene Unterlage verknüpfen statt neu ablegen
+        try:
+            uid = int(d["unterlage_id"])
+        except (TypeError, ValueError):
+            raise ValueError("Diese Unterlage gibt es nicht")
+        if not _unterlage(uid):
+            raise ValueError("Diese Unterlage gibt es nicht")
+        with db.connect() as con:
+            andere = con.execute("SELECT jahr FROM steuerbescheide WHERE unterlage_id = ? AND id IS NOT ?", (uid, bid)).fetchone()
+        if andere:
+            raise ValueError(f"Diese Unterlage gehört schon zum Steuerbescheid {andere['jahr']}")
+        unterlage_id = uid
     w["unterlage_id"] = unterlage_id
     spalten = list(w)
     with db.connect() as con:

@@ -1209,6 +1209,11 @@
   <dialog id="bescheid-dialog" class="dialog bescheid-dialog" aria-labelledby="bescheid-titel">
     <form id="bescheid-form" method="dialog">
       <h2 id="bescheid-titel">Steuerbescheid erfassen</h2>
+      <div class="bescheid-layout">
+      <div class="bescheid-doku" id="bescheid-doku" hidden></div>
+      <div class="bescheid-felder">
+      <input type="hidden" name="unterlage_id">
+      <p class="bescheid-aus-ul" id="bescheid-aus-ul" hidden></p>
       <label class="bescheid-datei">Bescheid als PDF oder Foto <span class="opt">(optional – kommt unter Unterlagen, die App liest die Zahlen vor)</span>
         <input type="file" name="datei" accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,application/pdf,image/*"></label>
       <p class="mini-hinweis" id="bescheid-lese-stand" role="status"></p>
@@ -1235,6 +1240,7 @@
       </div>
       <label class="check"><input type="checkbox" name="vz_uebernehmen" checked> In die Steuer-Fristen übernehmen <span class="opt">(alles leer oder 0 = keine Vorauszahlungen mehr)</span></label>
       <label>Notiz <span class="opt">(optional)</span><input name="notiz" maxlength="1000"></label>
+      </div></div>
       <div class="actions"><button type="button" class="danger secondary hidden" data-bd="loeschen">Löschen</button><span class="grow"></span>
         <button type="button" class="secondary" data-bd="zu">Abbrechen</button><button type="submit">Speichern</button></div>
     </form>

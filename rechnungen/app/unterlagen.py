@@ -10,7 +10,7 @@ import re
 import uuid
 from datetime import date, timedelta
 
-from flask import Blueprint, abort, jsonify, request, send_file
+from flask import Blueprint, Response, abort, jsonify, request, send_file
 
 import db
 
@@ -83,7 +83,20 @@ def liste(papierkorb=False, heute=None):
     with db.connect() as con:
         rows = con.execute("SELECT * FROM unterlagen WHERE geloescht_am IS " + ("NOT NULL" if papierkorb else "NULL")
                            + " ORDER BY COALESCE(datum, erstellt) DESC, id DESC").fetchall()
-    return [_aus_zeile(r, heute) for r in rows]
+        bescheide = {r["unterlage_id"]: r["id"] for r in   # seit 1.27.3: als Steuerbescheid erfasst?
+                     con.execute("SELECT id, unterlage_id FROM steuerbescheide WHERE unterlage_id IS NOT NULL")}
+    return [_aus_zeile(r, heute) | {"bescheid_id": bescheide.get(r["id"])} for r in rows]
+
+
+def datei_holen(uid):
+    """(Dateiname, Inhalt) einer Unterlage – auch aus dem Papierkorb; ValueError, wenn es sie nicht gibt."""
+    with db.connect() as con:
+        r = con.execute("SELECT datei, datei_name, titel FROM unterlagen WHERE id = ?", (uid,)).fetchone()
+    pfad = _sicherer_pfad(r["datei"]) if r else None
+    if not pfad:
+        raise ValueError("Diese Unterlage gibt es nicht")
+    with open(pfad, "rb") as f:
+        return r["datei_name"] or f"{r['titel']}{os.path.splitext(pfad)[1]}", f.read()
 
 
 def fristen(heute=None):
@@ -146,9 +159,11 @@ def anlegen():
     if len(inhalt) > MAX_DATEI:
         return _fehler("Die Datei ist größer als 30 MB", 413)
     try:
-        return jsonify(ablegen(name, inhalt, werte)), 201
+        neu = ablegen(name, inhalt, werte)
     except ValueError as e:
         return _fehler(str(e))
+    import steuerbescheid   # seit 1.27.3: Einkommensteuerbescheid erkannt → die Oberfläche bietet „erfassen“ an
+    return jsonify(neu | {"steuerbescheid": steuerbescheid.erkennen(name, inhalt, werte["titel"]), "bescheid_id": None}), 201
 
 
 def datei_pruefen(name, inhalt):
@@ -222,6 +237,7 @@ def loeschen(uid):
         if request.args.get("endgueltig") == "1":
             r = _zeile(con, uid, papierkorb=True)
             con.execute("DELETE FROM unterlagen WHERE id = ?", (uid,))
+            con.execute("UPDATE steuerbescheide SET unterlage_id = NULL WHERE unterlage_id = ?", (uid,))
         else:
             _zeile(con, uid)
             con.execute("UPDATE unterlagen SET geloescht_am = datetime('now') WHERE id = ?", (uid,))
@@ -256,6 +272,13 @@ def datei(uid):
     pfad = _sicherer_pfad(r["datei"]) or abort(404)
     endung = os.path.splitext(pfad)[1].lower()
     name = r["datei_name"] or f"{r['titel']}{endung}"
+    if endung in (".heic", ".heif") and request.args.get("vorschau") == "1":   # seit 1.27.3: Vorschau im Bescheid-Dialog
+        import dateilesen
+        with open(pfad, "rb") as f:
+            jpeg = dateilesen.als_jpeg(f.read())
+        if jpeg:
+            return Response(jpeg, mimetype="image/jpeg", headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
+        abort(415)
     inline = endung in ANSEHEN and request.args.get("download") != "1"
     from urllib.parse import quote
     resp = send_file(pfad, mimetype=ENDUNGEN.get(endung, "application/octet-stream"))

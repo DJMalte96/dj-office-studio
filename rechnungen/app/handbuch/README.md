@@ -466,6 +466,7 @@ Unter **Dokumente → Unterlagen** liegt alles, was man fürs Gewerbe aufheben m
 - **＋ Unterlage hinzufügen** oder eine Datei einfach auf die Seite ziehen – PDF oder Foto (JPG, PNG, HEIC, bis 30 MB; am Handy geht auch die Kamera). Dazu Name, Bereich, Datum des Dokuments und eine Notiz (z. B. Vertragsnummer). Ist die Seite noch leer, schlagen Knöpfe typische Unterlagen vor.
 - **Gültig bis / Frist**: 30 Tage vorher erinnern die Karte **⏰ Fristen**, die Startseite („Heute wichtig“) und die Benachrichtigungen. **✓ Erledigt** beendet die Erinnerung, **Neue Frist** trägt z. B. nach einer Verlängerung das neue Datum ein.
 - Oben filtern nach Bereich, daneben suchen; die **Schnellsuche** findet Unterlagen ebenfalls. **Ansehen** zeigt PDF bzw. Foto, ⇩ lädt die Datei herunter.
+- **Einkommensteuerbescheid:** erkennt die App beim Hochladen und öffnet [Steuerbescheid erfassen](#steuerbescheide) mit den vorgelesenen Zahlen – bei schon abgelegten Bescheiden über **§ Als Steuerbescheid erfassen**.
 - Gelöschtes landet im **🗑 Papierkorb** unter der Liste. Alle Unterlagen sind in der Datensicherung enthalten.
 
 ![Screenshot: Unterlagen](docs/bilder/unterlagen.png)
@@ -776,6 +777,8 @@ Keine Steuerberatung – im Zweifel den Steuerberater fragen.
 
 Kommt der **Einkommensteuerbescheid**, trägst du ihn unter Finanzen → Übersicht → **Steuerbescheide → ＋ Bescheid erfassen** ein:
 
+- **Aus den Unterlagen:** Lädst du den Bescheid unter [Unterlagen](#unterlagen) hoch, erkennt die App ihn (am Dateinamen, am Titel oder am Text im PDF) und öffnet gleich dieses Fenster. Schon abgelegte Bescheide haben dort den Knopf **§ Als Steuerbescheid erfassen**. Die Datei liegt nur einmal da und ist mit dem Bescheid verknüpft („✓ Steuerbescheid erfasst“).
+- **Dokument daneben:** Links steht der Bescheid (PDF oder Foto), rechts die Felder – so vergleichst du jede Zahl direkt.
 - **Datei wählen** (PDF oder Foto): Die App liest die Zahlen vor (Jahr, Datum, festgesetzte Einkommensteuer, Soli und Kirchensteuer, Einkünfte aus Gewerbebetrieb, Nachzahlung oder Erstattung, Zahltag, neue Vierteljahres-Vorauszahlungen) – bitte prüfen. Die Datei kommt unter [Unterlagen](#unterlagen) („Finanzamt & Steuer“). Ohne Datei einfach von Hand eintragen.
 - **Vergleich:** Gewinn laut Bescheid gegenüber dem Gewinn aus der EÜR (mit Investitionsabzug) und – für vergangene Jahre – die festgesetzte Steuer gegenüber der Steuer-Schätzung.
 - **Neue Vorauszahlungen übernehmen** trägt die Beträge in die [Steuer-Fristen](#steuer-fristen) ein.

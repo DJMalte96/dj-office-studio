@@ -349,3 +349,76 @@ def test_alte_pauschale_wird_umgestellt(client, alt, art, stunden, weitere):
     assert (l["art"], l["stunden"], l["weitere"]) == (art, stunden, weitere)
     assert {h: preisliste.preis_fuer(l, h) for h in (3, 5, 8)} == vorher                         # Preise bleiben gleich
     assert preisliste._leistung(alt | {"name": "K"}, True)["art"] == art
+
+
+# ---------- 1.27.3: Steuerbescheid aus den Unterlagen ----------
+
+def _text_pdf(text):
+    from fpdf import FPDF
+    p = FPDF()
+    p.add_page()
+    p.set_font("Helvetica", size=10)
+    for zeile in text.replace("€", "EUR").splitlines():
+        p.cell(0, 6, zeile, new_x="LMARGIN", new_y="NEXT")
+    return bytes(p.output())
+
+
+def _ablegen(client, inhalt, name, titel=""):
+    return client.post("/api/unterlagen", data={"datei": (io.BytesIO(inhalt), name), "titel": titel, "bereich": "sonstiges"},
+                       content_type="multipart/form-data")
+
+
+def test_unterlage_als_bescheid_erkannt(client):
+    import steuerbescheid as b
+    assert b.ist_bescheid(BESCHEID_TEXT) and not b.ist_bescheid("Finanzamt Musterstadt – Ihre Steuernummer lautet 12/345/67890")
+    r = _ablegen(client, _text_pdf(BESCHEID_TEXT), "scan_0815.pdf")          # am Inhalt erkannt
+    assert r.status_code == 201 and r.get_json()["steuerbescheid"] is True
+    r = _ablegen(client, _text_pdf("Rechnung Musikhaus\nKabel 12,90 EUR"), "rechnung.pdf")
+    assert r.get_json()["steuerbescheid"] is False
+    jpg = b"\xff\xd8\xff\xe0" + b"0" * 64                                        # Foto: nur am Namen
+    assert _ablegen(client, jpg, "Steuerbescheid 2025.jpg").get_json()["steuerbescheid"] is True
+    assert _ablegen(client, jpg, "foto.jpg", "ESt-Bescheid 2025").get_json()["steuerbescheid"] is True
+    assert _ablegen(client, jpg, "urlaub.jpg").get_json()["steuerbescheid"] is False
+
+
+def test_bescheid_aus_unterlage_verknuepft_ohne_kopie(client):
+    u = _ablegen(client, _text_pdf(BESCHEID_TEXT), "scan_0815.pdf").get_json()
+    w = client.post("/api/steuerbescheide/lesen", data={"unterlage_id": str(u["id"])}, content_type="multipart/form-data").get_json()["werte"]
+    assert w["jahr"] == Y - 1 and w["est"] == 4123 and w["vz_kist"] == 82.48
+    assert client.post("/api/steuerbescheide/lesen", json={"unterlage_id": 9999}).status_code == 404
+    r = client.post("/api/steuerbescheide", data={"jahr": str(Y - 1), "datum": f"{Y}-05-12", "est": "4.123", "unterlage_id": str(u["id"])},
+                    content_type="multipart/form-data")
+    assert r.status_code == 201, r.get_json()
+    x = r.get_json()
+    assert x["unterlage_id"] == u["id"] and x["unterlage"]["datei_name"] == "scan_0815.pdf"
+    liste = client.get("/api/unterlagen").get_json()["unterlagen"]
+    assert len(liste) == 1 and liste[0]["bescheid_id"] == x["id"]                # keine zweite Datei
+    # dieselbe Unterlage nicht für einen zweiten Bescheid, beim Ändern desselben schon
+    r = client.post("/api/steuerbescheide", json={"jahr": str(Y - 2), "datum": f"{Y - 1}-05-12", "unterlage_id": u["id"]})
+    assert r.status_code == 400 and str(Y - 1) in r.get_json()["error"]
+    assert client.put(f"/api/steuerbescheide/{x['id']}", json={"unterlage_id": u["id"], "notiz": "ok"}).status_code == 200
+    assert client.post("/api/steuerbescheide", json={"jahr": str(Y - 2), "datum": f"{Y - 1}-05-12", "unterlage_id": 9999}).status_code == 400
+    # Unterlage endgültig gelöscht → der Bescheid bleibt, ohne Datei
+    assert client.delete(f"/api/unterlagen/{u['id']}").status_code == 204
+    assert client.delete(f"/api/unterlagen/{u['id']}?endgueltig=1").status_code == 204
+    b = next(z for z in client.get("/api/steuerbescheide").get_json()["liste"] if z["id"] == x["id"])
+    assert b["unterlage_id"] is None and b["unterlage"] is None
+
+
+def test_unterlage_heic_vorschau(client, monkeypatch):
+    import dateilesen
+    monkeypatch.setattr(dateilesen, "als_jpeg", lambda daten: b"\xff\xd8JPEG")
+    heic = b"\x00\x00\x00\x18ftypheic" + b"0" * 64
+    u = _ablegen(client, heic, "bescheid.heic")
+    assert u.status_code == 201, u.get_json()
+    r = client.get(f"/api/unterlagen/{u.get_json()['id']}/datei?vorschau=1")
+    assert r.status_code == 200 and r.mimetype == "image/jpeg" and r.data == b"\xff\xd8JPEG"
+
+
+def test_bescheid_datum_deutsch(client):
+    """Die Datumsfelder der App zeigen TT.MM.JJJJ – auch so geschickt wird es verstanden (1.27.0: Speichern schlug fehl)."""
+    r = client.post("/api/steuerbescheide", data={"jahr": str(Y - 1), "datum": f"12.05.{Y}", "zahlen_bis": f"15.06.{Y}"},
+                    content_type="multipart/form-data")
+    assert r.status_code == 201, r.get_json()
+    assert (r.get_json()["datum"], r.get_json()["zahlen_bis"]) == (f"{Y}-05-12", f"{Y}-06-15")
+    assert client.post("/api/steuerbescheide", json={"jahr": str(Y - 1), "datum": "31.02.2026"}).status_code == 400
