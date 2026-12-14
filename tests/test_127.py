@@ -524,3 +524,22 @@ def test_bescheid_pdf_mit_spalten_im_layout_lesen():
         pdf.text(120, 40 + i * 8, rechts)
     w = b.lesen(b.text_aus_datei("b.pdf", bytes(pdf.output())))
     assert (w["est"], w["kist"], w["nachzahlung"]) == (5000, 450, 218)
+
+
+def test_windows_installer_passt_zum_selbstupdate():
+    """Seit 1.27.6: AppId im Installer = Registry-Eintrag, den das Selbst-Update nachzieht; Daten nie im App-Ordner."""
+    import re
+    from pathlib import Path
+    import selbstupdate
+    iss = (Path(__file__).resolve().parents[1] / "desktop" / "installer.iss").read_text(encoding="utf-8")
+    appid = re.search(r"^AppId=\{\{([0-9A-F-]{36})\}", iss, re.M).group(1)
+    assert selbstupdate.UNINSTALL_SCHLUESSEL.endswith("{" + appid + "}_is1")
+    assert "PrivilegesRequired=lowest" in iss and r"{localappdata}\Programs\DJ Office Studio" in iss
+    assert "{autodesktop}" in iss and "{autoprograms}" in iss
+    assert "Dokumente" not in iss.split("[Setup]")[1] and "{userdocs}" not in iss    # Daten fasst der Installer nicht an
+    assert "__SCHLUESSEL__" in selbstupdate.SKRIPT_WIN and "unins*" in selbstupdate.SKRIPT_WIN
+    # Das Selbst-Update nimmt weiter die ZIP – die Setup.exe darf nicht als Paket gelten
+    url = selbstupdate.RELEASE_PREFIX + "desktop-v9.9.9/"
+    rel = {"assets": [{"name": "DJ-Office-Studio-9.9.9-Windows-Setup.exe", "browser_download_url": url + "DJ-Office-Studio-9.9.9-Windows-Setup.exe"},
+                      {"name": "DJ-Office-Studio-9.9.9-Windows.zip", "browser_download_url": url + "DJ-Office-Studio-9.9.9-Windows.zip"}]}
+    assert selbstupdate._asset(rel, "-Windows.zip")["name"].endswith("-Windows.zip")

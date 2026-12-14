@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>DJ Office Studio – Flyer</title>
+<style>
+@font-face { font-family: Inter; src: url("InterVariable.woff2") format("woff2"); font-weight: 100 900; }
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --neon: #4ade80; --neon-d: #16a34a; --ink: #0a0a0a; --muted: #5f5f5f; --line: #e3e3e3; }
+body { font-family: Inter, sans-serif; color: var(--ink); font-size: 10.5pt; line-height: 1.42; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.seite { width: 210mm; height: 297mm; position: relative; overflow: hidden; page-break-after: always; }
+.seite:last-child { page-break-after: auto; }
+
+/* Seite 1 */
+.kopf { background: #050505; color: #fff; padding: 14mm 16mm 0; height: 150mm; position: relative;
+        background-image: radial-gradient(circle at 85% 10%, #12381f 0%, #050505 55%); }
+.kopf img.logo { height: 17mm; margin-left: -2mm; }
+.kopf h1 { font-size: 27pt; line-height: 1.12; letter-spacing: -.02em; font-weight: 800; margin-top: 7mm; max-width: 150mm; }
+.kopf h1 em { font-style: normal; color: var(--neon); }
+.kopf p.unter { color: #bdbdbd; font-size: 12pt; margin-top: 4mm; max-width: 140mm; }
+.chips { display: flex; gap: 2.5mm; margin-top: 5mm; flex-wrap: wrap; }
+.chip { border: 1px solid #2f2f2f; border-radius: 99px; padding: 1.2mm 3.5mm; font-size: 9pt; color: #e5e5e5; font-weight: 600; }
+.chip.gruen { background: var(--neon); color: #000; border-color: var(--neon); }
+.bild-desk { position: absolute; left: 16mm; top: 104mm; width: 150mm; border-radius: 3mm; border: 1px solid #2a2a2a; }
+.bild-handy { position: absolute; right: 14mm; top: 84mm; width: 44mm; border-radius: 5mm; border: 1.6mm solid #111; }
+
+.funktionen { position: absolute; top: 210mm; left: 16mm; right: 16mm; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4mm 6mm; }
+.f h3 { font-size: 10.5pt; font-weight: 700; margin-bottom: .8mm; display: flex; align-items: center; gap: 2mm; }
+.f h3 span { display: inline-block; width: 2.2mm; height: 2.2mm; border-radius: 50%; background: var(--neon); flex: none; }
+.f p { font-size: 8.6pt; color: #3f3f3f; line-height: 1.38; }
+.fuss1 { position: absolute; bottom: 9mm; left: 16mm; right: 16mm; display: flex; justify-content: space-between; align-items: center;
+         border-top: 1px solid var(--line); padding-top: 3.5mm; font-size: 9pt; color: var(--muted); }
+.fuss1 b { color: var(--ink); }
+
+/* Seite 2 */
+.s2 { padding: 14mm 16mm; }
+.s2 h2 { font-size: 22pt; letter-spacing: -.02em; font-weight: 800; }
+.s2 h2 em { font-style: normal; color: var(--neon-d); }
+.s2 .lead { color: var(--muted); font-size: 11pt; margin-top: 2mm; }
+.dl { display: grid; grid-template-columns: 1fr 52mm; gap: 8mm; margin-top: 6mm; align-items: start; }
+.karte { border: 1px solid var(--line); border-radius: 4mm; padding: 5mm 6.5mm; margin-bottom: 4.5mm; }
+.karte h3 { font-size: 12pt; font-weight: 700; margin-bottom: 2mm; display: flex; gap: 2.5mm; align-items: center; }
+.nr { display: inline-flex; width: 6.5mm; height: 6.5mm; border-radius: 50%; background: #000; color: var(--neon); font-size: 9pt; align-items: center; justify-content: center; font-weight: 700; flex: none; }
+.karte ol { margin-left: 5mm; font-size: 10pt; }
+.karte ol li { margin-bottom: 1mm; }
+.karte p { font-size: 10pt; }
+.hinweis { font-size: 8.6pt !important; color: var(--muted); margin-top: 2mm; }
+code { white-space: nowrap; font-family: ui-monospace, Menlo, monospace; font-size: 8.2pt; background: #f1f1f1; border-radius: 1.2mm; padding: .3mm 1.4mm; }
+table.dateien { border-collapse: collapse; width: 100%; font-size: 9.2pt; margin: 1mm 0 2mm; }
+table.dateien td { padding: 1.1mm 0; border-bottom: 1px solid #efefef; }
+table.dateien td:last-child { text-align: right; color: var(--muted); font-size: 8.6pt; }
+.qr { background: #000; color: #fff; border-radius: 4mm; padding: 5mm; text-align: center; }
+.qr .weiss { background: #fff; border-radius: 2.5mm; padding: 3mm; }
+.qr img { width: 100%; display: block; }
+.qr b { display: block; color: var(--neon); margin-top: 3mm; font-size: 11pt; }
+.qr small { display: block; color: #bbb; font-size: 7.8pt; margin-top: 1mm; word-break: break-all; }
+.qr.hell { background: #f4f4f4; color: var(--ink); margin-top: 5mm; }
+.qr.hell b { color: var(--ink); }
+.qr.hell small { color: var(--muted); }
+.erech { margin-top: 3mm; background: #000; color: #fff; border-radius: 3mm; padding: 4.5mm 6mm; display: flex; gap: 5mm; align-items: center; font-size: 9.6pt; }
+.erech > b { color: #000; background: var(--neon); border-radius: 99px; padding: 1.4mm 4mm; white-space: nowrap; font-size: 10pt; }
+.erech span b { color: var(--neon); }
+.gut { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; margin-top: 5mm; }
+.gut div { background: #f4f4f4; border-radius: 3mm; padding: 4.5mm 4.5mm; font-size: 9pt; color: #3f3f3f; }
+.gut b { display: block; font-size: 10pt; color: var(--ink); margin-bottom: .6mm; }
+.fuss2 { position: absolute; bottom: 9mm; left: 16mm; right: 16mm; font-size: 7.6pt; color: var(--muted); border-top: 1px solid var(--line); padding-top: 3mm; }
+</style></head>
+<body>
+
+<section class="seite">
+  <div class="kopf">
+    <img class="logo" src="logo.png" alt="DJ Office Studio">
+    <h1>Weniger Büro, <em>mehr Auflegen.</em></h1>
+    <p class="unter">Die kostenlose App für DJs: Angebote, Booking-Verträge, Rechnungen, Belege und Steuer – alles an einem Ort, auf deinem eigenen Rechner.</p>
+    <div class="chips"><span class="chip gruen">Kostenlos</span><span class="chip">Windows</span><span class="chip">macOS</span><span class="chip">Home Assistant</span><span class="chip">E-Rechnung</span><span class="chip">Kein Abo · kein Konto</span></div>
+  </div>
+  <img class="bild-desk" src="start.png" alt="">
+  <img class="bild-handy" src="handy.png" alt="">
+
+  <div class="funktionen">
+    <div class="f"><h3><span></span>Rechnung in zwei Minuten</h3><p>Kunde, Uhrzeiten, Preis – fertig ist das PDF. Mit QR-Code zum Bezahlen, Versand per Mail oder WhatsApp, Mahnungen – und als <b>E-Rechnung</b>.</p></div>
+    <div class="f"><h3><span></span>Angebote &amp; Preise</h3><p>Preiskalkulator mit deiner Preisliste, Extras, Überstunden, Zuschlägen und Anfahrt. Angebote mit Auswahl, automatisches Nachfragen.</p></div>
+    <div class="f"><h3><span></span>Booking-Verträge</h3><p>Aus dem Angebot ein Vertrag – per Mail verschicken oder vor Ort mit dem Finger unterschreiben. Danach mit einem Klick zur Rechnung.</p></div>
+    <div class="f"><h3><span></span>Belege per Foto</h3><p>Quittung fotografieren, die App liest Betrag und Datum. Dazu Fahrten, Abschreibungen und Bewirtung.</p></div>
+    <div class="f"><h3><span></span>EÜR &amp; Steuerberater</h3><p>Einnahmen-Überschuss-Rechnung auf Knopfdruck, DATEV-Export, Steuer-Schätzung, Rücklage und Steuer-Fristen.</p></div>
+    <div class="f"><h3><span></span>Immer im Blick</h3><p>Die Startseite zeigt, was heute wichtig ist: offene Rechnungen, fehlende Belege, ablaufende Angebote.</p></div>
+  </div>
+
+  <div class="fuss1"><span><b>DJ Office Studio</b> · von einem DJ für DJs</span><span>Download &amp; Installation → Rückseite</span></div>
+</section>
+
+<section class="seite s2">
+  <h2>So kommst du <em>an die App</em></h2>
+  <p class="lead">Herunterladen, installieren, loslegen. Ein Assistent führt beim ersten Öffnen durch Absender, Steuer und Bankverbindung.</p>
+
+  <div class="dl">
+    <div>
+      <div class="karte">
+        <h3><span class="nr">1</span>Windows oder Mac</h3>
+        <p>QR-Code scannen oder die Adresse rechts öffnen, dann unter <b>Assets</b> die passende Datei laden:</p>
+        <table class="dateien">
+          <tr><td>Windows 10/11</td><td>…-Windows-Setup.exe</td></tr>
+          <tr><td>Mac mit Apple-Chip (M1 und neuer)</td><td>…-macOS-AppleSilicon.zip</td></tr>
+          <tr><td>Mac mit Intel-Prozessor</td><td>…-macOS-Intel.zip</td></tr>
+        </table>
+        <p><b>Windows:</b> Setup starten und durchklicken – mit Startmenü, Desktop-Verknüpfung und Deinstallation wie jedes Programm, ohne Adminrechte. Warnt Windows („Der Computer wurde geschützt“): <b>Weitere Informationen → Trotzdem ausführen</b>.</p>
+        <p style="margin-top:1.6mm"><b>Mac:</b> ZIP öffnen, App in <i>Programme</i> ziehen. Meldet macOS „nicht geöffnet“: <b>Fertig</b> klicken, dann <i>Systemeinstellungen → Datenschutz &amp; Sicherheit</i> → <b>Dennoch öffnen</b>.</p>
+        <p class="hinweis">Die Warnungen kommen nur, weil die App nicht kostenpflichtig signiert ist. Updates holt sich die App danach selbst.</p>
+      </div>
+      <div class="karte">
+        <h3><span class="nr">2</span>Oder in Home Assistant</h3>
+        <ol>
+          <li><b>Einstellungen → Apps → App-Store</b>, oben rechts <b>⋮ → Repositories</b></li>
+          <li>Adresse eintragen:<br><code>https://github.com/DJMalte96/dj-office-studio</code></li>
+          <li><b>DJ Office Studio</b> installieren, starten, „In Seitenleiste anzeigen“ – dann auch am Handy</li>
+        </ol>
+      </div>
+    </div>
+    <div>
+      <div class="qr"><div class="weiss"><img src="qr_dl.svg" alt=""></div><b>Download</b><small>github.com/DJMalte96/<br>dj-office-studio/releases/latest</small></div>
+      <div class="qr hell"><div class="weiss"><img src="qr_repo.svg" alt=""></div><b>Anleitung &amp; Infos</b><small>github.com/DJMalte96/<br>dj-office-studio</small></div>
+    </div>
+  </div>
+
+  <div class="erech"><b>E-Rechnung inklusive</b><span>Für Firmen, Vereine und Behörden: <b>ZUGFeRD</b> (PDF mit eingebetteten Rechnungsdaten) und <b>XRechnung</b> mit Leitweg-ID – direkt aus der App, ohne Zusatzprogramm.</span></div>
+  <div class="gut">
+    <div><b>Deine Daten</b>bleiben auf deinem Rechner – keine Cloud-Pflicht, kein Konto.</div>
+    <div><b>Kostenlos</b>und quelloffen (MIT-Lizenz), ohne Abo und ohne Werbung.</div>
+    <div><b>Sicherung</b>automatisch, auf Wunsch mit Passwort und in deine Cloud.</div>
+    <div><b>Kleinunternehmer</b>oder mit Umsatzsteuer – beides geht.</div>
+  </div>
+
+  <div class="fuss2">DJ Office Studio ist ein kostenloses Hilfsmittel ohne Gewähr. Für den Inhalt der Rechnungen und die Steuer ist jeder selbst verantwortlich – im Zweifel bitte den Steuerberater fragen. Alle Namen und Zahlen in den Bildern sind erfunden.</div>
+</section>
+</body></html>

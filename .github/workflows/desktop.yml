@@ -147,6 +147,58 @@ jobs:
       - name: Selbst-Update – Tausch-Skript auf diesem System probieren (seit 1.21)
         run: python tests/selbstupdate_probe.py
 
+      # Seit 1.27.6: richtiger Windows-Installer (Startmenü, Desktop-Verknüpfung, Deinstallation unter „Apps“)
+      - name: Installer bauen und prüfen (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          Get-Process -Name "DJ Office Studio" -ErrorAction SilentlyContinue | Stop-Process -Force
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue) -and -not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
+          python desktop/installer.py .
+          $setup = Get-Item "DJ-Office-Studio-$env:VERSION-Windows-Setup.exe"
+          "Installer: $($setup.Name) – $([math]::Round($setup.Length / 1MB)) MB"
+
+          # still installieren wie ein Nutzer ohne Adminrechte (für den angemeldeten Benutzer)
+          $p = Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/CURRENTUSER","/TASKS=desktopicon","/LOG=$env:RUNNER_TEMP\setup.log" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content "$env:RUNNER_TEMP\setup.log"; throw "Installation fehlgeschlagen ($($p.ExitCode))" }
+          $app = Join-Path $env:LOCALAPPDATA "Programs\DJ Office Studio"
+          $exe = Join-Path $app "DJ Office Studio.exe"
+          if (-not (Test-Path $exe)) { throw "nach der Installation fehlt $exe" }
+          if (-not (Test-Path (Join-Path $app "unins000.exe"))) { throw "Deinstallationsprogramm fehlt" }
+          $start = Join-Path ([Environment]::GetFolderPath("Programs")) "DJ Office Studio.lnk"
+          $desk = Join-Path ([Environment]::GetFolderPath("Desktop")) "DJ Office Studio.lnk"
+          if (-not (Test-Path $start)) { throw "Startmenü-Eintrag fehlt" }
+          if (-not (Test-Path $desk)) { throw "Desktop-Verknüpfung fehlt" }
+          $ziel = (New-Object -ComObject WScript.Shell).CreateShortcut($desk).TargetPath
+          if ($ziel -ne $exe) { throw "Desktop-Verknüpfung zeigt auf $ziel" }
+          $schluessel = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{9765B7FA-271A-423C-9489-CAFCB230B51B}_is1"
+          $v = (Get-ItemProperty -LiteralPath $schluessel).DisplayVersion
+          if ($v -ne $env:VERSION) { throw "Version unter Apps: $v statt $env:VERSION" }
+
+          # installierte App starten (über den Pfad der Verknüpfung) und antworten lassen
+          $env:DJOS_TEST = "1"; $env:DJOS_BASIS = Join-Path $env:RUNNER_TEMP "djos-installiert"
+          Start-Process -FilePath $ziel
+          $ok = $false
+          for ($i = 0; $i -lt 90 -and -not $ok; $i++) {
+            try { $r = Invoke-RestMethod http://127.0.0.1:8765/api/absender; $ok = $r.desktop -eq $true } catch { Start-Sleep -Seconds 1 }
+          }
+          if (-not $ok) { throw "installierte App antwortet nicht" }
+          "installierte App läuft"
+          Get-Process -Name "DJ Office Studio" -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 3
+
+          # deinstallieren: Programm, Verknüpfungen und Eintrag weg – die Daten bleiben
+          Start-Process -FilePath (Join-Path $app "unins000.exe") -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+          for ($i = 0; $i -lt 60 -and (Test-Path $app); $i++) { Start-Sleep -Seconds 1 }
+          if (Test-Path $app) { throw "App-Ordner nach der Deinstallation noch da" }
+          if ((Test-Path $start) -or (Test-Path $desk)) { throw "Verknüpfungen nach der Deinstallation noch da" }
+          if (Test-Path -LiteralPath $schluessel) { throw "Eintrag unter Apps nach der Deinstallation noch da" }
+          if (-not (Test-Path (Join-Path $env:DJOS_BASIS "Daten"))) { throw "Daten dürfen bei der Deinstallation nicht verschwinden" }
+          "Installer in Ordnung"
+
       - name: Packen (macOS)
         if: runner.os == 'macOS'
         run: ditto -c -k --keepParent "dist/DJ Office Studio.app" "DJ-Office-Studio-${VERSION}-${{ matrix.name }}.zip"
@@ -159,7 +211,9 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: DJ-Office-Studio-${{ matrix.name }}
-          path: DJ-Office-Studio-*.zip
+          path: |
+            DJ-Office-Studio-*.zip
+            DJ-Office-Studio-*-Setup.exe
 
   release:
     if: startsWith(github.ref, 'refs/tags/desktop-v')
@@ -171,13 +225,15 @@ jobs:
           path: pakete
           merge-multiple: true
       - name: Prüfsummen (für das Selbst-Update der App, seit 1.21)
-        run: cd pakete && sha256sum *.zip > SHA256SUMS.txt && cat SHA256SUMS.txt
+        run: cd pakete && sha256sum *.zip *.exe > SHA256SUMS.txt && cat SHA256SUMS.txt
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           name: DJ Office Studio Desktop ${{ github.ref_name }}
           files: |
             pakete/*.zip
+            pakete/*.exe
             pakete/SHA256SUMS.txt
           body: |
             DJ Office Studio für Windows und macOS – ohne Home Assistant.
+            Windows: am einfachsten die Datei „…-Windows-Setup.exe“ laden und ausführen (Startmenü, Desktop-Verknüpfung, Deinstallation unter Apps).
             Installation und Hinweise: siehe README, Abschnitt „Ohne Home Assistant (Windows / Mac)“.

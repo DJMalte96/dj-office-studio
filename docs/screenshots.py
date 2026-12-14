@@ -889,4 +889,9 @@ _spec = importlib.util.spec_from_file_location("handbuch_erzeugen", Path(__file_
 _hb = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_hb)
 _hb.erzeugen()
+# seit 1.27.5: Flyer für DJ-Kollegen (DJ-Office-Studio-Flyer.pdf im Hauptordner) mit den neuen Bildern
+_spec = importlib.util.spec_from_file_location("flyer_erzeugen", Path(__file__).resolve().parent / "flyer" / "flyer.py")
+_fl = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_fl)
+_fl.main()
 sys.exit(1 if fehler else 0)

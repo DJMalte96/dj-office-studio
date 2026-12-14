@@ -2,6 +2,13 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.27.6 – 2026-12-14
+
+### Neu
+- **Windows-Installer:** Neben der ZIP-Datei gibt es jetzt `DJ-Office-Studio-…-Windows-Setup.exe`. Sie installiert die App wie jedes andere Programm – ohne Administratorrechte nach `%LOCALAPPDATA%\Programs\DJ Office Studio`, mit Eintrag im Startmenü, Desktop-Verknüpfung (abwählbar) und Deinstallation unter *Einstellungen → Apps*. Die Daten im Dokumente-Ordner fasst weder Installation noch Deinstallation an. Bisher musste der ganze entpackte Ordner zusammenbleiben – wer nur die `.exe` auf den Desktop zog, konnte die App nicht mehr starten.
+- **Selbst-Update mit Installer:** Das Aktualisieren in der App funktioniert auch bei installierten Versionen; das Deinstallationsprogramm bleibt erhalten und die Version unter *Apps* wird nachgezogen.
+- **Flyer für DJ-Kollegen:** `DJ-Office-Studio-Flyer.pdf` im Hauptordner (2 Seiten A4, mit Download-QR-Code und E-Rechnung). `docs/screenshots.py` erzeugt ihn mit den aktuellen Bildern neu (`docs/flyer/`).
+
 ## 1.27.5 – 2026-12-14
 
 ### Behoben

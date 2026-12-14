@@ -55,6 +55,9 @@ def kurzer_prozess():
 def lauf(fall):
     basis = Path(tempfile.mkdtemp(prefix="djos-probe-"))
     app, exe = app_bauen(basis, "alt")
+    if WIN:   # seit 1.27.6: mit dem Installer eingerichtet – Deinstallationsprogramm liegt im App-Ordner
+        (app / "unins000.exe").write_text("deinstaller", encoding="utf-8")
+        (app / "unins000.dat").write_text("liste", encoding="utf-8")
     arbeit = Path(tempfile.mkdtemp(prefix=".djos-update-", dir=basis))
     if fall == "ok":
         neu, _ = app_bauen(arbeit / "neu", "neu")
@@ -63,7 +66,7 @@ def lauf(fall):
     s, protokoll = starter(basis)
     os.environ["DJOS_UPDATE_START"] = str(s)
     alt = kurzer_prozess()
-    p = selbstupdate.hilfsskript_starten(ART, app, neu, arbeit, pid=alt.pid)
+    p = selbstupdate.hilfsskript_starten(ART, app, neu, arbeit, pid=alt.pid, version="9.9.9")
     code = p.wait(timeout=240)
     alt.wait()
     for _ in range(20):   # Windows: Ausgabe des Starters kommt evtl. einen Moment später
@@ -77,7 +80,20 @@ def lauf(fall):
     return code, inhalt, gestartet, basis, app
 
 
+def eintrag(version=None):
+    """Windows: Eintrag des Installers unter „Apps“ anlegen (version) bzw. lesen (None)."""
+    import winreg
+    if version is not None:
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, selbstupdate.UNINSTALL_SCHLUESSEL) as k:
+            winreg.SetValueEx(k, "DisplayVersion", 0, winreg.REG_SZ, version)
+        return version
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, selbstupdate.UNINSTALL_SCHLUESSEL) as k:
+        return winreg.QueryValueEx(k, "DisplayVersion")[0]
+
+
 def main():
+    if WIN:
+        eintrag("1.0.0")
     code, inhalt, gestartet, basis, app = lauf("ok")
     assert code == 0, "Tauschen sollte klappen"
     assert inhalt == "neu", "neue Version gehört an die alte Stelle"
@@ -85,6 +101,12 @@ def main():
     assert not (basis / (app.name + ".alt-update")).exists(), "alte Version sollte weg sein"
     assert not any(x.name.startswith(".djos-update-") for x in basis.iterdir()), "Arbeitsordner sollte weg sein"
     assert app.name in gestartet, "neue Version sollte gestartet werden"
+    if WIN:
+        assert (app / "unins000.exe").read_text(encoding="utf-8") == "deinstaller", "Deinstaller muss das Update überstehen"
+        assert (app / "unins000.dat").exists()
+        assert eintrag() == "9.9.9", "Version unter „Apps“ sollte nachgezogen sein"
+        import winreg
+        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, selbstupdate.UNINSTALL_SCHLUESSEL)
 
     code, inhalt, gestartet, basis, app = lauf("fehlt")
     assert code == 1, "ohne neue Version muss das Skript scheitern"

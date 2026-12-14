@@ -34,6 +34,8 @@ APP_NAME = "DJ Office Studio"
 RELEASE_PREFIX = "https://github.com/DJMalte96/dj-office-studio/releases/download/"
 PRUEFSUMMEN = "SHA256SUMS.txt"
 VOR_UPDATE_BEHALTEN = 3
+# seit 1.27.6: Eintrag des Windows-Installers (desktop/installer.iss, AppId) – Version nach dem Selbst-Update nachziehen
+UNINSTALL_SCHLUESSEL = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{9765B7FA-271A-423C-9489-CAFCB230B51B}_is1"
 
 stand = {"schritt": None, "prozent": 0, "fehler": None, "version": None}
 _release = {"daten": None}
@@ -231,7 +233,7 @@ exit 1
 '''
 
 SKRIPT_WIN = r'''# DJ Office Studio – Update einspielen. Argumente: PID der alten App, App-Ordner, neuer Ordner, Arbeitsordner
-param([int]$AltPid, [string]$App, [string]$Neu, [string]$Arbeit)
+param([int]$AltPid, [string]$App, [string]$Neu, [string]$Arbeit, [string]$Version = "")
 $ErrorActionPreference = "Stop"
 $Alt = "$App.alt-update"
 $Exe = Join-Path $App "DJ Office Studio.exe"
@@ -250,6 +252,17 @@ try {
   if ((-not (Test-Path -LiteralPath $App)) -and (Test-Path -LiteralPath $Alt)) { Move-Item -LiteralPath $Alt -Destination $App }
   Starten; exit 1
 }
+# Mit dem Installer eingerichtet (seit 1.27.6)? Deinstallationsprogramm mitnehmen und die Version im Eintrag unter
+# „Apps“ nachziehen – Fehler hier dürfen das Update nicht aufhalten.
+try {
+  Get-ChildItem -LiteralPath $Alt -Filter "unins*" -File -ErrorAction SilentlyContinue |
+    ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $App -ErrorAction SilentlyContinue }
+  $Schluessel = "HKCU:\__SCHLUESSEL__"
+  if ($Version -and (Test-Path -LiteralPath $Schluessel)) {
+    Set-ItemProperty -LiteralPath $Schluessel -Name DisplayVersion -Value $Version -ErrorAction SilentlyContinue
+    Set-ItemProperty -LiteralPath $Schluessel -Name DisplayName -Value "DJ Office Studio" -ErrorAction SilentlyContinue
+  }
+} catch {}
 Starten
 Start-Sleep -Seconds 8
 Remove-Item -LiteralPath $Alt -Recurse -Force -ErrorAction SilentlyContinue
@@ -258,7 +271,7 @@ exit 0
 '''
 
 
-def hilfsskript_starten(art, app, neu, arbeit, pid=None):
+def hilfsskript_starten(art, app, neu, arbeit, pid=None, version=""):
     """Startet das Skript losgelöst von der App (es muss sie überleben). → Popen"""
     pid = str(pid or os.getpid())
     if art == "mac":
@@ -267,14 +280,15 @@ def hilfsskript_starten(art, app, neu, arbeit, pid=None):
         return subprocess.Popen(["/bin/bash", str(skript), pid, str(app), str(neu), str(arbeit)],
                                 start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     skript = arbeit / "einspielen.ps1"
-    skript.write_text(SKRIPT_WIN, encoding="utf-8-sig")
+    skript.write_text(SKRIPT_WIN.replace("__SCHLUESSEL__", UNINSTALL_SCHLUESSEL), encoding="utf-8-sig")
     flags = 0
     if sys.platform == "win32":
         # ohne DETACHED_PROCESS: damit beendet sich PowerShell sofort, ohne das Skript auszuführen (in CI geprüft);
         # CREATE_NO_WINDOW gibt eine unsichtbare Konsole, der Prozess überlebt das Beenden der App trotzdem
         flags = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW
     return subprocess.Popen(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", str(skript),
-                             "-AltPid", pid, "-App", str(app), "-Neu", str(neu), "-Arbeit", str(arbeit)],
+                             "-AltPid", pid, "-App", str(app), "-Neu", str(neu), "-Arbeit", str(arbeit)]
+                            + (["-Version", version] if version else []),
                             creationflags=flags, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
@@ -325,7 +339,7 @@ def _ablauf(release, installiert_version):
         _setzen(schritt="sichern")
         daten_sichern(installiert_version)
         _setzen(schritt="neustart")
-        hilfsskript_starten(art, ziel, neu, arbeit)
+        hilfsskript_starten(art, ziel, neu, arbeit, version=str(release.get("tag_name") or "").removeprefix("desktop-v"))
         threading.Thread(target=_beenden, daemon=True).start()
     except Exception as e:   # noqa: BLE001 – jeder Fehler: alte Version bleibt, Link zum Herunterladen hilft
         if arbeit:
