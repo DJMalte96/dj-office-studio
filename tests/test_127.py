@@ -458,3 +458,69 @@ def test_bescheid_gescannt_lesen():
     assert b.lesen(ohne)["nachzahlung"] == -970.1
     nach = ohne.replace("zu viel entrichtet", "noch zu entrichten")
     assert b.lesen(nach)["nachzahlung"] == 970.1
+
+
+# Bescheid mit Nachzahlung, Verrechnung und Vorauszahlungs-Tabelle, so wie ihn der Layout-Modus aus
+# einem Scan mit Textebene liefert (erfundene Zahlen, Lesefehler wie im Original).
+BESCHEID_VZ = f"""Nachtigallenweg 1                      Bescheid für 20£{str(Y - 2)[-1]}%{str(Y - 2)[-1]}
+Festgesstzt. werden.     2...      0.0  00  0000.00          9.100,00          0,00        819,00
+ab: Steuerabzug vomsLohn.... 0...                            8.800,00          0,00        792,00
+verbleibende Steuer. ne                                        300,00          -1,10        27,00
+Abrechnung IStichtag 02.12.{Y - 1})
+mithin sind zu wenig entrichtet.........................       300,00                       27,00
+mithin sind zu viel entrichtet..........................                         1,10
+Anrechnung von Guthaben.................................         1,10
+nooh: zu: zahlen... 2...  ur...   ne             re            298,90          0,00         27,00
+Bitte zahlen Sie
+spätestens am 15.01.{Y}..................................      298,90                       27,00
+Den Gesamtbetrag von 325,90 € zahlen Sie bitte bis zum
+Bescheid für {Y - 2} über Einkommensteuer, Solidaritätszuschlag und
+Kirchensteuer vom 11.12.{Y - 1}
+Vorauszahlunge
+ Als  Vorauszahlungen      werden    festgesetzt     und  sind zu entrichten:
+         10. März        10. Juni      10. September | 10. Dezember
+ Einkommensteuer:
+ 2026    .  .                 100,00            100,00             100,00            100,00
+ 2027 und weitere Jahre       120,00            120,00             120,00            120,00
+ re
+ 2026    .                      0,00              0,00               0,00              0,00
+ 2027 und weitere Jahre         0,00               ‚00                ‚00              0,00
+ Kirchensteuer evangelisch:
+ 2026.      0.0000. 0.0000      9,00              9,00               9,00              9,00
+ 2027 und weitere Jahre        10,80             10,80              10,80             10,80
+Besteuerungsgrundlagen
+Einkünfte aus Gewerbebetrieb
+ als  Einzelunternehnmer            .  .  . .  ..   2  2  20.2          3.210
+Bescheid für {Y - 2} über Einkommensteuer, Solidaritätszuschlag und
+"""
+
+
+def test_bescheid_mit_vorauszahlungen_lesen():
+    import steuerbescheid as b
+    assert b.lesen(BESCHEID_VZ) == {"jahr": Y - 2, "datum": f"{Y - 1}-12-11", "est": 9100, "soli": 0, "kist": 819,
+                                   "gewinn": 3210, "nachzahlung": 325.9, "zahlen_bis": f"{Y}-01-15",
+                                   "vz_est": 100, "vz_soli": 0, "vz_kist": 9}
+    # ohne den Satz mit dem Gesamtbetrag: „noch zu zahlen“ zählt, nicht „zu viel entrichtet“ davor
+    ohne = BESCHEID_VZ.replace("Den Gesamtbetrag von 325,90 € zahlen Sie bitte bis zum\n", "")
+    assert b.lesen(ohne)["nachzahlung"] == 325.9
+    # Kirchensteuer-Überschrift unleserlich: die Reihenfolge entscheidet
+    assert b.lesen(BESCHEID_VZ.replace("Kirchensteuer evangelisch:", "Kirc#ens"))["vz_kist"] == 9
+
+
+def test_bescheid_pdf_mit_spalten_im_layout_lesen():
+    """Textebene in getrennten Blöcken (Beschriftung links, Beträge rechts) – erst der Layout-Modus
+    bringt beides in eine Zeile."""
+    from fpdf import FPDF
+    import steuerbescheid as b
+    pdf = FPDF()
+    pdf.add_page()
+    pdf.set_font("Helvetica", size=10)
+    zeilen = [("Festgesetzt werden ........", "5.000,00   0,00   450,00"),
+              ("noch zu zahlen ........", "200,00   0,00   18,00")]
+    for i, (links, _) in enumerate(zeilen):
+        pdf.text(10, 40 + i * 8, links)
+    pdf.text(10, 20, f"Bescheid fuer {Y - 1} ueber Einkommensteuer vom 03.04.{Y}")
+    for i, (_, rechts) in enumerate(zeilen):
+        pdf.text(120, 40 + i * 8, rechts)
+    w = b.lesen(b.text_aus_datei("b.pdf", bytes(pdf.output())))
+    assert (w["est"], w["kist"], w["nachzahlung"]) == (5000, 450, 218)

@@ -2,6 +2,11 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.27.5 – 2026-12-14
+
+### Behoben
+- **Steuerbescheid: Vorauszahlungen und Nachzahlung werden erkannt.** Bei eingescannten Bescheiden, deren Text im PDF spaltenweise abgelegt ist (Beschriftung links, Beträge rechts), standen die Beträge bisher nicht neben ihrer Zeile – erkannt wurden nur Jahr, Datum und Gewinn. Die App liest das PDF jetzt nach Lage auf der Seite und findet so Steuer, Soli und Kirchensteuer, die Nachzahlung („Den Gesamtbetrag von … zahlen Sie bitte“ bzw. „noch zu zahlen“), die Zahlungsfrist und die vierteljährlichen **Vorauszahlungen** aus der Tabelle (Einkommensteuer, Soli, Kirchensteuer – das nächste Jahr). Auch verlesene Wörter wie „Festgesstzt“ oder „nooh zu zahlen“ stören nicht mehr.
+
 ## 1.27.4 – 2026-12-13
 
 ### Behoben

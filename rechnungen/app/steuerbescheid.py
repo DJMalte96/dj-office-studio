@@ -82,22 +82,25 @@ def _zahlen_am_ende(zeile, hoechstens=3):
 
 
 def lesen(text):
-    """Text eines Einkommensteuerbescheids → {feld: wert} mit dem, was sich sicher genug finden ließ."""
-    t = re.sub(r"[ \t ]+", " ", text or "")
+    """Text eines Einkommensteuerbescheids → {feld: wert} mit dem, was sich sicher genug finden ließ.
+
+    Seit 1.27.4/1.27.5 auf echte, eingescannte Bescheide ausgelegt: Tabellenzeilen mit Punkten und
+    Lesefehlern („Festgesstzt. werden. 2... 13.679,00 0,00 1.231,11“), die Beträge stehen am Zeilenende."""
+    t = re.sub(r"[ \t ]+", " ", text or "")
+    zeilen = t.splitlines()
     aus = {}
-    # Gescannte Bescheide: die Überschrift steht oft mehrmals da, die Texterkennung verliest sich
-    # mal („Bescheid für 203232“) – also nur glatte Jahreszahlen nehmen und die häufigste gewinnt.
+    # Die Überschrift steht oft mehrmals da, die Texterkennung verliest sich mal („Bescheid für
+    # 203232“) – also nur glatte Jahreszahlen nehmen, die häufigste gewinnt.
     jahre = re.findall(r"(?:Bescheid|Einkommensteuer\w*)\s+(?:für|f\.)\s+(?:das\s+Jahr\s+|den\s+Veranlagungszeitraum\s+)?(20\d\d)(?!\d)", t, re.I)
     if jahre:
         aus["jahr"] = int(Counter(jahre).most_common(1)[0][0])
     m = re.search(r"Datum\s*:?\s*" + _DATUM, t) or re.search(r"\bvom\s+" + _DATUM, t)
     if m and _iso(m):
         aus["datum"] = _iso(m)
-    zeilen = t.splitlines()
-    # Tabelle der Festsetzung: „Festgesetzt werden ....... 10.184,00 0,00 916,56“ – Punkte und
-    # Lesefehler dazwischen, die Beträge (mit Cent) stehen am Ende der Zeile.
+
+    # Festsetzung: Einkommensteuer, Soli, Kirchensteuer
     for z in zeilen:
-        if re.match(r"\s*Festgesetzt\s+werden", z, re.I):
+        if re.search(r"\bFest\w{4,9}\W*\s*werden\b", z, re.I) and not re.search(r"Vorauszahlung", z, re.I):
             zahlen = _zahlen_am_ende(z)
             if zahlen:
                 for k, v in zip(("est", "soli", "kist"), zahlen):
@@ -109,41 +112,91 @@ def lesen(text):
             zahlen = [_zahl(x) for x in re.findall(_ZAHL, m.group(1))]
             for k, v in zip(("est", "soli", "kist"), zahlen):
                 aus[k] = v
-    # „Einkünfte aus Gewerbebetrieb“ – der Betrag steht oft erst in der nächsten Zeile
-    # („als Einzelunternehmer - -549“) und darf negativ sein.
-    m = re.search(r"Einkünfte\s+aus\s+Gewerbebetrieb([^\n]*(?:\n[^\n]*){0,2})", t)
-    if m:
-        z = re.search(r"(?<![\d.,\w])-?\s?\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?(?![\d.,])", m.group(1))
-        if z:
-            aus["gewinn"] = _zahl(z.group(0).replace(" ", ""))
-    # Erstattung oder Nachzahlung: am sichersten die Summe im Satz („Das Guthaben von 1.508,18 €
-    # wird erstattet“), sonst die Zeile „zu viel entrichtet“ / „noch zu entrichten“ zusammenzählen.
-    m = re.search(r"Guthaben\s+von\s+(" + _ZAHL + ")", t, re.I)
-    if m:
-        aus["nachzahlung"] = -abs(_zahl(m.group(1)))
-    if "nachzahlung" not in aus:
-        for z in zeilen:
-            art = re.search(r"zu\s+viel\s+entrichtet|zu\s+erstatten|noch\s+zu\s+entrichten|noch\s+zu\s+zahlen|nachzuzahlen", z, re.I)
-            zahlen = [abs(x) for x in _zahlen_am_ende(z)] if art else []
-            if zahlen:
-                summe = round(sum(zahlen), 2)
-                aus["nachzahlung"] = -summe if re.search(r"viel|erstatten", art.group(0), re.I) else summe
-                break
-    if "nachzahlung" in aus:
-        m = None
-    else:
-        m = re.search(r"(Nachzahlung|noch\s+zu\s+zahlen|Bitte\s+zahlen\s+Sie|Erstattung|wird\s+erstattet|zu\s+erstatten)[^\d\n]{0,60}(" + _ZAHL + r")(?![.\d])", t, re.I)
-    if m:
-        betrag = abs(_zahl(m.group(2)))
-        aus["nachzahlung"] = -betrag if re.match(r"erstatt|zu\s+erstatten|wird\s+erstattet", m.group(1), re.I) else betrag
+
+    # „Einkünfte aus Gewerbebetrieb“ – der Betrag steht am Ende derselben oder einer der nächsten
+    # Zeilen („als Einzelunternehmer ...... -549“) und darf negativ sein.
+    for i, z in enumerate(zeilen):
+        if re.search(r"Einkünfte\s+aus\s+Gewerbebetrieb", z, re.I):
+            for k in zeilen[i:i + 3]:
+                zahl = _zahlen_am_ende(k, 1)
+                if zahl:
+                    aus["gewinn"] = zahl[0]
+                    break
+            break
+
+    aus.update(_abrechnung(t, zeilen))
     m = re.search(r"(?:spätestens|bis\s+zum|bis)\s+(?:am\s+)?" + _DATUM, t)
     if m and _iso(m) and aus.get("nachzahlung", 0) > 0:
         aus["zahlen_bis"] = _iso(m)
+    aus.update(_vorauszahlungen(t, zeilen))
+    return aus
+
+
+def _abrechnung(t, zeilen):
+    """Nachzahlung (+) oder Erstattung (−) laut Abrechnung."""
+    # 1. Der Satz mit der Summe ist am sichersten.
+    m = re.search(r"Guthaben\s+von\s+(" + _ZAHL + ")", t, re.I)
+    if m:
+        return {"nachzahlung": -abs(_zahl(m.group(1)))}
+    m = re.search(r"(?:Gesamtbetrag|Betrag)\s+von\s+(" + _ZAHL + r")\s*(?:€|EUR)?\s+(zahlen|wird|werden)\s*(\w*)", t, re.I)
+    if m:
+        erstattet = m.group(2).lower() != "zahlen" and "erstatt" in m.group(3).lower()
+        if m.group(2).lower() == "zahlen" or erstattet:
+            return {"nachzahlung": -abs(_zahl(m.group(1))) if erstattet else abs(_zahl(m.group(1)))}
+    # 2. Die Zeilen der Abrechnung zusammenzählen – die letzte Stufe zuerst („noch zu zahlen“ kommt
+    #    nach „zu wenig/zu viel entrichtet“ und Verrechnungen).
+    def zeile(muster):
+        for z in zeilen:
+            if re.search(muster, z, re.I):
+                zahlen = [abs(x) for x in _zahlen_am_ende(z)]
+                if zahlen:
+                    return round(sum(zahlen), 2)
+        return None
+    for muster, vorzeichen in ((r"\bn\w{2,3}\W*\s*zu\W*\s*zahlen\b", 1), (r"zu\s+erstatten|wird\s+erstattet", -1),
+                               (r"noch\s+zu\s+entrichten|nachzuzahlen", 1)):
+        summe = zeile(muster)
+        if summe is not None:
+            return {"nachzahlung": vorzeichen * summe}
+    wenig, viel = zeile(r"zu\s+wenig\s+entrichtet"), zeile(r"zu\s+viel\s+entrichtet")
+    if (wenig is None) != (viel is None):
+        return {"nachzahlung": wenig if wenig is not None else -viel}
+    # 3. Alte, einfache Formulierungen
+    m = re.search(r"(Nachzahlung|Bitte\s+zahlen\s+Sie|Erstattung|wird\s+erstattet|zu\s+erstatten)[^\d\n]{0,60}(" + _ZAHL + r")(?![.\d])", t, re.I)
+    if m:
+        betrag = abs(_zahl(m.group(2)))
+        return {"nachzahlung": -betrag if re.match(r"erstatt|zu\s+erstatten|wird\s+erstattet", m.group(1), re.I) else betrag}
+    return {}
+
+
+def _vorauszahlungen(t, zeilen):
+    """Vierteljährliche Vorauszahlungen. Die Tabelle im Bescheid:
+         Einkommensteuer:      2026  144,00 144,00 144,00 144,00
+                               2027 und weitere Jahre  174,00 …
+         Solidaritätszuschlag: 2026  0,00 …
+         Kirchensteuer …:      2026  12,00 …
+    Genommen wird je Steuer die erste Jahreszeile (das nächste Jahr)."""
     m = re.search(r"Vierteljahresbetr\w*\s*:?\s*((?:(?:" + _ZAHL + r")\s*(?:€|EUR)?\s*){1,3})", t)
     if m:
         zahlen = [_zahl(x) for x in re.findall(_ZAHL, m.group(1))]
-        for k, v in zip(("vz_est", "vz_soli", "vz_kist"), zahlen):
-            aus[k] = v
+        return dict(zip(("vz_est", "vz_soli", "vz_kist"), zahlen))
+    start = next((i for i, z in enumerate(zeilen) if re.search(r"Vorauszahlungen\s+werden\s+festgesetzt", z, re.I)), None)
+    if start is None:
+        return {}
+    aus, reihe, art = {}, ["vz_est", "vz_soli", "vz_kist"], None
+    for z in zeilen[start + 1:start + 30]:
+        if re.search(r"Besteuerungsgrundlagen|Erläuterungen|Rechtsbehelf", z, re.I):
+            break
+        for muster, k in ((r"Einkommensteuer", "vz_est"), (r"Solidar", "vz_soli"), (r"Kirchen", "vz_kist")):
+            if re.search(muster, z, re.I):
+                art = k
+        jahrzeile = re.match(r"\W*20\d\d\b(?!\s*und)", z)
+        zahlen = _zahlen_am_ende(z, 4) if jahrzeile else []
+        if zahlen:
+            k = art if art in reihe else (reihe[0] if reihe else None)
+            if k:
+                aus[k] = zahlen[0]
+                reihe.remove(k)
+            art = None
     return aus
 
 
@@ -172,12 +225,15 @@ def erkennen(name, daten, titel=""):
 
 def text_aus_datei(name, daten):
     """PDF-Text, bei Scans und Fotos die Texterkennung (kann dauern). Nie ein Fehler – dann eben leer."""
-    import belege
+    import grenzen
+    import pdflesen
     endung = os.path.splitext(name)[1].lower()
     text = ""
     if endung == ".pdf":
         try:
-            text = belege.pdf_text(daten) or ""
+            # Layout-Modus: bei Scans mit Textebene stehen Beschriftung und Beträge sonst in
+            # getrennten Blöcken – so bleibt „Festgesetzt werden … 13.679,00 0,00 1.231,11“ eine Zeile.
+            text = grenzen.text_begrenzen(pdflesen.text(daten, layout=True)[0]) or ""
         except Exception:   # noqa: BLE001
             text = ""
     if len(text.strip()) >= 40:
