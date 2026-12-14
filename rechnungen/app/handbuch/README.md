@@ -920,6 +920,8 @@ Alle Einstellungen werden **in der App** gemacht: oben rechts auf **⚙** klicke
 
 Unten auf der Seite steht außerdem die installierte Version mit **Was ist neu?**.
 
+**Protokoll herunterladen** (⚙ Einstellungen → Über die App, seit 1.27.6): Die App schreibt ihre Meldungen, Warnungen und Fehler mit Uhrzeit in `protokoll.txt` im Datenordner (Home Assistant: `/data`, zusätzlich wie bisher im Add-on-Protokoll; Desktop: `Dokumente/DJ Office Studio/Daten`). Der Knopf lädt davon die letzten Einträge als Textdatei herunter – oben stehen Version und System. **E-Mail-Adressen und IBANs sind darin unkenntlich gemacht**, damit man das Protokoll weitergeben kann, wenn etwas nicht klappt; Kunden- oder Dateinamen können trotzdem vorkommen. Wird die Datei größer als 5 MB, legt die App sie beim Start als `protokoll.1.txt` beiseite.
+
 Die Angaben erscheinen in Absenderzeile, Gruß und Fußzeile jeder Rechnung und jedes Angebots. Fehlen Angaben für vollständige Rechnungen – Name, Straße, PLZ und Ort, IBAN und ohne Kleinunternehmerregelung die Steuernummer oder USt-IdNr. –, zeigt die App oben einen Hinweis, was fehlt, mit Link zu den Einstellungen.
 
 > **Umstieg von älteren Versionen:** Bis Version 0.8 wurden diese Werte in Home Assistant unter *Einstellungen → Apps → DJ Office Studio → Konfiguration* eingetragen. Version 0.9.0 übernimmt sie beim ersten Öffnen der App automatisch in die eigenen Einstellungen; ab 0.9.1 gibt es die Felder in Home Assistant nicht mehr. Wer direkt von 0.8 oder älter auf 0.9.1 oder neuer aktualisiert, trägt die Werte einmal unter ⚙ neu ein.
@@ -1011,15 +1013,17 @@ DJ Office Studio läuft entweder als App in Home Assistant oder eigenständig un
 
 DJ Office Studio gibt es auch als eigenständige App für **Windows** und **macOS** – ohne Home Assistant, ohne Python, ohne Docker. Funktionen und Oberfläche sind dieselben.
 
-**Herunterladen:** Auf der GitHub-Seite unter **Releases** die passende ZIP-Datei laden:
+**Herunterladen:** Auf der GitHub-Seite unter **[Releases](https://github.com/DJMalte96/dj-office-studio/releases/latest)** die passende Datei laden:
 
 | System | Datei |
 |---|---|
-| Windows 10/11 | `DJ-Office-Studio-…-Windows.zip` |
+| Windows 10/11 | `DJ-Office-Studio-…-Windows-Setup.exe` (Installer, empfohlen) – oder `…-Windows.zip` ohne Installation |
 | Mac mit Apple-Chip (M1 und neuer) | `DJ-Office-Studio-…-macOS-AppleSilicon.zip` |
 | Mac mit Intel-Prozessor | `DJ-Office-Studio-…-macOS-Intel.zip` |
 
-**Windows:** ZIP entpacken (Rechtsklick → *Alle extrahieren*), im Ordner `DJ Office Studio` die Datei **DJ Office Studio.exe** starten. Beim ersten Start warnt Windows ggf. („Der Computer wurde durch Windows geschützt“) – auf **Weitere Informationen → Trotzdem ausführen** klicken. Die App ist nicht kostenpflichtig signiert, daher die Warnung.
+**Windows (seit 1.27.6 mit Installer):** `…-Windows-Setup.exe` doppelklicken und durchklicken – wie bei jedem anderen Programm. Warnt Windows („Der Computer wurde durch Windows geschützt“), auf **Weitere Informationen → Trotzdem ausführen** klicken; die App ist nicht kostenpflichtig signiert, daher die Warnung. Der Installer braucht **keine Administratorrechte**, legt die App unter `%LOCALAPPDATA%\Programs\DJ Office Studio` ab und richtet einen Eintrag im **Startmenü** und (abwählbar) eine **Desktop-Verknüpfung** ein. Entfernen lässt sie sich wie jedes Programm unter *Einstellungen → Apps* – deine Daten im Dokumente-Ordner bleiben dabei erhalten.
+
+*Ohne Installation (ZIP):* entpacken (Rechtsklick → *Alle extrahieren*) und im Ordner `DJ Office Studio` die Datei **DJ Office Studio.exe** starten. Die `.exe` braucht den Ordner daneben (`_internal`) – also immer den **ganzen Ordner** verschieben, nie nur die `.exe`; für den Desktop eine Verknüpfung anlegen (Rechtsklick auf die `.exe` → *Weitere Optionen → Verknüpfung erstellen*). Wer bisher die ZIP-Version nutzt, kann jederzeit auf den Installer wechseln: Setup ausführen, die App startet mit denselben Daten, den alten Ordner danach löschen.
 
 **Mac:** ZIP per Doppelklick entpacken und **DJ Office Studio** in den Ordner *Programme* ziehen. Beim ersten Öffnen meldet macOS „*DJ Office Studio* nicht geöffnet – Apple konnte nicht überprüfen, ob … frei von Schadsoftware ist“. Das liegt nur daran, dass die App nicht bei Apple notarisiert ist (kostenpflichtiger Entwickler-Account). So geht es einmalig trotzdem:
 
@@ -1041,7 +1045,7 @@ Die App prüft beim Start, ob es eine neue Version gibt, und zeigt dann oben ein
 2. Sie sichert deine Daten (`Daten/Sicherungen/vor-update_…`, verschlüsselt, wenn ein Sicherungs-Passwort festgelegt ist – die letzten 3 bleiben).
 3. Sie beendet sich, setzt die neue Version an die Stelle der alten und startet neu. Klappt das Tauschen nicht, kommt die alte Version zurück.
 
-Deine Daten im Dokumente-Ordner werden dabei nicht angefasst. Geht etwas schief (offline, Prüfsumme stimmt nicht, kein Schreibrecht im Programme-Ordner), bleibt alles, wie es war, und **Herunterladen ↗** führt wie bisher zur ZIP-Datei: herunterladen und die alte App ersetzen. Am Mac muss die App dafür im Ordner *Programme* liegen (nicht direkt aus „Downloads“ gestartet). Versionen vor 1.21 haben den Knopf noch nicht – auf 1.21 einmal von Hand aktualisieren.
+Deine Daten im Dokumente-Ordner werden dabei nicht angefasst. Mit dem Windows-Installer eingerichtet, bleiben Startmenü, Desktop-Verknüpfung und Deinstallation nach dem Update gültig; die Version unter *Einstellungen → Apps* wird nachgezogen. Geht etwas schief (offline, Prüfsumme stimmt nicht, kein Schreibrecht im Programme-Ordner), bleibt alles, wie es war, und **Herunterladen ↗** führt wie bisher zur ZIP-Datei: herunterladen und die alte App ersetzen. Am Mac muss die App dafür im Ordner *Programme* liegen (nicht direkt aus „Downloads“ gestartet). Versionen vor 1.21 haben den Knopf noch nicht – auf 1.21 einmal von Hand aktualisieren.
 
 ## Daten & Backup
 
@@ -1176,6 +1180,7 @@ DJOS_BROWSERTESTS=1 pytest tests/browser          # nur einen Browser: DJOS_BROW
 ```
 repository.yaml          Home-Assistant-Repository
 LICENSE                  MIT-Lizenz
+DJ-Office-Studio-Flyer.pdf  Flyer zum Weitergeben an DJ-Kollegen (2 Seiten A4, mit Download-QR-Code)
 rechnungen/
   config.yaml            App-Definition (Name, Version)
   icon.png, logo.png     Symbol und Logo für den App-Store in Home Assistant
@@ -1212,6 +1217,7 @@ rechnungen/
     stundenlohn.py       Echter Stundenlohn je Auftritt (Spielzeit, Fahrzeit, Zeitaufwand)
     formate.py           Gemeinsame Schreibweisen: Datum, Euro, Betrag mit Komma; Zahlungsziel (auch „nach der Feier“)
     unterlagen.py        Unterlagen: Gewerbeanmeldung, Bescheide, Versicherungen … mit Fristen
+    applog.py            Protokoll mit Uhrzeit (protokoll.txt) und Download in den Einstellungen
     aufbewahrung.py      Aufbewahrungsfristen je Jahr, „Jahr aufräumen“, alte Kundendaten löschen (DSGVO)
     selbstupdate.py      Selbst-Update der Desktop-App: Paket laden, Prüfsumme, Sicherung, Tausch-Skript
     zuschlaege.py        Zuschläge für besondere Termine, gesetzliche Feiertage je Bundesland
@@ -1242,11 +1248,13 @@ desktop/
   start.py               Starter der Desktop-Version (Server + eigenes App-Fenster mit pywebview, Daten im Dokumente-Ordner)
   requirements.txt       Zusätzliche Pakete nur für die Desktop-Version (pywebview)
   build.py               Baut die Desktop-App mit PyInstaller
+  installer.iss, installer.py  Windows-Installer (Inno Setup): Startmenü, Desktop-Verknüpfung, Deinstallation
 .github/workflows/
   desktop.yml            Baut Windows- und Mac-Version, bei Tag „desktop-v…“ als Release
   tests.yml              Führt bei jedem Push die Tests aus
 docs/
-  screenshots.py         Erzeugt die README-Screenshots (docs/bilder/) mit Beispieldaten und danach das Handbuch
+  screenshots.py         Erzeugt die README-Screenshots (docs/bilder/) mit Beispieldaten und danach Handbuch und Flyer
+  flyer/                 Vorlage und Skript für DJ-Office-Studio-Flyer.pdf
   handbuch.py            Kopiert README und verkleinerte Bilder als Handbuch in die App (rechnungen/app/handbuch)
 tests/                   Automatische Tests (pytest): API, PDFs, Pflichtangaben, Umsatzsteuer, QR-Code, Festschreiben/Storno,
                          Mahnungen, E-Mail-Versand, Sicherung, Import, Belege, Fahrten, Abschreibung, EÜR, Jahresabschluss, Abos, Verträge, Kundenakte, Verschlüsselung, E-Rechnung …

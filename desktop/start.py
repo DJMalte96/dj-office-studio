@@ -176,9 +176,10 @@ def main():
     DATEN.mkdir(parents=True, exist_ok=True)
     PDFS.mkdir(parents=True, exist_ok=True)
     # In der fertigen App gibt es keine Konsole – Ausgaben ins Protokoll schreiben
+    # (seit 1.27.6 mit Uhrzeit, wird bei über 5 MB beiseitegelegt; ⚙ Einstellungen → Protokoll herunterladen)
     if getattr(sys, "frozen", False):
-        log = open(DATEN / "protokoll.txt", "a", encoding="utf-8", buffering=1)
-        sys.stdout = sys.stderr = log
+        import applog
+        applog.einrichten(DATEN / "protokoll.txt", konsole=False)
 
     os.environ.update({
         "DJOS_DESKTOP": "1",

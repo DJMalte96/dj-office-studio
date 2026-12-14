@@ -920,6 +920,8 @@ Alle Einstellungen werden **in der App** gemacht: oben rechts auf **⚙** klicke
 
 Unten auf der Seite steht außerdem die installierte Version mit **Was ist neu?**.
 
+**Protokoll herunterladen** (⚙ Einstellungen → Über die App, seit 1.27.6): Die App schreibt ihre Meldungen, Warnungen und Fehler mit Uhrzeit in `protokoll.txt` im Datenordner (Home Assistant: `/data`, zusätzlich wie bisher im Add-on-Protokoll; Desktop: `Dokumente/DJ Office Studio/Daten`). Der Knopf lädt davon die letzten Einträge als Textdatei herunter – oben stehen Version und System. **E-Mail-Adressen und IBANs sind darin unkenntlich gemacht**, damit man das Protokoll weitergeben kann, wenn etwas nicht klappt; Kunden- oder Dateinamen können trotzdem vorkommen. Wird die Datei größer als 5 MB, legt die App sie beim Start als `protokoll.1.txt` beiseite.
+
 Die Angaben erscheinen in Absenderzeile, Gruß und Fußzeile jeder Rechnung und jedes Angebots. Fehlen Angaben für vollständige Rechnungen – Name, Straße, PLZ und Ort, IBAN und ohne Kleinunternehmerregelung die Steuernummer oder USt-IdNr. –, zeigt die App oben einen Hinweis, was fehlt, mit Link zu den Einstellungen.
 
 > **Umstieg von älteren Versionen:** Bis Version 0.8 wurden diese Werte in Home Assistant unter *Einstellungen → Apps → DJ Office Studio → Konfiguration* eingetragen. Version 0.9.0 übernimmt sie beim ersten Öffnen der App automatisch in die eigenen Einstellungen; ab 0.9.1 gibt es die Felder in Home Assistant nicht mehr. Wer direkt von 0.8 oder älter auf 0.9.1 oder neuer aktualisiert, trägt die Werte einmal unter ⚙ neu ein.
@@ -1215,6 +1217,7 @@ rechnungen/
     stundenlohn.py       Echter Stundenlohn je Auftritt (Spielzeit, Fahrzeit, Zeitaufwand)
     formate.py           Gemeinsame Schreibweisen: Datum, Euro, Betrag mit Komma; Zahlungsziel (auch „nach der Feier“)
     unterlagen.py        Unterlagen: Gewerbeanmeldung, Bescheide, Versicherungen … mit Fristen
+    applog.py            Protokoll mit Uhrzeit (protokoll.txt) und Download in den Einstellungen
     aufbewahrung.py      Aufbewahrungsfristen je Jahr, „Jahr aufräumen“, alte Kundendaten löschen (DSGVO)
     selbstupdate.py      Selbst-Update der Desktop-App: Paket laden, Prüfsumme, Sicherung, Tausch-Skript
     zuschlaege.py        Zuschläge für besondere Termine, gesetzliche Feiertage je Bundesland

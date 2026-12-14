@@ -543,3 +543,52 @@ def test_windows_installer_passt_zum_selbstupdate():
     rel = {"assets": [{"name": "DJ-Office-Studio-9.9.9-Windows-Setup.exe", "browser_download_url": url + "DJ-Office-Studio-9.9.9-Windows-Setup.exe"},
                       {"name": "DJ-Office-Studio-9.9.9-Windows.zip", "browser_download_url": url + "DJ-Office-Studio-9.9.9-Windows.zip"}]}
     assert selbstupdate._asset(rel, "-Windows.zip")["name"].endswith("-Windows.zip")
+
+
+# ---------- Protokoll herunterladen (seit 1.27.6) ----------
+
+def test_protokoll_mitschrift_mit_uhrzeit_und_drehen(tmp_path):
+    import io
+    import re
+    import threading
+    import applog
+    pfad = tmp_path / "protokoll.txt"
+    konsole = io.StringIO()
+    with open(pfad, "a", encoding="utf-8") as f:
+        m = applog._Mitschrift(f, konsole, threading.Lock())
+        m.write("erste Zeile\nzweite ")
+        m.write("Hälfte\n")
+        m.flush()
+    zeilen = pfad.read_text(encoding="utf-8").splitlines()
+    assert len(zeilen) == 2 and all(re.match(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d ", z) for z in zeilen)
+    assert zeilen[1].endswith("zweite Hälfte")
+    assert konsole.getvalue() == "erste Zeile\nzweite Hälfte\n"     # Home Assistant: weiter im Add-on-Protokoll
+    pfad.write_bytes(b"x" * (applog.MAX_GROESSE + 1))
+    applog.drehen(pfad)
+    assert not pfad.exists() and (tmp_path / "protokoll.1.txt").stat().st_size == applog.MAX_GROESSE + 1
+
+
+def test_protokoll_herunterladen(client):
+    import os
+    from pathlib import Path
+    import applog
+    o = Path(os.environ["DATA_DIR"])
+    (o / "protokoll.1.txt").write_text("2026-01-01 10:00:00 alte Meldung\n", encoding="utf-8")
+    (o / "protokoll.txt").write_text("2026-01-02 10:00:00 Mail an max.muster@example.org fehlgeschlagen\n"
+                                     "2026-01-02 10:00:01 Konto DE89 3704 0044 0532 0130 00\n"
+                                     "Traceback (most recent call last):\n  ValueError: kaputt\n", encoding="utf-8")
+    r = client.get("/api/protokoll")
+    assert r.status_code == 200 and "attachment" in r.headers["Content-Disposition"]
+    assert ".txt" in r.headers["Content-Disposition"]
+    t = r.get_data(as_text=True)
+    assert t.startswith("DJ Office Studio") and "System:" in t
+    assert "alte Meldung" in t and t.index("alte Meldung") < t.index("fehlgeschlagen")
+    assert "ValueError: kaputt" in t
+    assert "max.muster@example.org" not in t and "‹E-Mail›" in t
+    assert "0532 0130" not in t and "DE…3000" in t
+    # fremde Webseite darf das Protokoll nicht abrufen
+    assert client.get("/api/protokoll", headers={"Sec-Fetch-Site": "cross-site"}).status_code == 403
+    (o / "protokoll.txt").unlink()
+    (o / "protokoll.1.txt").unlink()
+    assert "(Noch keine Einträge.)" in client.get("/api/protokoll").get_data(as_text=True)
+    assert applog.unkenntlich("Rechnung 2026-001 vom 01.02.2026") == "Rechnung 2026-001 vom 01.02.2026"

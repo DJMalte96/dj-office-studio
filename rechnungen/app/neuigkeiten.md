@@ -3,6 +3,7 @@
 Wird nach einem Update einmal in der App gezeigt. Je Version eine Überschrift „## x.y.z“ und Punkte mit „- “.
 
 ## 1.27.6
+- **Protokoll herunterladen:** Unter ⚙ Einstellungen → Über die App gibt es jetzt das Protokoll der App als Textdatei – praktisch, wenn mal etwas nicht klappt.
 - **Windows:** Die App lässt sich jetzt wie jedes Programm installieren – mit Startmenü, Desktop-Verknüpfung und Deinstallation. Einfach die neue Setup-Datei von der Download-Seite nehmen.
 
 ## 1.27.5

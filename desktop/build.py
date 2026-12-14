@@ -42,7 +42,7 @@ args += ["--exclude-module", "msoffcrypto", "--hidden-import", "sicherung", "--h
          "--hidden-import", "facturx", "--hidden-import", "waehrung",
          "--hidden-import", "datev", "--hidden-import", "stundenlohn", "--hidden-import", "formate",
          "--hidden-import", "beleginhalt", "--hidden-import", "lernen",
-         "--hidden-import", "unterlagen", "--hidden-import", "aufbewahrung", "--hidden-import", "selbstupdate",
+         "--hidden-import", "unterlagen", "--hidden-import", "aufbewahrung", "--hidden-import", "selbstupdate", "--hidden-import", "applog",
          # seit 1.22: Zuschläge, „Was ist neu?“, Prüfung im Hintergrund, Export für die Betriebsprüfung
          "--hidden-import", "zuschlaege", "--hidden-import", "preisliste", "--hidden-import", "kette", "--hidden-import", "checkliste", "--hidden-import", "steuerschaetzung", "--hidden-import", "iab", "--hidden-import", "fotopruefung", "--hidden-import", "steuerbescheid", "--hidden-import", "neuigkeiten", "--hidden-import", "pruefung", "--hidden-import", "betriebspruefung",
          "--hidden-import", "nachweise", "--hidden-import", "verfahren", "--hidden-import", "steuerfristen",

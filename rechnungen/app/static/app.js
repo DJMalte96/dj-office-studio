@@ -563,6 +563,8 @@ $("#hinweis-ok").addEventListener("click", async () => {
 });
 $("#daten-ordner-btn").addEventListener("click", () => appFenster() && window.pywebview.api.daten_ordner());
 $("#hinweis-zeigen").addEventListener("click", e => { e.preventDefault(); zeigeHinweis(false); });
+// seit 1.27.6: Protokoll der App (Meldungen und Fehler) – z. B. zum Weitergeben, wenn etwas nicht klappt
+$("#protokoll-laden")?.addEventListener("click", () => ladeHerunter("api/protokoll"));
 
 /* Absender-Infos laden und alles aktualisieren, was davon abhängt (Hinweis-Banner, Paperless-Buttons …). */
 async function ladeAbsender() {

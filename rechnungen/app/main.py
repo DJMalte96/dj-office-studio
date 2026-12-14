@@ -22,6 +22,7 @@ from flask import Flask, Response, abort, jsonify, request, send_file, send_from
 import sqlite3
 
 import abos
+import applog
 import abschluss
 import datev
 import db
@@ -93,6 +94,7 @@ app.register_blueprint(betriebspruefung.bp)  # Export für die Betriebsprüfung 
 app.register_blueprint(termine.bp)     # Termin schon belegt? (seit 1.17)
 app.register_blueprint(datev.bp)       # DATEV-Export (seit 1.19)
 app.register_blueprint(stundenlohn.bp)  # Stundenlohn je Auftritt (seit 1.19)
+app.register_blueprint(applog.bp)       # Protokoll herunterladen (seit 1.27.6)
 
 
 @app.errorhandler(abschluss.Gesperrt)
@@ -2416,6 +2418,7 @@ def import_uebernehmen():
 if __name__ == "__main__":
     from waitress import serve
 
+    applog.einrichten()                  # seit 1.27.6: Ausgaben auch in <Datenordner>/protokoll.txt (zum Herunterladen)
     db.init()
     kette.start()                        # seit 1.25: Buchungsprotokoll – vor allem anderen, was etwas ändert
     absender_festhalten()
