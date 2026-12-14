@@ -3,11 +3,15 @@
 Ablauf (im Hintergrund, Fortschritt über /api/update/stand):
   1. passendes Paket des neuesten Releases wählen (Windows, Mac Apple-Chip, Mac Intel)
   2. herunterladen und die SHA-256-Prüfsumme mit SHA256SUMS.txt des Releases vergleichen
-  3. neben der installierten App auspacken und prüfen, ob das Programm darin steckt
+  3. Mac: neben der installierten App auspacken und prüfen, ob das Programm darin steckt
   4. Daten sichern (Daten/Sicherungen/vor-update_…; verschlüsselt, wenn ein Sicherungs-Passwort festgelegt ist)
-  5. kleines Hilfsskript starten, App beenden. Das Skript wartet, bis die App zu ist, legt die alte Version beiseite,
-     setzt die neue an ihre Stelle, startet sie und entfernt danach die alte. Klappt das Tauschen nicht, kommt die
-     alte Version zurück und startet wieder.
+  5. kleines Hilfsskript starten, App beenden. Das Skript wartet, bis die App zu ist, und
+     - Mac: legt die alte Version beiseite, setzt die neue an ihre Stelle, startet sie und entfernt danach die alte.
+       Klappt das Tauschen nicht, kommt die alte Version zurück und startet wieder.
+     - Windows (seit 1.27.7): führt die Setup.exe still aus – in den Ordner der laufenden App, auch wenn sie bisher
+       als entpackte ZIP lief (dann wird daraus eine Installation mit Startmenü und Deinstallation) –, schreibt das
+       Ergebnis ins Protokoll der App und startet sie wieder. Bis 1.27.6 kam unter Windows die ZIP, die deshalb
+       mit 1.27.7 ein letztes Mal erscheint.
 Die Daten (Dokumente/DJ Office Studio) werden dabei nicht angefasst. Bei jedem Fehler vor Schritt 5 bleibt alles,
 wie es war – dann hilft der Link zum Herunterladen.
 """
@@ -34,8 +38,6 @@ APP_NAME = "DJ Office Studio"
 RELEASE_PREFIX = "https://github.com/DJMalte96/dj-office-studio/releases/download/"
 PRUEFSUMMEN = "SHA256SUMS.txt"
 VOR_UPDATE_BEHALTEN = 3
-# seit 1.27.6: Eintrag des Windows-Installers (desktop/installer.iss, AppId) – Version nach dem Selbst-Update nachziehen
-UNINSTALL_SCHLUESSEL = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{9765B7FA-271A-423C-9489-CAFCB230B51B}_is1"
 
 stand = {"schritt": None, "prozent": 0, "fehler": None, "version": None}
 _release = {"daten": None}
@@ -55,11 +57,12 @@ def _ssl():
 
 
 def paket_endung(system=None, maschine=None):
-    """Welches ZIP passt zu diesem Rechner? → „-Windows.zip“, „-macOS-AppleSilicon.zip“, „-macOS-Intel.zip“ oder None."""
+    """Welches Paket passt zu diesem Rechner? → „-Windows-Setup.exe“ (seit 1.27.7, vorher die ZIP),
+    „-macOS-AppleSilicon.zip“, „-macOS-Intel.zip“ oder None."""
     system = system or sys.platform
     maschine = (maschine or platform.machine() or "").lower()
     if system == "win32":
-        return "-Windows.zip"
+        return "-Windows-Setup.exe"
     if system == "darwin":
         return "-macOS-AppleSilicon.zip" if maschine in ("arm64", "aarch64") else "-macOS-Intel.zip"
     return None
@@ -257,52 +260,44 @@ fi
 exit 1
 '''
 
-SKRIPT_WIN = r'''# DJ Office Studio – Update einspielen. Argumente: PID der alten App, App-Ordner, neuer Ordner, Arbeitsordner
-param([int]$AltPid, [string]$App, [string]$Neu, [string]$Arbeit, [string]$Version = "")
-$ErrorActionPreference = "Stop"
-$Alt = "$App.alt-update"
+SKRIPT_WIN = r'''# DJ Office Studio – Update einspielen (seit 1.27.7 mit dem Installer).
+# Argumente: PID der alten App, App-Ordner, Setup.exe, Arbeitsordner, neue Version, Protokolldatei der App
+param([int]$AltPid, [string]$App, [string]$Neu, [string]$Arbeit, [string]$Version = "", [string]$Protokoll = "")
+$ErrorActionPreference = "Continue"
 $Exe = Join-Path $App "DJ Office Studio.exe"
 function Starten { if ($env:DJOS_UPDATE_START) { & $env:DJOS_UPDATE_START $Exe } else { Start-Process -FilePath $Exe } }
-try { Wait-Process -Id $AltPid -Timeout 120 -ErrorAction SilentlyContinue } catch {}
-Start-Sleep -Seconds 1
-# Löschen auch bei Pfaden über 260 Zeichen (seit 1.27.6): erst normal, sonst mit „\\?\“ über rd
+function Notiz([string]$Text) {
+  if ($Protokoll) { try { Add-Content -LiteralPath $Protokoll -Value ((Get-Date -Format "yyyy-MM-dd HH:mm:ss") + " " + $Text) -Encoding UTF8 } catch {} }
+}
+# Löschen auch bei Pfaden über 260 Zeichen: erst normal, sonst mit „\\?\“ über rd
 function Weg([string]$Pfad) {
   if (-not (Test-Path -LiteralPath $Pfad)) { return }
   Remove-Item -LiteralPath $Pfad -Recurse -Force -ErrorAction SilentlyContinue
   if (Test-Path -LiteralPath $Pfad) { cmd /c rd /s /q "\\?\$Pfad" 2>$null | Out-Null }
 }
-Weg $Alt
-$beiseite = $false
-for ($i = 0; $i -lt 60 -and -not $beiseite; $i++) {
-  try { Move-Item -LiteralPath $App -Destination $Alt; $beiseite = $true } catch { Start-Sleep -Seconds 1 }
-}
-if (-not $beiseite) { Starten; exit 1 }
+try { Wait-Process -Id $AltPid -Timeout 120 -ErrorAction SilentlyContinue } catch {}
+Start-Sleep -Seconds 1
+# Still über die bisherige Version installieren – in genau diesen Ordner (auch wenn die App bisher als
+# entpackte ZIP lief: dann wird daraus eine richtige Installation mit Startmenü und Deinstallation)
+$Log = Join-Path $Arbeit "setup.log"
+$Code = 1
 try {
-  Move-Item -LiteralPath $Neu -Destination $App
-} catch {
-  if ((-not (Test-Path -LiteralPath $App)) -and (Test-Path -LiteralPath $Alt)) { Move-Item -LiteralPath $Alt -Destination $App }
-  Starten; exit 1
+  $p = Start-Process -FilePath $Neu -Wait -PassThru -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/NOCANCEL", "/CURRENTUSER", "/DIR=`"$App`"", "/LOG=`"$Log`"")
+  $Code = $p.ExitCode
+} catch { Notiz "Update: Setup ließ sich nicht starten – $($_.Exception.Message)" }
+if ($Code -eq 0) { Notiz "Update auf $Version installiert" }
+else {
+  Notiz "Update auf $Version fehlgeschlagen (Setup-Code $Code) – die bisherige Version bleibt"
+  if (Test-Path -LiteralPath $Log) { Get-Content -LiteralPath $Log -Tail 40 | ForEach-Object { Notiz "  setup: $_" } }
 }
-# Mit dem Installer eingerichtet (seit 1.27.6)? Deinstallationsprogramm mitnehmen und die Version im Eintrag unter
-# „Apps“ nachziehen – Fehler hier dürfen das Update nicht aufhalten.
-try {
-  Get-ChildItem -LiteralPath $Alt -Filter "unins*" -File -ErrorAction SilentlyContinue |
-    ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $App -ErrorAction SilentlyContinue }
-  $Schluessel = "HKCU:\__SCHLUESSEL__"
-  if ($Version -and (Test-Path -LiteralPath $Schluessel)) {
-    Set-ItemProperty -LiteralPath $Schluessel -Name DisplayVersion -Value $Version -ErrorAction SilentlyContinue
-    Set-ItemProperty -LiteralPath $Schluessel -Name DisplayName -Value "DJ Office Studio" -ErrorAction SilentlyContinue
-  }
-} catch {}
 Starten
 Start-Sleep -Seconds 8
-Weg $Alt
 Weg $Arbeit
-exit 0
+exit $Code
 '''
 
 
-def hilfsskript_starten(art, app, neu, arbeit, pid=None, version=""):
+def hilfsskript_starten(art, app, neu, arbeit, pid=None, version="", protokoll=""):
     """Startet das Skript losgelöst von der App (es muss sie überleben). → Popen"""
     pid = str(pid or os.getpid())
     if art == "mac":
@@ -311,7 +306,7 @@ def hilfsskript_starten(art, app, neu, arbeit, pid=None, version=""):
         return subprocess.Popen(["/bin/bash", str(skript), pid, str(app), str(neu), str(arbeit)],
                                 start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     skript = arbeit / "einspielen.ps1"
-    skript.write_text(SKRIPT_WIN.replace("__SCHLUESSEL__", UNINSTALL_SCHLUESSEL), encoding="utf-8-sig")
+    skript.write_text(SKRIPT_WIN, encoding="utf-8-sig")
     flags = 0
     if sys.platform == "win32":
         # ohne DETACHED_PROCESS: damit beendet sich PowerShell sofort, ohne das Skript auszuführen (in CI geprüft);
@@ -319,7 +314,7 @@ def hilfsskript_starten(art, app, neu, arbeit, pid=None, version=""):
         flags = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW
     return subprocess.Popen(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", str(skript),
                              "-AltPid", pid, "-App", str(app), "-Neu", str(neu), "-Arbeit", str(arbeit)]
-                            + (["-Version", version] if version else []),
+                            + (["-Version", version] if version else []) + (["-Protokoll", str(protokoll)] if protokoll else []),
                             creationflags=flags, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
@@ -361,16 +356,27 @@ def _ablauf(release, installiert_version):
         _setzen(schritt="pruefen", prozent=100)
         if _sha256(zip_pfad) != _soll_pruefsumme(release, paket["name"], arbeit):
             raise UpdateFehler("Die Prüfsumme des Pakets stimmt nicht – es wurde nichts verändert.")
-        _setzen(schritt="auspacken")
-        try:
-            neu = _auspacken(zip_pfad, arbeit / "neu", art)
-        except (OSError, zipfile.BadZipFile, subprocess.SubprocessError) as e:
-            raise UpdateFehler(f"Auspacken nicht möglich ({e}).") from None
-        zip_pfad.unlink(missing_ok=True)
+        if art == "win":
+            # seit 1.27.7: die Setup.exe selbst – das Hilfsskript installiert sie still in den App-Ordner
+            neu = zip_pfad
+            try:
+                probe = ziel / ".djos-schreibtest"
+                probe.write_bytes(b"")
+                probe.unlink()
+            except OSError:
+                raise UpdateFehler(f"In den Ordner „{ziel}“ darf die App nicht schreiben – bitte von Hand aktualisieren.") from None
+        else:
+            _setzen(schritt="auspacken")
+            try:
+                neu = _auspacken(zip_pfad, arbeit / "neu", art)
+            except (OSError, zipfile.BadZipFile, subprocess.SubprocessError) as e:
+                raise UpdateFehler(f"Auspacken nicht möglich ({e}).") from None
+            zip_pfad.unlink(missing_ok=True)
         _setzen(schritt="sichern")
         daten_sichern(installiert_version)
         _setzen(schritt="neustart")
-        hilfsskript_starten(art, ziel, neu, arbeit, version=str(release.get("tag_name") or "").removeprefix("desktop-v"))
+        hilfsskript_starten(art, ziel, neu, arbeit, version=str(release.get("tag_name") or "").removeprefix("desktop-v"),
+                            protokoll=Path(db.DATA_DIR) / "protokoll.txt")
         threading.Thread(target=_beenden, daemon=True).start()
     except Exception as e:   # noqa: BLE001 – jeder Fehler: alte Version bleibt, Link zum Herunterladen hilft
         if arbeit:

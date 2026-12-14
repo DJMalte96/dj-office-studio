@@ -191,6 +191,10 @@ jobs:
           Get-Process -Name "DJ Office Studio" -ErrorAction SilentlyContinue | Stop-Process -Force
           Start-Sleep -Seconds 3
 
+          # Selbst-Update wie in der App (seit 1.27.7): Setup still über die installierte Version
+          python tests/setup_update_probe.py $setup.FullName $app $env:VERSION
+          if ($LASTEXITCODE -ne 0) { throw "Update per Setup (installierte App) fehlgeschlagen" }
+
           # deinstallieren: Programm, Verknüpfungen und Eintrag weg – die Daten bleiben
           Start-Process -FilePath (Join-Path $app "unins000.exe") -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
           for ($i = 0; $i -lt 60 -and (Test-Path $app); $i++) { Start-Sleep -Seconds 1 }
@@ -198,14 +202,28 @@ jobs:
           if ((Test-Path $start) -or (Test-Path $desk)) { throw "Verknüpfungen nach der Deinstallation noch da" }
           if (Test-Path -LiteralPath $schluessel) { throw "Eintrag unter Apps nach der Deinstallation noch da" }
           if (-not (Test-Path (Join-Path $env:DJOS_BASIS "Daten"))) { throw "Daten dürfen bei der Deinstallation nicht verschwinden" }
+
+          # Bisher als ZIP entpackt (z. B. in Downloads): das Update per Setup macht daraus an Ort und Stelle eine Installation
+          $zipapp = Join-Path $env:RUNNER_TEMP "Downloads\DJ-Office-Studio-1.27.6-Windows\DJ Office Studio"
+          New-Item -ItemType Directory -Force (Split-Path $zipapp) | Out-Null
+          Copy-Item -Recurse "dist/DJ Office Studio" $zipapp
+          python tests/setup_update_probe.py $setup.FullName $zipapp $env:VERSION
+          if ($LASTEXITCODE -ne 0) { throw "Update per Setup (entpackte ZIP) fehlgeschlagen" }
+          $ort = (Get-ItemProperty -LiteralPath $schluessel).InstallLocation.TrimEnd("\")
+          if ($ort -ne $zipapp) { throw "Eintrag unter Apps zeigt auf $ort statt $zipapp" }
+          Start-Process -FilePath (Join-Path $zipapp "unins000.exe") -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait
+          for ($i = 0; $i -lt 60 -and (Test-Path $zipapp); $i++) { Start-Sleep -Seconds 1 }
+          if (Test-Path $zipapp) { throw "umgewandelte ZIP-App ließ sich nicht deinstallieren" }
           "Installer in Ordnung"
 
       - name: Packen (macOS)
         if: runner.os == 'macOS'
         run: ditto -c -k --keepParent "dist/DJ Office Studio.app" "DJ-Office-Studio-${VERSION}-${{ matrix.name }}.zip"
 
-      - name: Packen (Windows)
-        if: runner.os == 'Windows'
+      # Die Windows-ZIP brauchen nur die Versionen 1.21–1.27.6 für „Jetzt aktualisieren“ – seit 1.27.7 nimmt die App
+      # die Setup.exe. Damit sich 1.27.6 noch per Knopf aktualisieren kann, gibt es die ZIP ein letztes Mal mit 1.27.7.
+      - name: Packen (Windows, letztmals für 1.27.7)
+        if: runner.os == 'Windows' && env.VERSION == '1.27.7'
         shell: pwsh
         run: Compress-Archive -Path "dist/DJ Office Studio" -DestinationPath "DJ-Office-Studio-$env:VERSION-${{ matrix.name }}.zip"
 
@@ -236,5 +254,6 @@ jobs:
             pakete/SHA256SUMS.txt
           body: |
             DJ Office Studio für Windows und macOS – ohne Home Assistant.
-            Windows: am einfachsten die Datei „…-Windows-Setup.exe“ laden und ausführen (Startmenü, Desktop-Verknüpfung, Deinstallation unter Apps).
+            Windows: die Datei „…-Windows-Setup.exe“ laden und ausführen (Startmenü, Desktop-Verknüpfung, Deinstallation unter Apps).
+            Mac: „…-macOS-AppleSilicon.zip“ (M1 und neuer) bzw. „…-macOS-Intel.zip“.
             Installation und Hinweise: siehe README, Abschnitt „Ohne Home Assistant (Windows / Mac)“.

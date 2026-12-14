@@ -2,6 +2,12 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.27.7 – 2026-12-14
+
+### Geändert
+- **Windows: nur noch eine Datei zum Herunterladen.** „Jetzt aktualisieren“ lädt jetzt die Setup-Datei (statt der ZIP), prüft sie mit der Prüfsumme und installiert sie unsichtbar in den Ordner der App; danach startet die App neu. Das Ergebnis (auch ein Fehler des Setups) steht im Protokoll. Läuft die App noch als entpackte ZIP (z. B. in „Downloads“), wird daraus dabei an Ort und Stelle eine richtige Installation mit Startmenü und Deinstallation. Weil nichts mehr ausgepackt wird, kann auch der Fehler mit zu langen Pfaden nicht mehr auftreten.
+- Die Windows-ZIP erscheint mit 1.27.7 **ein letztes Mal** – nur damit sich 1.27.6 und älter noch per Knopf auf 1.27.7 aktualisieren können. Ab 1.27.8 gibt es für Windows nur noch `…-Windows-Setup.exe`; ältere Versionen zeigen dann „Herunterladen ↗“, und die Setup-Datei wird einmal von Hand ausgeführt. Am Mac ändert sich nichts.
+
 ## 1.27.6 – 2026-12-14
 
 ### Neu

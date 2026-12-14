@@ -2,6 +2,9 @@
 
 Wird nach einem Update einmal in der App gezeigt. Je Version eine Überschrift „## x.y.z“ und Punkte mit „- “.
 
+## 1.27.7
+- **Windows:** Updates laufen jetzt über den Installer – unsichtbar im Hintergrund. Auf der Download-Seite gibt es für Windows bald nur noch die Setup-Datei.
+
 ## 1.27.6
 - **Behoben:** Das Aktualisieren in der Windows-App scheiterte bei manchen Ordnern an zu langen Dateipfaden. Jetzt klappt es.
 - **Protokoll herunterladen:** Unter ⚙ Einstellungen → Über die App gibt es jetzt das Protokoll der App als Textdatei – praktisch, wenn mal etwas nicht klappt.

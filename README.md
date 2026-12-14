@@ -1017,13 +1017,13 @@ DJ Office Studio gibt es auch als eigenständige App für **Windows** und **macO
 
 | System | Datei |
 |---|---|
-| Windows 10/11 | `DJ-Office-Studio-…-Windows-Setup.exe` (Installer, empfohlen) – oder `…-Windows.zip` ohne Installation |
+| Windows 10/11 | `DJ-Office-Studio-…-Windows-Setup.exe` |
 | Mac mit Apple-Chip (M1 und neuer) | `DJ-Office-Studio-…-macOS-AppleSilicon.zip` |
 | Mac mit Intel-Prozessor | `DJ-Office-Studio-…-macOS-Intel.zip` |
 
-**Windows (seit 1.27.6 mit Installer):** `…-Windows-Setup.exe` doppelklicken und durchklicken – wie bei jedem anderen Programm. Warnt Windows („Der Computer wurde durch Windows geschützt“), auf **Weitere Informationen → Trotzdem ausführen** klicken; die App ist nicht kostenpflichtig signiert, daher die Warnung. Der Installer braucht **keine Administratorrechte**, legt die App unter `%LOCALAPPDATA%\Programs\DJ Office Studio` ab und richtet einen Eintrag im **Startmenü** und (abwählbar) eine **Desktop-Verknüpfung** ein. Entfernen lässt sie sich wie jedes Programm unter *Einstellungen → Apps* – deine Daten im Dokumente-Ordner bleiben dabei erhalten.
+**Windows:** `…-Windows-Setup.exe` doppelklicken und durchklicken – wie bei jedem anderen Programm. Warnt Windows („Der Computer wurde durch Windows geschützt“), auf **Weitere Informationen → Trotzdem ausführen** klicken; die App ist nicht kostenpflichtig signiert, daher die Warnung. Der Installer braucht **keine Administratorrechte**, legt die App unter `%LOCALAPPDATA%\Programs\DJ Office Studio` ab und richtet einen Eintrag im **Startmenü** und (abwählbar) eine **Desktop-Verknüpfung** ein. Entfernen lässt sie sich wie jedes Programm unter *Einstellungen → Apps* – deine Daten im Dokumente-Ordner bleiben dabei erhalten.
 
-*Ohne Installation (ZIP):* entpacken (Rechtsklick → *Alle extrahieren*) und im Ordner `DJ Office Studio` die Datei **DJ Office Studio.exe** starten. Die `.exe` braucht den Ordner daneben (`_internal`) – also immer den **ganzen Ordner** verschieben, nie nur die `.exe`; für den Desktop eine Verknüpfung anlegen (Rechtsklick auf die `.exe` → *Weitere Optionen → Verknüpfung erstellen*). Wer bisher die ZIP-Version nutzt, kann jederzeit auf den Installer wechseln: Setup ausführen, die App startet mit denselben Daten, den alten Ordner danach löschen.
+*Bisher als ZIP entpackt?* Bis 1.27.6 gab es die Windows-Version als ZIP (Ordner mit `DJ Office Studio.exe` und `_internal` – die `.exe` läuft nur zusammen mit diesem Ordner). Solche Ordner macht **Jetzt aktualisieren** ab 1.27.7 an Ort und Stelle zu einer richtigen Installation. Oder einfach die Setup-Datei ausführen: Die App startet mit denselben Daten, den alten Ordner danach löschen. Die ZIP erscheint mit 1.27.7 ein letztes Mal – nur damit sich 1.27.6 noch per Knopf aktualisieren kann.
 
 **Mac:** ZIP per Doppelklick entpacken und **DJ Office Studio** in den Ordner *Programme* ziehen. Beim ersten Öffnen meldet macOS „*DJ Office Studio* nicht geöffnet – Apple konnte nicht überprüfen, ob … frei von Schadsoftware ist“. Das liegt nur daran, dass die App nicht bei Apple notarisiert ist (kostenpflichtiger Entwickler-Account). So geht es einmalig trotzdem:
 
@@ -1041,11 +1041,11 @@ Alternativ im Terminal: `xattr -dr com.apple.quarantine "/Applications/DJ Office
 
 Die App prüft beim Start, ob es eine neue Version gibt, und zeigt dann oben einen Hinweis (abschaltbar unter ⚙ Einstellungen). Seit 1.21 genügt **Jetzt aktualisieren**:
 
-1. Die App lädt das passende Paket (Windows, Mac mit Apple-Chip oder Intel) von GitHub und prüft es mit der **Prüfsumme** (SHA-256) aus dem Release.
+1. Die App lädt das passende Paket (Windows: die Setup-Datei; Mac mit Apple-Chip oder Intel: die ZIP) von GitHub und prüft es mit der **Prüfsumme** (SHA-256) aus dem Release.
 2. Sie sichert deine Daten (`Daten/Sicherungen/vor-update_…`, verschlüsselt, wenn ein Sicherungs-Passwort festgelegt ist – die letzten 3 bleiben).
-3. Sie beendet sich, setzt die neue Version an die Stelle der alten und startet neu. Klappt das Tauschen nicht, kommt die alte Version zurück.
+3. Sie beendet sich, spielt die neue Version ein und startet neu. **Windows** (seit 1.27.7): Das Setup läuft unsichtbar und installiert in den Ordner der App; das Ergebnis steht im Protokoll (⚙ Einstellungen → Über die App → Protokoll herunterladen). Scheitert es, bleibt die bisherige Version. **Mac:** Die neue App kommt an die Stelle der alten; klappt das Tauschen nicht, kommt die alte zurück.
 
-Deine Daten im Dokumente-Ordner werden dabei nicht angefasst. Mit dem Windows-Installer eingerichtet, bleiben Startmenü, Desktop-Verknüpfung und Deinstallation nach dem Update gültig; die Version unter *Einstellungen → Apps* wird nachgezogen. Geht etwas schief (offline, Prüfsumme stimmt nicht, kein Schreibrecht im Programme-Ordner), bleibt alles, wie es war, und **Herunterladen ↗** führt wie bisher zur ZIP-Datei: herunterladen und die alte App ersetzen. Am Mac muss die App dafür im Ordner *Programme* liegen (nicht direkt aus „Downloads“ gestartet). Versionen vor 1.21 haben den Knopf noch nicht – auf 1.21 einmal von Hand aktualisieren. Unter Windows scheiterte das Aktualisieren in 1.21–1.27.5 je nach Ordner an zu langen Dateipfaden („Auspacken nicht möglich“) – dann einmal von Hand auf 1.27.6 oder neuer aktualisieren, am besten mit der Setup-Datei.
+Deine Daten im Dokumente-Ordner werden dabei nicht angefasst. Unter Windows bleiben Startmenü, Desktop-Verknüpfung und Deinstallation nach dem Update gültig; die Version unter *Einstellungen → Apps* stimmt. Geht etwas schief (offline, Prüfsumme stimmt nicht, kein Schreibrecht), bleibt alles, wie es war, und **Herunterladen ↗** führt zur Download-Seite: unter Windows die Setup-Datei ausführen, am Mac die ZIP laden und die alte App ersetzen. Am Mac muss die App dafür im Ordner *Programme* liegen (nicht direkt aus „Downloads“ gestartet). Versionen vor 1.21 haben den Knopf noch nicht – dann einmal von Hand aktualisieren (Windows: Setup-Datei ausführen). Unter Windows scheiterte das Aktualisieren in 1.21–1.27.5 je nach Ordner an zu langen Dateipfaden („Auspacken nicht möglich“), und Versionen bis 1.27.6 finden ab 1.27.8 kein passendes Paket mehr – in beiden Fällen einmal die Setup-Datei von Hand ausführen; danach geht es wieder per Knopf.
 
 ## Daten & Backup
 

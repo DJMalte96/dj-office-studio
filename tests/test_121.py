@@ -221,7 +221,7 @@ def test_neue_kunden_nicht_sofort_vorgeschlagen(client, app_modul):
 
 def test_paket_passend_zum_rechner():
     import selbstupdate
-    assert selbstupdate.paket_endung("win32", "AMD64") == "-Windows.zip"
+    assert selbstupdate.paket_endung("win32", "AMD64") == "-Windows-Setup.exe"   # seit 1.27.7 der Installer
     assert selbstupdate.paket_endung("darwin", "arm64") == "-macOS-AppleSilicon.zip"
     assert selbstupdate.paket_endung("darwin", "x86_64") == "-macOS-Intel.zip"
     assert selbstupdate.paket_endung("linux", "x86_64") is None
@@ -229,14 +229,11 @@ def test_paket_passend_zum_rechner():
 
 @pytest.fixture
 def release_server(tmp_path):
-    """Lokaler Server mit einem Schein-Release (ZIP + SHA256SUMS.txt)."""
+    """Lokaler Server mit einem Schein-Release (Setup.exe für Windows + SHA256SUMS.txt)."""
     ordner = tmp_path / "server"
     ordner.mkdir()
-    puffer = io.BytesIO()
-    with zipfile.ZipFile(puffer, "w") as z:
-        z.writestr("DJ Office Studio/DJ Office Studio.exe", "neue Version")
-        z.writestr("DJ Office Studio/_internal/teil.txt", "neu")
-    name = "DJ-Office-Studio-9.9.9-Windows.zip"
+    puffer = io.BytesIO(b"neue Version")
+    name = "DJ-Office-Studio-9.9.9-Windows-Setup.exe"
     (ordner / name).write_bytes(puffer.getvalue())
 
     class Leise(http.server.SimpleHTTPRequestHandler):
@@ -270,9 +267,9 @@ def update_umgebung(app_modul, tmp_path, monkeypatch, release_server):
     monkeypatch.setenv("DJOS_UPDATE_ZIEL", str(app))
     monkeypatch.setenv("DJOS_UPDATE_ERLAUBT", basis)
     monkeypatch.setenv("DJOS_UPDATE_NICHT_BEENDEN", "1")
-    monkeypatch.setattr(selbstupdate, "paket_endung", lambda *a: "-Windows.zip")
+    monkeypatch.setattr(selbstupdate, "paket_endung", lambda *a: "-Windows-Setup.exe")
     gestartet = []
-    monkeypatch.setattr(selbstupdate, "hilfsskript_starten", lambda *a, **k: gestartet.append(a))
+    monkeypatch.setattr(selbstupdate, "hilfsskript_starten", lambda *a, **k: gestartet.append((a, k)))
     selbstupdate.stand.update(schritt=None, prozent=0, fehler=None)
     selbstupdate.merken(release)
     monkeypatch.setattr(app_modul, "DESKTOP", True)
@@ -295,16 +292,19 @@ def test_selbst_update_laedt_prueft_sichert(client, update_umgebung, app_modul):
     assert r.status_code == 202, r.get_json()
     st = warten(selbstupdate)
     assert st["schritt"] == "neustart", st
-    art, ziel, neu, arbeit = gestartet[0]
-    assert art == "win" and ziel == app and (neu / "DJ Office Studio.exe").read_text() == "neue Version"
-    assert (app / "DJ Office Studio.exe").read_text() == "alte Version"     # getauscht wird erst vom Skript
+    (art, ziel, neu, arbeit), k = gestartet[0]
+    assert art == "win" and ziel == app and neu.name.endswith("-Windows-Setup.exe") and neu.read_text() == "neue Version"
+    assert neu.parent == arbeit and arbeit.parent == app.parent
+    assert k["version"] == "9.9.9" and str(k["protokoll"]).endswith("protokoll.txt")
+    assert (app / "DJ Office Studio.exe").read_text() == "alte Version"     # installiert wird erst vom Skript
+    assert not (app / ".djos-schreibtest").exists()
     assert list((Path(db.DATA_DIR) / "Sicherungen").glob("vor-update_*.db"))
     assert client.get("/api/update/stand").get_json()["schritt"] == "neustart"
 
 
 def test_selbst_update_falsche_pruefsumme(client, update_umgebung):
     selbstupdate, app, gestartet, summen = update_umgebung
-    summen("0" * 64 + "  DJ-Office-Studio-9.9.9-Windows.zip\n")
+    summen("0" * 64 + "  DJ-Office-Studio-9.9.9-Windows-Setup.exe\n")
     client.post("/api/update/installieren")
     st = warten(selbstupdate)
     assert st["schritt"] == "fehler" and "Prüfsumme" in st["fehler"] and not gestartet
@@ -319,7 +319,7 @@ def test_selbst_update_ohne_pruefsumme_und_fremde_adresse(client, update_umgebun
     assert "fehlt die Prüfsumme" in warten(selbstupdate)["fehler"]
     selbstupdate.stand.update(schritt=None)
     selbstupdate.merken({"tag_name": "desktop-v9.9.9", "assets": [
-        {"name": "x-Windows.zip", "browser_download_url": "https://boese.example/x-Windows.zip"}]})
+        {"name": "x-Windows-Setup.exe", "browser_download_url": "https://boese.example/x-Windows-Setup.exe"}]})
     r = client.post("/api/update/installieren")
     assert r.status_code == 409 and "kein passendes Paket" in r.get_json()["error"]
 

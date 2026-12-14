@@ -2,9 +2,11 @@
 
     python tests/selbstupdate_probe.py
 
-Baut eine Schein-App (alt) und eine Schein-App (neu), startet das Hilfsskript wie die App es tut und prüft:
+macOS: Baut eine Schein-App (alt) und eine Schein-App (neu), startet das Hilfsskript wie die App es tut und prüft:
 1. Tauschen klappt → neue Version an der alten Stelle, alte entfernt, neue gestartet.
 2. Neue Version fehlt → alte Version bleibt bzw. kommt zurück und wird wieder gestartet.
+Windows (seit 1.27.7): dasselbe mit einem Schein-Setup – klappt es, liegt die neue Version im App-Ordner; scheitert
+es, bleibt die alte; beides steht im Protokoll der App. Das echte Setup prüft der Schritt „Installer“ der CI.
 Gestartet wird nichts Echtes: DJOS_UPDATE_START zeigt auf ein kleines Skript, das nur mitschreibt.
 """
 import os
@@ -53,11 +55,9 @@ def kurzer_prozess():
 
 
 def lauf(fall):
+    """macOS: Tausch-Skript (alte .app beiseite, neue an ihre Stelle)."""
     basis = Path(tempfile.mkdtemp(prefix="djos-probe-"))
     app, exe = app_bauen(basis, "alt")
-    if WIN:   # seit 1.27.6: mit dem Installer eingerichtet – Deinstallationsprogramm liegt im App-Ordner
-        (app / "unins000.exe").write_text("deinstaller", encoding="utf-8")
-        (app / "unins000.dat").write_text("liste", encoding="utf-8")
     arbeit = Path(tempfile.mkdtemp(prefix=".djos-update-", dir=basis))
     if fall == "ok":
         neu, _ = app_bauen(arbeit / "neu", "neu")
@@ -69,10 +69,6 @@ def lauf(fall):
     p = selbstupdate.hilfsskript_starten(ART, app, neu, arbeit, pid=alt.pid, version="9.9.9")
     code = p.wait(timeout=240)
     alt.wait()
-    for _ in range(20):   # Windows: Ausgabe des Starters kommt evtl. einen Moment später
-        if protokoll.exists():
-            break
-        time.sleep(0.5)
     inhalt = exe.read_text(encoding="utf-8") if exe.exists() else None
     gestartet = protokoll.read_text(encoding="utf-8", errors="replace") if protokoll.exists() else ""
     rest = sorted(x.name for x in basis.iterdir())
@@ -80,39 +76,68 @@ def lauf(fall):
     return code, inhalt, gestartet, basis, app
 
 
-def eintrag(version=None):
-    """Windows: Eintrag des Installers unter „Apps“ anlegen (version) bzw. lesen (None)."""
-    import winreg
-    if version is not None:
-        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, selbstupdate.UNINSTALL_SCHLUESSEL) as k:
-            winreg.SetValueEx(k, "DisplayVersion", 0, winreg.REG_SZ, version)
-        return version
-    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, selbstupdate.UNINSTALL_SCHLUESSEL) as k:
-        return winreg.QueryValueEx(k, "DisplayVersion")[0]
+def lauf_win(fall):
+    """Windows (seit 1.27.7): Das Skript führt die Setup.exe still in den App-Ordner aus. Hier steht ein kleines
+    Schein-Setup (.cmd) dafür, das seine Argumente mitschreibt und – wenn es klappen soll – das Programm ersetzt."""
+    basis = Path(tempfile.mkdtemp(prefix="djos-probe-"))
+    app, exe = app_bauen(basis, "alt")
+    arbeit = Path(tempfile.mkdtemp(prefix=".djos-update-", dir=basis))
+    argumente = basis / "argumente.txt"
+    setup = arbeit / "DJ-Office-Studio-9.9.9-Windows-Setup.cmd"
+    zeilen = [f'@echo %*>"{argumente}"']
+    zeilen += [f'@echo neu>"{exe}"', "@exit /b 0"] if fall == "ok" else ["@exit /b 5"]
+    setup.write_text("\r\n".join(zeilen) + "\r\n", encoding="ascii")
+    app_protokoll = basis / "protokoll.txt"
+    app_protokoll.write_text("vorher\n", encoding="utf-8")
+    s, gestartet_datei = starter(basis)
+    os.environ["DJOS_UPDATE_START"] = str(s)
+    alt = kurzer_prozess()
+    p = selbstupdate.hilfsskript_starten("win", app, setup, arbeit, pid=alt.pid, version="9.9.9", protokoll=app_protokoll)
+    code = p.wait(timeout=240)
+    alt.wait()
+    for _ in range(20):   # Ausgabe des Starters kommt evtl. einen Moment später
+        if gestartet_datei.exists():
+            break
+        time.sleep(0.5)
+    inhalt = exe.read_text(encoding="utf-8").strip() if exe.exists() else None
+    args = argumente.read_text(encoding="utf-8", errors="replace") if argumente.exists() else ""
+    gestartet = gestartet_datei.read_text(encoding="utf-8", errors="replace") if gestartet_datei.exists() else ""
+    notiz = app_protokoll.read_text(encoding="utf-8-sig", errors="replace")
+    print(f"[win-{fall}] Code {code} · Programm: {inhalt!r} · Setup-Argumente: {args.strip()!r} · gestartet: {gestartet.strip()!r}")
+    print(f"[win-{fall}] Protokoll: {notiz!r}")
+    return code, inhalt, args, gestartet, notiz, basis, app
 
 
 def main():
     if WIN:
-        eintrag("1.0.0")
-    code, inhalt, gestartet, basis, app = lauf("ok")
-    assert code == 0, "Tauschen sollte klappen"
-    assert inhalt == "neu", "neue Version gehört an die alte Stelle"
-    assert (app / "Unterordner" / "teil.txt").read_text(encoding="utf-8") == "neu"
-    assert not (basis / (app.name + ".alt-update")).exists(), "alte Version sollte weg sein"
-    assert not any(x.name.startswith(".djos-update-") for x in basis.iterdir()), "Arbeitsordner sollte weg sein"
-    assert app.name in gestartet, "neue Version sollte gestartet werden"
-    if WIN:
-        assert (app / "unins000.exe").read_text(encoding="utf-8") == "deinstaller", "Deinstaller muss das Update überstehen"
-        assert (app / "unins000.dat").exists()
-        assert eintrag() == "9.9.9", "Version unter „Apps“ sollte nachgezogen sein"
-        import winreg
-        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, selbstupdate.UNINSTALL_SCHLUESSEL)
+        code, inhalt, args, gestartet, notiz, basis, app = lauf_win("ok")
+        assert code == 0, "Setup sollte klappen"
+        assert inhalt == "neu", "Setup sollte die neue Version in den App-Ordner legen"
+        assert "/VERYSILENT" in args and f'/DIR="{app}"' in args, args
+        assert "Update auf 9.9.9 installiert" in notiz and notiz.startswith("vorher")
+        assert app.name in gestartet, "App sollte danach starten"
+        assert not any(x.name.startswith(".djos-update-") for x in basis.iterdir()), "Arbeitsordner sollte weg sein"
 
-    code, inhalt, gestartet, basis, app = lauf("fehlt")
-    assert code == 1, "ohne neue Version muss das Skript scheitern"
-    assert inhalt == "alt", "alte Version muss bleiben"
-    assert not (basis / (app.name + ".alt-update")).exists()
-    assert app.name in gestartet, "alte Version sollte wieder gestartet werden"
+        code, inhalt, args, gestartet, notiz, basis, app = lauf_win("fehler")
+        assert code == 5, "Fehler des Setups muss durchkommen"
+        assert inhalt == "alt", "alte Version muss bleiben"
+        assert "fehlgeschlagen (Setup-Code 5)" in notiz
+        assert app.name in gestartet, "alte Version sollte wieder gestartet werden"
+        assert not any(x.name.startswith(".djos-update-") for x in basis.iterdir())
+    else:
+        code, inhalt, gestartet, basis, app = lauf("ok")
+        assert code == 0, "Tauschen sollte klappen"
+        assert inhalt == "neu", "neue Version gehört an die alte Stelle"
+        assert (app / "Unterordner" / "teil.txt").read_text(encoding="utf-8") == "neu"
+        assert not (basis / (app.name + ".alt-update")).exists(), "alte Version sollte weg sein"
+        assert not any(x.name.startswith(".djos-update-") for x in basis.iterdir()), "Arbeitsordner sollte weg sein"
+        assert app.name in gestartet, "neue Version sollte gestartet werden"
+
+        code, inhalt, gestartet, basis, app = lauf("fehlt")
+        assert code == 1, "ohne neue Version muss das Skript scheitern"
+        assert inhalt == "alt", "alte Version muss bleiben"
+        assert not (basis / (app.name + ".alt-update")).exists()
+        assert app.name in gestartet, "alte Version sollte wieder gestartet werden"
     lange_pfade()
     print("Selbst-Update-Probe in Ordnung")
 
