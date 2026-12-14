@@ -113,7 +113,32 @@ def main():
     assert inhalt == "alt", "alte Version muss bleiben"
     assert not (basis / (app.name + ".alt-update")).exists()
     assert app.name in gestartet, "alte Version sollte wieder gestartet werden"
+    lange_pfade()
     print("Selbst-Update-Probe in Ordnung")
+
+
+def lange_pfade():
+    """Seit 1.27.6: Auspacken/Löschen klappt auch, wenn die Pfade im Arbeitsordner über 260 Zeichen lang werden
+    (unter Windows scheiterte das Update von 1.27.4 an einer Datei von factur-x mit sehr langem Namen)."""
+    import zipfile
+    basis = Path(tempfile.mkdtemp(prefix="djos-lang-")) / ("Ordner-mit-langem-Namen-" * 3).rstrip("-")
+    basis.mkdir()
+    lang_name = "DJ Office Studio/_internal/facturx/xsd_and_schematron/facturx-en16931/" + \
+        "Factur-X_1.09_EN16931_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd"
+    zip_pfad = basis / "paket.zip"
+    with zipfile.ZipFile(zip_pfad, "w") as z:
+        z.writestr("DJ Office Studio/DJ Office Studio.exe", "neu")
+        z.writestr(lang_name, "<xsd/>")
+    arbeit = basis / ".djos-update-abcdefgh"
+    ziel = arbeit / "neu"
+    gesamt = len(str(ziel / lang_name))
+    print(f"[lang] längster Pfad beim Auspacken: {gesamt} Zeichen")
+    assert gesamt > 260 or not WIN, "Probe muss über die Windows-Grenze gehen"
+    neu = selbstupdate._auspacken(zip_pfad, ziel, "win")
+    assert (neu / "DJ Office Studio.exe").is_file()
+    assert (selbstupdate.lang(ziel) / lang_name).read_text(encoding="utf-8") == "<xsd/>"
+    selbstupdate.entfernen(arbeit)
+    assert not arbeit.exists(), "Arbeitsordner mit langen Pfaden muss sich löschen lassen"
 
 
 if __name__ == "__main__":

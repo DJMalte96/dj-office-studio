@@ -26,7 +26,7 @@ import time
 import urllib.request
 import zipfile
 from datetime import date
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import db
 
@@ -159,6 +159,30 @@ def _soll_pruefsumme(release, name, arbeit):
     raise UpdateFehler("Für das Paket fehlt die Prüfsumme – bitte von Hand herunterladen.")
 
 
+def lang(pfad):
+    """Windows: Pfad in der Schreibweise für lange Pfade (\\\\?\\…) – sonst ist bei 260 Zeichen Schluss, und das Paket
+    enthält Dateien mit sehr langen Namen (E-Rechnung, factur-x). Seit 1.27.6; anderswo unverändert."""
+    if sys.platform != "win32":
+        return Path(pfad)
+    s = os.path.abspath(str(pfad))
+    if s.startswith("\\\\?\\"):
+        return Path(s)
+    if s.startswith("\\\\"):                       # Netzlaufwerk \\server\freigabe
+        return Path("\\\\?\\UNC\\" + s[2:])
+    return Path("\\\\?\\" + s)
+
+
+def entfernen(pfad):
+    """Ordner samt Inhalt löschen – auch mit langen Pfaden. Nie ein Fehler."""
+    shutil.rmtree(lang(pfad), ignore_errors=True)
+
+
+def _sicherer_eintrag(name):
+    """Zip-Eintrag bleibt im Zielordner? (rein am Namen geprüft – geht auch bei überlangen Pfaden)"""
+    teile = PurePosixPath(name.replace("\\", "/")).parts
+    return bool(teile) and not name.startswith(("/", "\\")) and ".." not in teile and ":" not in teile[0]
+
+
 def _auspacken(zip_pfad, ziel_ordner, art):
     """→ Pfad der neuen App (…/DJ Office Studio.app bzw. Ordner mit der .exe)."""
     ziel_ordner.mkdir(parents=True)
@@ -168,10 +192,11 @@ def _auspacken(zip_pfad, ziel_ordner, art):
     else:
         with zipfile.ZipFile(zip_pfad) as z:
             for n in z.namelist():   # nichts außerhalb des Zielordners
-                ziel = (ziel_ordner / n).resolve()
-                if ziel != ziel_ordner.resolve() and ziel_ordner.resolve() not in ziel.parents:
+                if not _sicherer_eintrag(n):
                     raise UpdateFehler("Das Paket enthält ungültige Pfade.")
-            z.extractall(ziel_ordner)
+            # Windows: über die Schreibweise für lange Pfade – im Arbeitsordner werden die Pfade länger als
+            # in der fertigen App und überschritten sonst die 260 Zeichen (Fehler in 1.21–1.27.5)
+            z.extractall(lang(ziel_ordner))
     if art == "mac":
         neu = ziel_ordner / f"{APP_NAME}.app"
         if not (neu / "Contents" / "MacOS" / APP_NAME).is_file():
@@ -240,7 +265,13 @@ $Exe = Join-Path $App "DJ Office Studio.exe"
 function Starten { if ($env:DJOS_UPDATE_START) { & $env:DJOS_UPDATE_START $Exe } else { Start-Process -FilePath $Exe } }
 try { Wait-Process -Id $AltPid -Timeout 120 -ErrorAction SilentlyContinue } catch {}
 Start-Sleep -Seconds 1
-if (Test-Path -LiteralPath $Alt) { Remove-Item -LiteralPath $Alt -Recurse -Force -ErrorAction SilentlyContinue }
+# Löschen auch bei Pfaden über 260 Zeichen (seit 1.27.6): erst normal, sonst mit „\\?\“ über rd
+function Weg([string]$Pfad) {
+  if (-not (Test-Path -LiteralPath $Pfad)) { return }
+  Remove-Item -LiteralPath $Pfad -Recurse -Force -ErrorAction SilentlyContinue
+  if (Test-Path -LiteralPath $Pfad) { cmd /c rd /s /q "\\?\$Pfad" 2>$null | Out-Null }
+}
+Weg $Alt
 $beiseite = $false
 for ($i = 0; $i -lt 60 -and -not $beiseite; $i++) {
   try { Move-Item -LiteralPath $App -Destination $Alt; $beiseite = $true } catch { Start-Sleep -Seconds 1 }
@@ -265,8 +296,8 @@ try {
 } catch {}
 Starten
 Start-Sleep -Seconds 8
-Remove-Item -LiteralPath $Alt -Recurse -Force -ErrorAction SilentlyContinue
-Remove-Item -LiteralPath $Arbeit -Recurse -Force -ErrorAction SilentlyContinue
+Weg $Alt
+Weg $Arbeit
 exit 0
 '''
 
@@ -313,7 +344,7 @@ def _ablauf(release, installiert_version):
         for rest in ziel.parent.glob(".djos-update-*"):   # Reste eines abgebrochenen Versuchs (älter als ein Tag)
             try:
                 if rest.is_dir() and time.time() - rest.stat().st_mtime > 86400:
-                    shutil.rmtree(rest, ignore_errors=True)
+                    entfernen(rest)
             except OSError:
                 pass
         # Arbeitsordner neben der App: dasselbe Laufwerk, damit das Tauschen ein schnelles Umbenennen ist
@@ -343,7 +374,7 @@ def _ablauf(release, installiert_version):
         threading.Thread(target=_beenden, daemon=True).start()
     except Exception as e:   # noqa: BLE001 – jeder Fehler: alte Version bleibt, Link zum Herunterladen hilft
         if arbeit:
-            shutil.rmtree(arbeit, ignore_errors=True)
+            entfernen(arbeit)
         _setzen(schritt="fehler", fehler=str(e) if isinstance(e, UpdateFehler) else f"Aktualisieren nicht möglich: {e}")
 
 

@@ -10,6 +10,9 @@ Alle Änderungen an DJ Office Studio. Neueste Version oben.
 - **Protokoll herunterladen:** ⚙ Einstellungen → Über die App → **Protokoll herunterladen** lädt die letzten Meldungen und Fehler der App als Textdatei (mit Version und System oben; E-Mail-Adressen und IBANs unkenntlich gemacht). Dafür schreibt die App jetzt auch in Home Assistant `protokoll.txt` in den Datenordner, jede Zeile mit Uhrzeit; ab 5 MB wird die Datei beim Start beiseitegelegt (`protokoll.1.txt`) – auch am Desktop, wo sie bisher unbegrenzt wuchs.
 - **Flyer für DJ-Kollegen:** `DJ-Office-Studio-Flyer.pdf` im Hauptordner (2 Seiten A4, mit Download-QR-Code und E-Rechnung). `docs/screenshots.py` erzeugt ihn mit den aktuellen Bildern neu (`docs/flyer/`).
 
+### Behoben
+- **Windows: „Jetzt aktualisieren“ scheiterte mit „Auspacken nicht möglich ([Errno 2] No such file or directory …)“.** Eine Datei für die E-Rechnung hat einen sehr langen Namen; im Arbeitsordner des Updates wurden die Pfade dadurch länger als die 260 Zeichen, die Windows normalerweise erlaubt (je nach Ordner, z. B. in „Downloads“). Die App packt jetzt in der Schreibweise für lange Pfade aus und räumt auch so auf. Weil der Fehler in der installierten (alten) Version steckt, muss **einmal von Hand** auf 1.27.6 aktualisiert werden – am einfachsten mit der neuen Setup-Datei; danach klappt das Aktualisieren in der App wieder.
+
 ## 1.27.5 – 2026-12-14
 
 ### Behoben

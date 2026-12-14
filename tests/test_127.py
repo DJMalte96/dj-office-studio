@@ -592,3 +592,12 @@ def test_protokoll_herunterladen(client):
     (o / "protokoll.1.txt").unlink()
     assert "(Noch keine Einträge.)" in client.get("/api/protokoll").get_data(as_text=True)
     assert applog.unkenntlich("Rechnung 2026-001 vom 01.02.2026") == "Rechnung 2026-001 vom 01.02.2026"
+
+
+def test_update_paket_pfade_pruefen():
+    """Seit 1.27.6 rein am Namen geprüft (Pfade über 260 Zeichen unter Windows) – Ausbrüche bleiben verboten."""
+    import selbstupdate
+    ok = selbstupdate._sicherer_eintrag
+    assert ok("DJ Office Studio/_internal/facturx/" + "x" * 200 + ".xsd")
+    for boese in ("../aussen.exe", "DJ Office Studio/../../x", "/etc/passwd", "\\\\server\\x", "C:/Windows/x", "C:x", "a\\..\\..\\b", ""):
+        assert not ok(boese), boese
