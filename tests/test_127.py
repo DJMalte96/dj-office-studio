@@ -601,3 +601,20 @@ def test_update_paket_pfade_pruefen():
     assert ok("DJ Office Studio/_internal/facturx/" + "x" * 200 + ".xsd")
     for boese in ("../aussen.exe", "DJ Office Studio/../../x", "/etc/passwd", "\\\\server\\x", "C:/Windows/x", "C:x", "a\\..\\..\\b", ""):
         assert not ok(boese), boese
+
+
+def test_protokoll_laedt_beim_einrichten_nichts_von_der_app(tmp_path):
+    """Am Desktop wird das Protokoll eingerichtet, bevor DATA_DIR gesetzt ist – applog darf dabei weder main noch db
+    laden (1.27.6 im CI-Kurztest: „Read-only file system: '/data'“)."""
+    import subprocess
+    import sys
+    from pathlib import Path
+    app = Path(__file__).resolve().parents[1] / "rechnungen" / "app"
+    code = ("import sys, applog; p = applog.einrichten(sys.argv[1], konsole=False); "
+            "sys.__stdout__.write(str(sorted(m for m in ('main', 'db') if m in sys.modules)) + '|' + applog._version())")
+    r = subprocess.run([sys.executable, "-c", code, str(tmp_path / "protokoll.txt")], cwd=app, capture_output=True, text=True,
+                       env={k: v for k, v in __import__("os").environ.items() if k != "DATA_DIR"}, timeout=60)
+    assert r.returncode == 0, r.stderr
+    geladen, version = r.stdout.split("|")
+    assert geladen == "[]" and version and version[0].isdigit()
+    assert f"Start: DJ Office Studio {version}" in (tmp_path / "protokoll.txt").read_text(encoding="utf-8")

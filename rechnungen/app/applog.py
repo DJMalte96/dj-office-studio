@@ -104,11 +104,18 @@ def einrichten(pfad=None, konsole=True):
 
 
 def _version():
-    try:
-        import main
-        return main.APP_VERSION
-    except Exception:   # noqa: BLE001 – beim Start ist main evtl. noch nicht geladen
-        return ""
+    """Version aus config.yaml – bewusst ohne „import main“: am Desktop läuft einrichten(), bevor die Datenordner
+    eingestellt sind, und main/db dürfen erst danach geladen werden (sonst sucht die App ihre Daten unter /data)."""
+    hier = os.path.dirname(os.path.abspath(__file__))
+    for pfad in (os.path.join(hier, "config.yaml"), os.path.join(hier, "..", "config.yaml")):
+        try:
+            with open(pfad, encoding="utf-8") as f:
+                for zeile in f:
+                    if zeile.startswith("version:"):
+                        return zeile.split(":", 1)[1].strip().strip('"\'')
+        except OSError:
+            continue
+    return ""
 
 
 def _system():
