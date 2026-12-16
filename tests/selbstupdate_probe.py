@@ -65,7 +65,9 @@ def lauf(fall):
     s, protokoll = starter(basis)
     os.environ["DJOS_UPDATE_START"] = str(s)
     alt = kurzer_prozess()
+    os.chdir(app)   # wie die echte App: Arbeitsordner im App-Ordner (seit 1.28)
     p = selbstupdate.hilfsskript_starten("mac", app, neu, arbeit, pid=alt.pid, version="9.9.9")
+    os.chdir(basis)
     code = p.wait(timeout=240)
     alt.wait()
     inhalt = exe.read_text(encoding="utf-8") if exe.exists() else None
@@ -91,7 +93,9 @@ def lauf_win(fall):
     s, gestartet_datei = starter(basis)
     os.environ["DJOS_UPDATE_START"] = str(s)
     alt = kurzer_prozess()
+    os.chdir(app)   # wie die echte App: Arbeitsordner im App-Ordner (seit 1.28)
     p = selbstupdate.hilfsskript_starten("win", app, setup, arbeit, pid=alt.pid, version="9.9.9", protokoll=app_protokoll)
+    os.chdir(basis)
     code = p.wait(timeout=240)
     alt.wait()
     inhalt = exe.read_text(encoding="utf-8").strip() if exe.exists() else None

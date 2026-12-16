@@ -35,7 +35,9 @@ def main():
     kopie = arbeit / setup.name
     shutil.copy2(setup, kopie)
     alt = kurzer_prozess()   # steht für die alte App
+    os.chdir(app)            # wie die echte App (Verknüpfung/Doppelklick): ihr Arbeitsordner ist der App-Ordner (seit 1.28)
     p = selbstupdate.hilfsskript_starten("win", app, kopie, arbeit, pid=alt.pid, version=version, protokoll=protokoll)
+    os.chdir(hilfe)
     code = p.wait(timeout=600)
     alt.wait()
     notiz = protokoll.read_text(encoding="utf-8-sig", errors="replace")

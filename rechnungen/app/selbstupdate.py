@@ -307,12 +307,16 @@ exit $Code
 
 
 def hilfsskript_starten(art, app, neu, arbeit, pid=None, version="", protokoll=""):
-    """Startet das Skript losgelöst von der App (es muss sie überleben). → Popen"""
+    """Startet das Skript losgelöst von der App (es muss sie überleben). → Popen
+    Arbeitsordner des Skripts ist der Ordner neben der App (seit 1.28): Sonst erbt es den der App – gestartet über die
+    Verknüpfung oder per Doppelklick ist das der App-Ordner selbst, und den lässt Windows dann nicht umbenennen oder
+    leeren (bis 1.27.6 scheiterte so das Update, die alte Version startete wieder)."""
     pid = str(pid or os.getpid())
+    neben = str(Path(arbeit).parent)
     if art == "mac":
         skript = arbeit / "einspielen.sh"
         skript.write_text(SKRIPT_MAC, encoding="utf-8")
-        return subprocess.Popen(["/bin/bash", str(skript), pid, str(app), str(neu), str(arbeit)],
+        return subprocess.Popen(["/bin/bash", str(skript), pid, str(app), str(neu), str(arbeit)], cwd=neben,
                                 start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     skript = arbeit / "einspielen.ps1"
     skript.write_text(SKRIPT_WIN, encoding="utf-8-sig")
@@ -324,7 +328,7 @@ def hilfsskript_starten(art, app, neu, arbeit, pid=None, version="", protokoll="
     return subprocess.Popen(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", str(skript),
                              "-AltPid", pid, "-App", str(app), "-Neu", str(neu), "-Arbeit", str(arbeit)]
                             + (["-Version", version] if version else []) + (["-Protokoll", str(protokoll)] if protokoll else []),
-                            creationflags=flags, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                            creationflags=flags, cwd=neben, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def _beenden():

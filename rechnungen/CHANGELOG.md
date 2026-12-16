@@ -11,6 +11,7 @@ Alle Änderungen an DJ Office Studio. Neueste Version oben.
 - **Umsatzsteuer-Voranmeldung:** Ohne Kleinunternehmerregelung zeigt dieselbe Karte je Monat oder Quartal Kennzahl 81 (bzw. 86), Umsatzsteuer, Vorsteuer (Kz 66) und Zahllast (Kz 83) zum Abtippen in ELSTER, mit Abgabetermin – nach Zahlungseingang wie die EÜR.
 
 ### Behoben
+- **Windows: „Jetzt aktualisieren“ startete wieder die alte Version.** Das Hilfsskript des Updates lief im Ordner der App (übernommen von der App, die über Verknüpfung oder Doppelklick dort gestartet wird) – solange es dort „stand“, ließ Windows den Ordner nicht austauschen, und nach einer Minute startete die bisherige Version wieder. Jetzt läuft es im Ordner daneben. Weil der Fehler in der installierten Version steckt, bitte **einmal von Hand** aktualisieren: `…-Windows-Setup.exe` von der Download-Seite herunterladen und ausführen – die Daten bleiben.
 - **EÜR ohne Kleinunternehmerregelung:** Bei Anschaffungen über 800 € fehlte die Vorsteuer (die Anschaffung wird netto abgeschrieben, die Vorsteuer zählt sofort).
 - **Windows-Update:** Den Arbeitsordner mit der Setup-Datei räumt die App jetzt bis zu 30 Sekunden lang weg (Virenscanner halten die Datei manchmal noch kurz fest) und notiert es im Protokoll, falls er bleibt. Der Schreibtest vor dem Update bricht nicht mehr ab, nur weil sich die Testdatei kurz nicht löschen lässt, und läuft vor dem Herunterladen.
 

@@ -132,3 +132,16 @@ def test_euer_vorsteuer_aus_anschaffungen(client):
     e = client.get(f"/api/finanzen/euer?jahr={Y}").get_json()
     vs = next(z for z in e["ausgaben_zeilen"] if z["id"] == "vorsteuer")
     assert vs["betrag"] == 190.0
+
+
+def test_update_skript_startet_neben_der_app(tmp_path, monkeypatch):
+    """Seit 1.28: Das Hilfsskript erbt nicht den Arbeitsordner der App (= App-Ordner) – sonst lässt Windows ihn nicht tauschen."""
+    import subprocess
+    import selbstupdate
+    aufrufe = []
+    monkeypatch.setattr(subprocess, "Popen", lambda args, **k: aufrufe.append(k))
+    arbeit = tmp_path / ".djos-update-x"
+    arbeit.mkdir()
+    for art in ("win", "mac"):
+        selbstupdate.hilfsskript_starten(art, tmp_path / "App", arbeit / "neu", arbeit, pid=1)
+    assert [k["cwd"] for k in aufrufe] == [str(tmp_path), str(tmp_path)]
