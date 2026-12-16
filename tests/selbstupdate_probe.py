@@ -13,7 +13,6 @@ import os
 import subprocess
 import sys
 import tempfile
-import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "rechnungen" / "app"))
@@ -66,7 +65,7 @@ def lauf(fall):
     s, protokoll = starter(basis)
     os.environ["DJOS_UPDATE_START"] = str(s)
     alt = kurzer_prozess()
-    p = selbstupdate.hilfsskript_starten(ART, app, neu, arbeit, pid=alt.pid, version="9.9.9")
+    p = selbstupdate.hilfsskript_starten("mac", app, neu, arbeit, pid=alt.pid, version="9.9.9")
     code = p.wait(timeout=240)
     alt.wait()
     inhalt = exe.read_text(encoding="utf-8") if exe.exists() else None
@@ -95,10 +94,6 @@ def lauf_win(fall):
     p = selbstupdate.hilfsskript_starten("win", app, setup, arbeit, pid=alt.pid, version="9.9.9", protokoll=app_protokoll)
     code = p.wait(timeout=240)
     alt.wait()
-    for _ in range(20):   # Ausgabe des Starters kommt evtl. einen Moment später
-        if gestartet_datei.exists():
-            break
-        time.sleep(0.5)
     inhalt = exe.read_text(encoding="utf-8").strip() if exe.exists() else None
     args = argumente.read_text(encoding="utf-8", errors="replace") if argumente.exists() else ""
     gestartet = gestartet_datei.read_text(encoding="utf-8", errors="replace") if gestartet_datei.exists() else ""
@@ -143,28 +138,18 @@ def main():
 
 
 def lange_pfade():
-    """Seit 1.27.6: Auspacken/Löschen klappt auch, wenn die Pfade im Arbeitsordner über 260 Zeichen lang werden
+    """Seit 1.27.6: Reste abgebrochener Updates lassen sich löschen, auch wenn ihre Pfade über 260 Zeichen lang sind
     (unter Windows scheiterte das Update von 1.27.4 an einer Datei von factur-x mit sehr langem Namen)."""
-    import zipfile
     basis = Path(tempfile.mkdtemp(prefix="djos-lang-")) / ("Ordner-mit-langem-Namen-" * 3).rstrip("-")
-    basis.mkdir()
-    lang_name = "DJ Office Studio/_internal/facturx/xsd_and_schematron/facturx-en16931/" + \
-        "Factur-X_1.09_EN16931_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd"
-    zip_pfad = basis / "paket.zip"
-    with zipfile.ZipFile(zip_pfad, "w") as z:
-        z.writestr("DJ Office Studio/DJ Office Studio.exe", "neu")
-        z.writestr(lang_name, "<xsd/>")
     arbeit = basis / ".djos-update-abcdefgh"
-    ziel = arbeit / "neu"
-    gesamt = len(str(ziel / lang_name))
-    print(f"[lang] längster Pfad beim Auspacken: {gesamt} Zeichen")
-    assert gesamt > 260 or not WIN, "Probe muss über die Windows-Grenze gehen"
-    neu = selbstupdate._auspacken(zip_pfad, ziel, "win")
-    assert (neu / "DJ Office Studio.exe").is_file()
-    assert (selbstupdate.lang(ziel) / lang_name).read_text(encoding="utf-8") == "<xsd/>"
+    datei = arbeit / "neu" / "DJ Office Studio" / "_internal" / "facturx" / "xsd_and_schematron" / "facturx-en16931" / \
+        "Factur-X_1.09_EN16931_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd"
+    print(f"[lang] längster Pfad: {len(str(datei))} Zeichen")
+    assert len(str(datei)) > 260 or not WIN, "Probe muss über die Windows-Grenze gehen"
+    selbstupdate.lang(datei.parent).mkdir(parents=True)
+    selbstupdate.lang(datei).write_text("<xsd/>", encoding="utf-8")
     selbstupdate.entfernen(arbeit)
     assert not arbeit.exists(), "Arbeitsordner mit langen Pfaden muss sich löschen lassen"
-
 
 if __name__ == "__main__":
     main()

@@ -32,6 +32,7 @@ import zipfile
 from datetime import date
 from pathlib import Path, PurePosixPath
 
+import applog
 import db
 
 APP_NAME = "DJ Office Studio"
@@ -186,29 +187,36 @@ def _sicherer_eintrag(name):
     return bool(teile) and not name.startswith(("/", "\\")) and ".." not in teile and ":" not in teile[0]
 
 
-def _auspacken(zip_pfad, ziel_ordner, art):
-    """→ Pfad der neuen App (…/DJ Office Studio.app bzw. Ordner mit der .exe)."""
+def _auspacken(paket_pfad, ziel_ordner):
+    """macOS-Paket auspacken → Pfad der neuen App (…/DJ Office Studio.app). Windows nutzt seit 1.27.7 die Setup.exe."""
     ziel_ordner.mkdir(parents=True)
-    if art == "mac" and sys.platform == "darwin":
+    if sys.platform == "darwin":
         # ditto behält Rechte, symbolische Links und Zusatzattribute des App-Bundles (zipfile kann das nicht)
-        subprocess.run(["ditto", "-x", "-k", str(zip_pfad), str(ziel_ordner)], check=True, capture_output=True, timeout=600)
-    else:
-        with zipfile.ZipFile(zip_pfad) as z:
+        subprocess.run(["ditto", "-x", "-k", str(paket_pfad), str(ziel_ordner)], check=True, capture_output=True, timeout=600)
+    else:   # nur in Tests auf anderen Systemen
+        with zipfile.ZipFile(paket_pfad) as z:
             for n in z.namelist():   # nichts außerhalb des Zielordners
                 if not _sicherer_eintrag(n):
                     raise UpdateFehler("Das Paket enthält ungültige Pfade.")
-            # Windows: über die Schreibweise für lange Pfade – im Arbeitsordner werden die Pfade länger als
-            # in der fertigen App und überschritten sonst die 260 Zeichen (Fehler in 1.21–1.27.5)
-            z.extractall(lang(ziel_ordner))
-    if art == "mac":
-        neu = ziel_ordner / f"{APP_NAME}.app"
-        if not (neu / "Contents" / "MacOS" / APP_NAME).is_file():
-            raise UpdateFehler("Im Paket fehlt das Programm.")
-    else:
-        neu = ziel_ordner / APP_NAME
-        if not (neu / f"{APP_NAME}.exe").is_file():
-            raise UpdateFehler("Im Paket fehlt das Programm.")
+            z.extractall(ziel_ordner)
+    neu = ziel_ordner / f"{APP_NAME}.app"
+    if not (neu / "Contents" / "MacOS" / APP_NAME).is_file():
+        raise UpdateFehler("Im Paket fehlt das Programm.")
     return neu
+
+
+def _schreibbar(ordner, probe):
+    """`probe(ordner)` schreibt etwas in den Ordner (→ Ergebnis). Geht das nicht: UpdateFehler."""
+    try:
+        return probe(ordner)
+    except OSError:
+        raise UpdateFehler(f"In den Ordner „{ordner}“ darf die App nicht schreiben – bitte von Hand aktualisieren.") from None
+
+
+def _schreibtest(ordner):
+    datei = ordner / ".djos-schreibtest"
+    datei.write_bytes(b"")
+    datei.unlink()
 
 
 def daten_sichern(version):
@@ -269,12 +277,6 @@ function Starten { if ($env:DJOS_UPDATE_START) { & $env:DJOS_UPDATE_START $Exe }
 function Notiz([string]$Text) {
   if ($Protokoll) { try { Add-Content -LiteralPath $Protokoll -Value ((Get-Date -Format "yyyy-MM-dd HH:mm:ss") + " " + $Text) -Encoding UTF8 } catch {} }
 }
-# Löschen auch bei Pfaden über 260 Zeichen: erst normal, sonst mit „\\?\“ über rd
-function Weg([string]$Pfad) {
-  if (-not (Test-Path -LiteralPath $Pfad)) { return }
-  Remove-Item -LiteralPath $Pfad -Recurse -Force -ErrorAction SilentlyContinue
-  if (Test-Path -LiteralPath $Pfad) { cmd /c rd /s /q "\\?\$Pfad" 2>$null | Out-Null }
-}
 try { Wait-Process -Id $AltPid -Timeout 120 -ErrorAction SilentlyContinue } catch {}
 Start-Sleep -Seconds 1
 # Still über die bisherige Version installieren – in genau diesen Ordner (auch wenn die App bisher als
@@ -291,8 +293,8 @@ else {
   if (Test-Path -LiteralPath $Log) { Get-Content -LiteralPath $Log -Tail 40 | ForEach-Object { Notiz "  setup: $_" } }
 }
 Starten
-Start-Sleep -Seconds 8
-Weg $Arbeit
+Start-Sleep -Seconds 2
+Remove-Item -LiteralPath $Arbeit -Recurse -Force -ErrorAction SilentlyContinue
 exit $Code
 '''
 
@@ -343,40 +345,32 @@ def _ablauf(release, installiert_version):
             except OSError:
                 pass
         # Arbeitsordner neben der App: dasselbe Laufwerk, damit das Tauschen ein schnelles Umbenennen ist
-        try:
-            arbeit = Path(tempfile.mkdtemp(prefix=".djos-update-", dir=ziel.parent))
-        except OSError:
-            raise UpdateFehler(f"In den Ordner „{ziel.parent}“ darf die App nicht schreiben – bitte von Hand aktualisieren.") from None
+        arbeit = _schreibbar(ziel.parent, lambda o: Path(tempfile.mkdtemp(prefix=".djos-update-", dir=o)))
+        if art == "win":   # das Setup schreibt in den App-Ordner selbst – vor dem Herunterladen prüfen
+            _schreibbar(ziel, _schreibtest)
         _setzen(schritt="laden", prozent=0)
-        zip_pfad = arbeit / paket["name"]
+        paket_pfad = arbeit / paket["name"]
         try:
-            _laden(paket["browser_download_url"], zip_pfad)
+            _laden(paket["browser_download_url"], paket_pfad)
         except OSError as e:
             raise UpdateFehler(f"Herunterladen nicht möglich ({e}).") from None
         _setzen(schritt="pruefen", prozent=100)
-        if _sha256(zip_pfad) != _soll_pruefsumme(release, paket["name"], arbeit):
+        if _sha256(paket_pfad) != _soll_pruefsumme(release, paket["name"], arbeit):
             raise UpdateFehler("Die Prüfsumme des Pakets stimmt nicht – es wurde nichts verändert.")
         if art == "win":
-            # seit 1.27.7: die Setup.exe selbst – das Hilfsskript installiert sie still in den App-Ordner
-            neu = zip_pfad
-            try:
-                probe = ziel / ".djos-schreibtest"
-                probe.write_bytes(b"")
-                probe.unlink()
-            except OSError:
-                raise UpdateFehler(f"In den Ordner „{ziel}“ darf die App nicht schreiben – bitte von Hand aktualisieren.") from None
+            neu = paket_pfad   # seit 1.27.7: die Setup.exe – das Hilfsskript installiert sie still in den App-Ordner
         else:
             _setzen(schritt="auspacken")
             try:
-                neu = _auspacken(zip_pfad, arbeit / "neu", art)
+                neu = _auspacken(paket_pfad, arbeit / "neu")
             except (OSError, zipfile.BadZipFile, subprocess.SubprocessError) as e:
                 raise UpdateFehler(f"Auspacken nicht möglich ({e}).") from None
-            zip_pfad.unlink(missing_ok=True)
+            paket_pfad.unlink(missing_ok=True)
         _setzen(schritt="sichern")
         daten_sichern(installiert_version)
         _setzen(schritt="neustart")
         hilfsskript_starten(art, ziel, neu, arbeit, version=str(release.get("tag_name") or "").removeprefix("desktop-v"),
-                            protokoll=Path(db.DATA_DIR) / "protokoll.txt")
+                            protokoll=Path(db.DATA_DIR) / applog.NAME)
         threading.Thread(target=_beenden, daemon=True).start()
     except Exception as e:   # noqa: BLE001 – jeder Fehler: alte Version bleibt, Link zum Herunterladen hilft
         if arbeit:
