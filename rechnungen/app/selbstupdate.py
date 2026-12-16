@@ -215,8 +215,11 @@ def _schreibbar(ordner, probe):
 
 def _schreibtest(ordner):
     datei = ordner / ".djos-schreibtest"
-    datei.write_bytes(b"")
-    datei.unlink()
+    datei.write_bytes(b"")   # nur das Schreiben zählt – hält ein Virenscanner die Datei kurz fest, ist das kein Hindernis
+    try:
+        datei.unlink()
+    except OSError:
+        pass
 
 
 def daten_sichern(version):
@@ -293,8 +296,12 @@ else {
   if (Test-Path -LiteralPath $Log) { Get-Content -LiteralPath $Log -Tail 40 | ForEach-Object { Notiz "  setup: $_" } }
 }
 Starten
-Start-Sleep -Seconds 2
-Remove-Item -LiteralPath $Arbeit -Recurse -Force -ErrorAction SilentlyContinue
+# Arbeitsordner (Setup.exe, Log) wegräumen – Virenscanner oder Setup halten die Datei evtl. noch einen Moment fest
+for ($i = 0; $i -lt 30 -and (Test-Path -LiteralPath $Arbeit); $i++) {
+  Start-Sleep -Seconds 1
+  Remove-Item -LiteralPath $Arbeit -Recurse -Force -ErrorAction SilentlyContinue
+}
+if (Test-Path -LiteralPath $Arbeit) { Notiz "Update: Arbeitsordner $Arbeit ließ sich nicht löschen – wird beim nächsten Update entfernt" }
 exit $Code
 '''
 
