@@ -2,7 +2,8 @@
 von Windows bzw. macOS. Bewusst nicht aufs Handy.
 
 Einmal am Tag (Uhrzeit einstellbar) kommt eine Sammelmeldung mit dem, was neu ansteht:
-Rechnungen überfällig, Verträge nicht unterschrieben zurück, Angebote nachfragen, Sicherung fällig.
+Rechnungen überfällig, Rechnung nach der Feier schreiben, Verträge nicht unterschrieben zurück, Angebote nachfragen,
+Sicherung fällig.
 Neue Belege aus dem Postfach melden sich sofort nach dem Abholen.
 Jeder Punkt wird nur einmal gemeldet (überfällige Rechnungen und die Sicherung eine Woche später noch einmal) – Tabelle meldungen_gesendet.
 """
@@ -41,10 +42,13 @@ ARTEN = {   # Schlüssel → Beschriftung in den Einstellungen
     "ruecklage": "Rücklage fürs Finanzamt: diesen Monat zurücklegen",   # seit 1.27
     "bescheid": "Steuerbescheid: Einspruchsfrist und Nachzahlung",      # seit 1.27
     "jahresende": "Jahresend-Check (einmal im November)",              # seit 1.27
+    "feier": "Rechnung schreiben am Morgen nach der Feier",           # seit 1.28
 }
 NEU_AN = {"anzahlung": "_meldung_neu_126", "iab": "_meldung_neu_126",
-          "ruecklage": "_meldung_neu_127", "bescheid": "_meldung_neu_127", "jahresende": "_meldung_neu_127"}   # neue Arten: bei vorhandener Auswahl einmalig dazuschalten
+          "ruecklage": "_meldung_neu_127", "bescheid": "_meldung_neu_127", "jahresende": "_meldung_neu_127",
+          "feier": "_meldung_neu_128"}   # neue Arten: bei vorhandener Auswahl einmalig dazuschalten
 ANZAHLUNG_TAGE = 14       # so lange vor der Feier meldet sich eine unbezahlte Anzahlungsrechnung
+FEIER_TAGE = 7            # so lange nach der Feier meldet sich „Rechnung schreiben“ noch (z. B. nach dem Urlaub)
 VERTRAG_TAGE = 7          # so lange nach dem Verschicken darf ein Vertrag unterwegs sein
 TAKT = 300                # Hintergrund prüft alle 5 Minuten, ob die Uhrzeit erreicht ist
 DESKTOP_ZUSTELLER = None  # setzt desktop/start.py: Funktion(titel, text)
@@ -162,6 +166,13 @@ def anstehend(heute=None, a=None):
         wann = ("ist abgelaufen" if x["stand"] == "abgelaufen" else f"endet am {_de(x['frist'])}")
         punkte.append({"art": "iab", "schluessel": f"iab|{x['id']}|{x['stand']}", "wieder": 30,
                        "text": f"Investitionsabzug „{x['beschreibung'][:60]}“ ({x['jahr']}): die Frist zum Anschaffen {wann}"})
+    import kundenakte   # seit 1.28: am Morgen nach der Feier an die Rechnung erinnern (einmal)
+    for f in kundenakte.gebuchte_feiern():
+        tage = _tage_seit(f["feier"], heute)
+        if 1 <= tage <= FEIER_TAGE:
+            wann = "gestern" if tage == 1 else f"am {_de(f['feier'])}"
+            punkte.append({"art": "feier", "schluessel": f"feier|{f['art']}|{f['id']}",
+                           "text": f"Feier {_vorname(f['name']) or f['nummer']} war {wann} – Rechnung schreiben (oder Bar bezahlt vermerken)?"})
     import vertraege
     for v in vertraege.liste():
         am = v.get("verschickt_am")
@@ -326,6 +337,11 @@ def _faellig_jetzt(a, jetzt):
 def _schleife():
     time.sleep(60)
     while True:
+        try:
+            import umsatzsteuer   # seit 1.28: vorgemerkter Umstieg auf Umsatzsteuer – auch wenn die App über Neujahr läuft
+            umsatzsteuer.umstieg_faellig()
+        except Exception as e:   # noqa: BLE001
+            print("Umstieg auf Umsatzsteuer nicht möglich:", e)
         try:
             a, jetzt = db.get_settings(), datetime.now()
             if weg() and _faellig_jetzt(a, jetzt):

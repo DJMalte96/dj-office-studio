@@ -798,6 +798,7 @@ async function ladeUebersicht() {
   const jahr = ue.jahr;
   if (typeof stundenLaden === "function") stundenLaden(jahr);   // stundenlohn.js (seit 1.19)
   if (typeof schaetzungLaden === "function") schaetzungLaden(jahr);   // steuerschaetzung.js (seit 1.26)
+  if (typeof ustLaden === "function") ustLaden(jahr);   // umsatzsteuer.js (seit 1.28)
   try {
     const [daten, jahre] = await Promise.all([api(`finanzen/euer?jahr=${jahr}`), api("finanzen/jahre")]);
     if (jahr !== ue.jahr) return;
@@ -1141,14 +1142,16 @@ $("#pl-ordner-suchen").addEventListener("click", async e => {
 
 // ---------- Kleinunternehmer-Grenzen (Übersicht) ----------
 
-function grenzMeter(titel, wert, grenze, unterzeile) {
+/* vorschau (seit 1.28): erwarteter Umsatz mit offenen Rechnungen und gebuchten Feiern – heller Teil des Balkens */
+function grenzMeter(titel, wert, grenze, unterzeile, vorschau = null) {
   const anteil = wert / grenze, breite = Math.min(100, Math.max(0, anteil * 100));
-  const stufe = anteil > 1 ? "rot" : anteil >= 0.8 ? "gelb" : "ok";
-  const status = anteil > 1 ? "⚠ überschritten" : anteil >= 0.8 ? "△ knapp" : "✓ im Rahmen";
+  const mehr = vorschau > wert ? Math.min(100, vorschau / grenze * 100) - breite : 0;
+  const stufe = anteil > 1 ? "rot" : anteil >= 0.8 || (mehr > 0 && vorschau > grenze) ? "gelb" : "ok";
+  const status = anteil > 1 ? "⚠ überschritten" : anteil >= 0.8 ? "△ knapp" : mehr > 0 && vorschau > grenze ? "△ in Sicht" : "✓ im Rahmen";
   return `<div class="ku-kopf"><span>${titel}</span><span class="ku-status ${stufe}">${status}</span></div>
     <div class="ku-wert"><strong>${euro2(wert)}</strong> <span>von ${grenze.toLocaleString("de-DE")} €</span></div>
     <div class="ku-balken ${stufe}" role="meter" aria-valuemin="0" aria-valuemax="${grenze}" aria-valuenow="${wert}"
-      aria-label="${esc(titel)}: ${euro2(wert)} von ${grenze.toLocaleString("de-DE")} €"><span style="width:${breite}%"></span></div>
+      aria-label="${esc(titel)}: ${euro2(wert)} von ${grenze.toLocaleString("de-DE")} €${mehr > 0 ? `, erwartet ${euro2(vorschau)}` : ""}"><span style="width:${breite}%"></span>${mehr > 0 ? `<span class="vorschau" style="width:${mehr}%" title="Erwartet mit offenen Rechnungen und gebuchten Feiern: ${euro2(vorschau)}"></span>` : ""}</div>
     <small>${unterzeile}</small>`;
 }
 
@@ -1163,7 +1166,9 @@ function zeichneGrenzen(g) {
   $("#ku-25").innerHTML = grenzMeter(`Umsatz ${j} – entscheidet über ${j + 1}`, g.umsatz, g.grenze_vorjahr,
     (rest25 > 0 ? `noch ${euro2(rest25)} bis 25.000 €` : `über 25.000 € → ${j + 1} keine Kleinunternehmerregelung`)
     + (g.laufend && g.offen ? ` · dazu offene Rechnungen ${euro2(g.offen)}` : "")
-    + (g.hochrechnung ? ` · grobe Hochrechnung fürs Jahr ~${euro2(Math.round(g.hochrechnung / 100) * 100)}` : ""));
+    + (g.laufend && g.gebucht ? ` · gebuchte Feiern ${euro2(g.gebucht)} (${g.gebucht_anzahl}) → erwartet ~${euro2(g.erwartet)}` : "")
+    + (g.hochrechnung ? ` · grobe Hochrechnung fürs Jahr ~${euro2(Math.round(g.hochrechnung / 100) * 100)}` : ""),
+    g.laufend ? g.erwartet : null);
   $("#ku-100").innerHTML = grenzMeter(`Grenze im Jahr ${j}`, g.umsatz, g.grenze_jahr,
     g.gruendungsjahr ? `Umsatz ${j - 1}: keine Rechnungen in der App – alte Rechnungen ggf. importieren`
       : `Umsatz ${j - 1}: ${euro2(g.vorjahr)} ${g.vorjahr > g.grenze_vorjahr ? "– über 25.000 €" : "– unter 25.000 € ✓"}`);

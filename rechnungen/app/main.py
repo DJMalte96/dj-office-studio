@@ -44,6 +44,7 @@ import betriebspruefung
 import nachweise
 import verfahren
 import steuerfristen
+import umsatzsteuer
 import handbuch
 import meldungen
 import termine
@@ -88,6 +89,7 @@ app.register_blueprint(steuerbescheid.bp)   # Steuerbescheide (seit 1.27)
 app.register_blueprint(nachweise.bp)    # Verlauf je Ausgabe, Geschenke, Bewirtungsbeleg (seit 1.23)
 app.register_blueprint(verfahren.bp)    # Verfahrensdokumentation (seit 1.23)
 app.register_blueprint(steuerfristen.bp)  # Steuer-Fristen (seit 1.23)
+app.register_blueprint(umsatzsteuer.bp)   # Umstieg auf Umsatzsteuer, Voranmeldung (seit 1.28)
 app.register_blueprint(neuigkeiten.bp)  # „Was ist neu?“ nach einem Update (seit 1.22)
 app.register_blueprint(pruefung.bp)     # Sicherung/Daten prüfen, Speicher (seit 1.22)
 app.register_blueprint(betriebspruefung.bp)  # Export für die Betriebsprüfung (seit 1.22)
@@ -2423,6 +2425,7 @@ if __name__ == "__main__":
     kette.start()                        # seit 1.25: Buchungsprotokoll – vor allem anderen, was etwas ändert
     absender_festhalten()
     abschluss.jahre_festhalten()         # seit 1.8: Kleinunternehmer/Fahrzeug je Jahr
+    umsatzsteuer.umstieg_faellig()       # seit 1.28: vorgemerkter Umstieg auf Umsatzsteuer
     finanzen.ordner_waechter_starten()   # Belege-Ordner regelmäßig einlesen
     postfach.waechter_starten()          # seit 1.16: Belege aus dem Postfach
     meldungen.waechter_starten()         # seit 1.17: Benachrichtigungen

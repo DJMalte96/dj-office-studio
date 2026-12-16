@@ -101,11 +101,12 @@ def _euer_json(jahr, fassung):
 
 # ---------- Kleinunternehmer und Fahrzeug je Jahr ----------
 
-def jahre_festhalten(a=None):
+def jahre_festhalten(a=None, aktuell=None):
     """Vergangene Jahre ohne eigenen Eintrag bekommen die Einstellungen von jetzt (bzw. die übergebenen, z. B. die
-    bisherigen vor einer Änderung). So wirkt eine spätere Änderung nicht mehr auf frühere Jahre zurück."""
+    bisherigen vor einer Änderung). So wirkt eine spätere Änderung nicht mehr auf frühere Jahre zurück.
+    aktuell: das laufende Jahr (Standard: heute)."""
     a = a or finanzen._einstellungen()
-    aktuell = date.today().year
+    aktuell = aktuell or date.today().year
     zu = zu_jahre()
     with db.connect() as con:
         da = {r[0] for r in con.execute("SELECT jahr FROM jahr_einstellungen")}

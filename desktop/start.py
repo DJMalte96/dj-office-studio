@@ -202,6 +202,7 @@ def main():
     sicherung.tageskopie_im_hintergrund()   # seit 1.15: verschlüsselte Komplettsicherung in den Cloud-Ordner
     webapp.absender_festhalten()        # erst nach der Tageskopie
     webapp.abschluss.jahre_festhalten()  # seit 1.8: Kleinunternehmer/Fahrzeug je Jahr
+    webapp.umsatzsteuer.umstieg_faellig()   # seit 1.28: vorgemerkter Umstieg auf Umsatzsteuer
     port = freier_port()
     server = create_server(webapp.app, host="127.0.0.1", port=port, threads=8)
     webapp.finanzen.ordner_waechter_starten()   # Belege-Ordner regelmäßig einlesen

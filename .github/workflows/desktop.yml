@@ -220,12 +220,7 @@ jobs:
         if: runner.os == 'macOS'
         run: ditto -c -k --keepParent "dist/DJ Office Studio.app" "DJ-Office-Studio-${VERSION}-${{ matrix.name }}.zip"
 
-      # Die Windows-ZIP brauchen nur die Versionen 1.21–1.27.6 für „Jetzt aktualisieren“ – seit 1.27.7 nimmt die App
-      # die Setup.exe. Damit sich 1.27.6 noch per Knopf aktualisieren kann, gibt es die ZIP ein letztes Mal mit 1.27.7.
-      - name: Packen (Windows, letztmals für 1.27.7)
-        if: runner.os == 'Windows' && env.VERSION == '1.27.7'
-        shell: pwsh
-        run: Compress-Archive -Path "dist/DJ Office Studio" -DestinationPath "DJ-Office-Studio-$env:VERSION-${{ matrix.name }}.zip"
+      # Windows: nur die Setup.exe (seit 1.28 keine ZIP mehr – die letzte gab es mit 1.27.7 für das Update aus 1.27.6)
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

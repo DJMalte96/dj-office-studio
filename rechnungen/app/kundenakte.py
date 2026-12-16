@@ -62,6 +62,48 @@ def liste():
         return [_aus_zeile(r) for r in con.execute("SELECT * FROM barzahlungen ORDER BY datum DESC, id DESC")]
 
 
+def _gueltig(r):
+    return not r.get("storno_von") and not r.get("storniert_durch")
+
+
+def gebuchte_feiern(rechnungen=None, angebote=None, vertraege_=None, bar=None):
+    """Seit 1.28: Feiern aus Verträgen (nicht Entwurf) und angenommenen Angeboten ohne Vertrag, zu denen es noch keine
+    Rechnung (außer Anzahlung) und keine Barzahlung gibt – dieselbe Regel wie „Rechnung schreiben“ auf der Startseite.
+    → [{art: vertrag|angebot, id, nummer, name, feier (ISO), betrag (noch nicht in Rechnung gestellt)}]"""
+    import formate
+    import vertraege
+    rechnungen = [r for r in (rechnungen if rechnungen is not None else db.list_invoices()) if _gueltig(r)]
+    angebote = angebote if angebote is not None else db.list_offers()
+    vertraege_ = vertraege_ if vertraege_ is not None else vertraege.liste()
+    bar = bar if bar is not None else liste()
+
+    def gehoert(x, vid=None, aid=None):
+        return (vid and x.get("vertrag_id") == vid) or (aid and x.get("angebot_id") == aid)
+
+    aus = []
+    for v in vertraege_:
+        if v.get("status") == "entwurf" or not v.get("datum"):
+            continue
+        zu = [r for r in rechnungen if gehoert(r, v["id"], v.get("angebot_id"))]
+        if any(r.get("rechnungsart") != "anzahlung" for r in zu) or any(gehoert(b, v["id"], v.get("angebot_id")) for b in bar):
+            continue
+        angezahlt = sum(float(r.get("gesamt") or 0) for r in zu)
+        aus.append({"art": "vertrag", "id": v["id"], "nummer": v["nummer"], "name": v["kunde"].get("name") or "",
+                    "feier": v["datum"][:10], "betrag": round(max(float(v.get("gage") or 0) - angezahlt, 0), 2)})
+    mit_vertrag = {v.get("angebot_id") for v in vertraege_ if v.get("angebot_id")}
+    for o in angebote:
+        feier = formate.leistungsdatum(o)
+        if o.get("status") != "angenommen" or not feier or o["id"] in mit_vertrag:
+            continue
+        zu = [r for r in rechnungen if gehoert(r, aid=o["id"]) or r["id"] == o.get("rechnung_id")]
+        if any(r.get("rechnungsart") != "anzahlung" for r in zu) or any(gehoert(b, aid=o["id"]) for b in bar):
+            continue
+        angezahlt = sum(float(r.get("gesamt") or 0) for r in zu)
+        aus.append({"art": "angebot", "id": o["id"], "nummer": o["nummer"], "name": o["kunde"].get("name") or "",
+                    "feier": feier, "betrag": round(max(float(o.get("gesamt") or 0) - angezahlt, 0), 2)})
+    return sorted(aus, key=lambda x: x["feier"])
+
+
 def _betrag(v):
     """„450“, „450,50“, „1.200,00“ oder Zahl → float; None, wenn kein Betrag."""
     if isinstance(v, (int, float)) and not isinstance(v, bool):

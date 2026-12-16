@@ -1785,9 +1785,14 @@ def buchungen(r, rechnungen):
     return [(d, b, b * anteil) for d, b in db.eingaenge(r)]
 
 
-def kleinunternehmer_grenzen(jahr, a=None, rechnungen=None, heute=None):
+def _feiern_text(liste):
+    return "der gebuchten Feier" if len(liste) == 1 else f"den {len(liste)} gebuchten Feiern"
+
+
+def kleinunternehmer_grenzen(jahr, a=None, rechnungen=None, heute=None, feiern=None):
     """Stand gegenüber den Grenzen der Kleinunternehmerregelung. Umsatz = vereinnahmte Entgelte aus Rechnungen
-    (nach Zahlungseingang, wie in der EÜR; ohne sonstige Einnahmen und Geräteverkäufe). Nur für Kleinunternehmer."""
+    (nach Zahlungseingang, wie in der EÜR; ohne sonstige Einnahmen und Geräteverkäufe). Nur für Kleinunternehmer.
+    Seit 1.28 mit Vorschau: gebuchte Feiern des Jahres (Verträge, angenommene Angebote) ohne Rechnung zählen mit."""
     a = a or _einstellungen()
     if not a.get("kleinunternehmer"):
         return None
@@ -1801,6 +1806,14 @@ def kleinunternehmer_grenzen(jahr, a=None, rechnungen=None, heute=None):
                     if not r["bezahlt"] and not r.get("storno_von") and not r.get("storniert_durch")
                     and r["datum"].startswith(str(jahr))))
     laufend = jahr == heute.year
+    gebucht_liste = []
+    if laufend:
+        if feiern is None:
+            import kundenakte
+            feiern = kundenakte.gebuchte_feiern(rechnungen)
+        gebucht_liste = [f for f in feiern if f["feier"].startswith(str(jahr)) and f["betrag"] > 0]
+    gebucht = _r2(sum(f["betrag"] for f in gebucht_liste))
+    erwartet = _r2(umsatz + offen + gebucht)
     tag = heute.timetuple().tm_yday
     tage = 366 if jahr % 4 == 0 and (jahr % 100 or jahr % 400 == 0) else 365
     hochrechnung = _r2(umsatz / tag * tage) if laufend and tag >= 60 and umsatz > 0 else None
@@ -1832,6 +1845,13 @@ def kleinunternehmer_grenzen(jahr, a=None, rechnungen=None, heute=None):
     elif laufend and umsatz + offen > KU_GRENZE_VORJAHR:
         h.append(("gelb", f"Mit den offenen Rechnungen ({_euro(offen)}) käme der Umsatz {jahr} auf {_euro(umsatz + offen)} – "
                           f"über 25.000 €. Dann gilt die Kleinunternehmerregelung für {naechstes} nicht mehr."))
+    elif laufend and erwartet > KU_GRENZE_VORJAHR:
+        h.append(("gelb", f"Mit {_feiern_text(gebucht_liste)} ({_euro(gebucht)}) kommst du {jahr} auf rund {_euro(erwartet)} – "
+                          f"über 25.000 €. Dann gilt die Kleinunternehmerregelung für {naechstes} nicht mehr. "
+                          "Rechtzeitig mit dem Steuerberater sprechen – den Umstieg kannst du unten unter „Umsatzsteuer“ vormerken."))
+    elif laufend and gebucht and erwartet >= 0.8 * KU_GRENZE_VORJAHR:
+        h.append(("info", f"Mit {_feiern_text(gebucht_liste)} ({_euro(gebucht)}) kommst du {jahr} auf rund {_euro(erwartet)} – "
+                          f"noch {_euro(KU_GRENZE_VORJAHR - erwartet)} bis 25.000 €."))
     elif laufend and hochrechnung and hochrechnung > KU_GRENZE_VORJAHR:
         h.append(("info", f"Grobe Hochrechnung für {jahr}: rund {_euro(round(hochrechnung, -2))} – über 25.000 €. "
                           f"Bleibt es dabei, gilt die Kleinunternehmerregelung für {naechstes} nicht mehr."))
@@ -1841,6 +1861,7 @@ def kleinunternehmer_grenzen(jahr, a=None, rechnungen=None, heute=None):
         h.append(("ok", f"Umsatz {jahr} unter den Grenzen der Kleinunternehmerregelung."))
     rang = {"rot": 3, "gelb": 2, "info": 1, "ok": 0}
     return {"jahr": jahr, "umsatz": umsatz, "vorjahr": vorjahr, "offen": offen, "hochrechnung": hochrechnung,
+            "gebucht": gebucht, "gebucht_anzahl": len(gebucht_liste), "erwartet": erwartet,
             "grenze_vorjahr": KU_GRENZE_VORJAHR, "grenze_jahr": KU_GRENZE_JAHR, "laufend": laufend,
             "gruendungsjahr": gruendungsjahr, "ueber_100_am": ueber_100_am,
             "stufe": max((s for s, _ in h), key=rang.get), "hinweise": [{"stufe": s, "text": t} for s, t in h]}
@@ -1928,9 +1949,11 @@ def euer(jahr, a=None):
     nicht_abziehbar = {"bewirtung": 0.0, "geschenke": 0.0}       # seit 1.23
     geschenke = geschenke_im_jahr(ausgaben, ku)
     for x in ausgaben:
-        if x["kategorie"] == "anschaffung":
-            continue                          # über die Abschreibung
         brutto = (x["betrag"] or 0) * (1 - (x.get("privatanteil") or 0) / 100)
+        if x["kategorie"] == "anschaffung":   # über die Abschreibung (netto) – die Vorsteuer zählt sofort (seit 1.28)
+            if x.get("ust_satz") and not ku:
+                vorsteuer += brutto - brutto / (1 + x["ust_satz"] / 100)
+            continue
         netto = brutto / (1 + x["ust_satz"] / 100) if x.get("ust_satz") and not ku and x["kategorie"] != "ust" else brutto
         if x["kategorie"] == "bewirtung":     # 70 % abziehbar, die Vorsteuer voll
             ab = netto * BEWIRTUNG_ABZIEHBAR

@@ -450,6 +450,13 @@ with sync_playwright() as p:
     page.wait_for_timeout(800)
     page.locator("#je-karte").screenshot(path=str(ZIEL / "jahresende.png"))
     page.locator("#bescheid-karte").screenshot(path=str(ZIEL / "steuerbescheide.png"))
+    # seit 1.28: Umstieg auf Umsatzsteuer vormerken (danach wieder aufheben)
+    page.click("#ust-vormerken")
+    page.wait_for_selector("#ust-aufheben")
+    page.wait_for_timeout(400)
+    page.locator("#ust-karte").screenshot(path=str(ZIEL / "umsatzsteuer.png"))
+    page.click("#ust-aufheben")
+    page.wait_for_selector("#ust-vormerken")
     # seit 1.27: Eigenbeleg (nur der Dialog, mit Unterschrift; wird nicht angehängt)
     page.evaluate(f"""eigenbelegOeffnen({{ id: 0, lieferant: 'Parkhaus am Markt', betrag: 8.5, belegdatum: '{j}-01-27',
         beschreibung: 'Parken beim Auftritt Firmenfeier', notiz: '' }})""")

@@ -26,6 +26,7 @@ const INFOS = [
   ["#mel-karte h2", "Einmal am Tag eine kurze Meldung mit dem, was neu ansteht – überfällige Rechnungen, Verträge, Angebote zum Nachfragen, die Sicherung. In Home Assistant an der Glocke in der Seitenleiste, in der Desktop-App als Mitteilung am Computer.", "benachrichtigungen"],
   ["#tab-einstellungen [data-thema=sicherung] h2", "Eine Datei mit allen Daten und Belegen. Mit Sicherungs-Passwort ist sie verschlüsselt – herunterladen geht ohne Passwort, nur zum Einspielen brauchst du es.", "sicherungs-passwort"],
   ["#fahrten-karte h2", "Zu jeder Rechnung wird die Fahrt zum Veranstaltungsort erfasst. Mit Privatauto zählen 0,30 € je Kilometer als Ausgabe in der EÜR.", "fahrten"],
+  ["#ust-titel", "Umstieg von der Kleinunternehmerregelung vormerken bzw. die Zahlen für die Umsatzsteuer-Voranmeldung je Zeitraum.", "umsatzsteuer"],
   ["#ku-titel", "Zeigt, wie nah du an den Umsatzgrenzen für Kleinunternehmer bist – Vorjahr und laufendes Jahr.", "kleinunternehmer-und-fahrzeug-je-jahr"],
   ["#tab-anschaffungen h2", "Geräte über 800 € netto kosten nicht auf einmal, sondern verteilt über die Nutzungsdauer (Abschreibung). Darunter zählen sie sofort.", "anschaffungen"],
   ["#euer-titel", "Einnahmen-Überschuss-Rechnung: Einnahmen nach Zahlungseingang minus Ausgaben nach Bezahlt-Datum. Die Zahlen passen zur Anlage EÜR.", "eür--export"],

@@ -2,6 +2,11 @@
 
 Wird nach einem Update einmal in der App gezeigt. Je Version eine Überschrift „## x.y.z“ und Punkte mit „- “.
 
+## 1.28.0
+- **Rechnung nach der Feier:** Am Morgen nach einer Feier erinnert dich eine Benachrichtigung daran, die Rechnung zu schreiben.
+- **Kleinunternehmer-Grenze mit Vorschau:** Gebuchte Feiern zählen jetzt mit – so siehst du früh, ob du dieses Jahr über 25.000 € kommst.
+- **Umstieg auf Umsatzsteuer:** Unter Finanzen kannst du den Wechsel zum 1.1. vormerken. Die App zeigt, was zu tun ist, und stellt selbst um. Danach stehen dort die Zahlen für die Umsatzsteuer-Voranmeldung.
+
 ## 1.27.7
 - **Windows:** Updates laufen jetzt über den Installer – unsichtbar im Hintergrund. Auf der Download-Seite gibt es für Windows bald nur noch die Setup-Datei.
 

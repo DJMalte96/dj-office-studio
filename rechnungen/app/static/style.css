@@ -640,8 +640,10 @@ label .datum-feld > input.datum { margin-top: 0; }
 .ku-status.ok { color: var(--muted); } .ku-status.gelb { color: var(--gelb); } .ku-status.rot { color: var(--danger); }
 .ku-wert { margin: 4px 0 8px; font-size: 14px; color: var(--muted); }
 .ku-wert strong { font-size: 22px; color: var(--text); font-variant-numeric: tabular-nums; }
-.ku-balken { height: 10px; border-radius: 999px; background: var(--input-bg); overflow: hidden; }
+.ku-balken { display: flex; height: 10px; border-radius: 999px; background: var(--input-bg); overflow: hidden; }
 .ku-balken span { display: block; height: 100%; border-radius: 999px; background: var(--ein); }
+.ku-balken span.vorschau { opacity: .35; border-radius: 0 999px 999px 0; }
+.ku-balken span:has(+ .vorschau) { border-radius: 999px 0 0 999px; }
 .ku-balken.gelb span { background: var(--gelb); } .ku-balken.rot span { background: var(--danger); }
 .ku-meter small { display: block; margin-top: 6px; color: var(--muted); font-size: 13px; }
 #ku-hinweise:empty { display: none; }
@@ -853,6 +855,7 @@ button.start-plakette:hover, .start-plakette button.link:hover { border-color: v
 .start-plakette.rot { background: var(--danger-soft); border-color: var(--danger); } .start-plakette.gelb { background: var(--gelb-soft); border-color: var(--gelb); }
 .start-plakette .mini { width: 60px; height: 6px; border-radius: 999px; background: var(--input-bg); overflow: hidden; display: inline-block; }
 .start-plakette .mini i { display: block; height: 100%; background: var(--neon); }
+.start-plakette .erwartet { color: var(--muted); font-weight: 500; }
 .start-plakette button.link { background: none; border: none; padding: 0; color: inherit; font: inherit; }
 .start-plakette button.aus { color: var(--muted); font-size: 12px; }
 @media (max-width: 1000px) {
@@ -1764,3 +1767,14 @@ dialog.bescheid-dialog.mit-doku { width: min(1320px, calc(100vw - 16px)); }
   .bescheid-doku iframe { height: 50vh; }
 }
 .rl-aendern { font-size: 13px; margin-left: 6px; }
+
+/* Seit 1.28: Umsatzsteuer – Umstieg vormerken, Voranmeldung */
+.ust-zeitraum { display: inline-flex; align-items: center; gap: 8px; margin: 4px 0 10px; }
+.ust-zeitraum select, .ust-vormerken select { width: auto; min-width: 150px; }
+.ust-tabelle th small, .ust-tabelle td small { color: var(--muted); font-weight: 400; }
+.ust-tabelle tr.leer td { color: var(--muted); }
+.ust-liste { margin: 8px 0 4px; padding-left: 20px; }
+.ust-liste li { margin: 5px 0; line-height: 1.45; }
+.ust-h3 { font-size: 15px; margin: 16px 0 4px; }
+.ust-betroffen { margin: 6px 0 10px; padding-left: 20px; }
+.ust-vormerken { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }

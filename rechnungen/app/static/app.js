@@ -2942,6 +2942,7 @@ async function renderStart() {
   const bester = monate.reduce((b, m, i) => m.einnahmen > (monate[b]?.einnahmen || 0) ? i : b, 0);
   const kunden = new Set(imJahr.map(r => (r.kunde.name || "").trim().toLowerCase())).size;
   const g = eu?.grenzen, anteil = g ? Math.min(100, g.umsatz / g.grenze_vorjahr * 100) : null;
+  const erwartet = g?.laufend && g.gebucht ? g.erwartet / g.grenze_vorjahr * 100 : null;   // seit 1.28: mit gebuchten Feiern
   const gruss = jetzt.getHours() < 11 ? "Guten Morgen" : jetzt.getHours() < 18 ? "Hallo" : "Guten Abend";
   const vorname = (state.absender?.name || "").trim().split(/\s+/)[0];
 
@@ -2968,7 +2969,7 @@ async function renderStart() {
         ? ` · fürs Finanzamt ~${euroGanz(Math.round(steuerStart.stand.soll / 10) * 10)}` : ""}</small></div></div></section>
     <section class="start-status">
       <button type="button" class="start-plakette${sich.faellig ? " rot" : ""}" data-start="sichern">⇩ Sicherung ${sich.tage === null ? "noch nie" : tageText(sich.tage)} – jetzt sichern</button>
-      ${anteil !== null ? `<button type="button" class="start-plakette${anteil >= 80 ? " gelb" : ""}" data-start="finanzen">Kleinunternehmer-Grenze ${Math.round(anteil)} % <span class="mini"><i style="width:${anteil}%"></i></span></button>` : ""}
+      ${anteil !== null ? `<button type="button" class="start-plakette${anteil >= 80 || erwartet > 100 ? " gelb" : ""}" data-start="finanzen"${erwartet ? ` title="Mit offenen Rechnungen und gebuchten Feiern erwartet: ${Math.round(erwartet)} %"` : ""}>Kleinunternehmer-Grenze ${Math.round(anteil)} %${erwartet ? ` <span class="erwartet">→ ~${Math.round(erwartet)} %</span>` : ""} <span class="mini"><i style="width:${anteil}%"></i></span></button>` : ""}
       ${abschluss.hinweis ? `<span class="start-plakette"><button type="button" class="link" data-start="abschluss" data-jahr="${Number(abschluss.hinweis)}">🔒 ${Number(abschluss.hinweis)} abschließen</button>
         <button type="button" class="link aus" data-start="abschluss-aus" data-jahr="${Number(abschluss.hinweis)}" title="Hinweis ausblenden" aria-label="Hinweis ausblenden">✕</button></span>` : ""}
     </section>`;

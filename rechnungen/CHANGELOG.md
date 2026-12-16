@@ -2,6 +2,21 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.28.0 – 2026-12-16
+
+### Neu
+- **Benachrichtigung am Morgen nach der Feier:** Am Tag nach einer Feier aus einem Vertrag oder angenommenen Angebot meldet die App einmal „Feier … war gestern – Rechnung schreiben (oder Bar bezahlt vermerken)?“ – in Home Assistant an der Glocke, am Desktop als Mitteilung. Gibt es schon eine Rechnung oder einen Barzahlungs-Vermerk, bleibt sie still; war die App aus, kommt sie bis zu 7 Tage danach. Wer die Benachrichtigungen selbst ausgewählt hat, bekommt die neue Art einmal dazugeschaltet.
+- **Kleinunternehmer-Grenze mit Vorschau:** Die gebuchten Feiern des laufenden Jahres (Verträge und angenommene Angebote ohne Rechnung, nach einer Anzahlung nur der Rest) zählen in die Vorschau. Der Balken zeigt den erwarteten Umsatz heller, die Startseite z. B. „82 % → ~101 %“; kommt man mit den Feiern über 25.000 €, warnt die App früh.
+- **Umstieg auf Umsatzsteuer:** Unter Finanzen → Übersicht lässt sich der Umstieg zum 1.1. des nächsten (oder übernächsten) Jahres vormerken. Die App zeigt, was zu tun ist, listet Angebote und Verträge für Feiern danach, die noch ohne Umsatzsteuer geschrieben sind, und schaltet die Kleinunternehmerregelung am 1.1. selbst aus – frühere Jahre bleiben, wie sie waren.
+- **Umsatzsteuer-Voranmeldung:** Ohne Kleinunternehmerregelung zeigt dieselbe Karte je Monat oder Quartal Kennzahl 81 (bzw. 86), Umsatzsteuer, Vorsteuer (Kz 66) und Zahllast (Kz 83) zum Abtippen in ELSTER, mit Abgabetermin – nach Zahlungseingang wie die EÜR.
+
+### Behoben
+- **EÜR ohne Kleinunternehmerregelung:** Bei Anschaffungen über 800 € fehlte die Vorsteuer (die Anschaffung wird netto abgeschrieben, die Vorsteuer zählt sofort).
+- **Windows-Update:** Den Arbeitsordner mit der Setup-Datei räumt die App jetzt bis zu 30 Sekunden lang weg (Virenscanner halten die Datei manchmal noch kurz fest) und notiert es im Protokoll, falls er bleibt. Der Schreibtest vor dem Update bricht nicht mehr ab, nur weil sich die Testdatei kurz nicht löschen lässt, und läuft vor dem Herunterladen.
+
+### Geändert
+- **Windows:** Seit dieser Version gibt es nur noch die Setup-Datei (keine ZIP mehr). Versionen 1.21–1.27.6 zeigen statt „Jetzt aktualisieren“ nur „Herunterladen ↗“ – dann die Setup-Datei einmal von Hand ausführen.
+
 ## 1.27.7 – 2026-12-14
 
 ### Geändert
