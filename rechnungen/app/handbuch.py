@@ -41,6 +41,8 @@ def html():
                               extension_configs={"toc": {"slugify": _slug}})
         h = re.sub(r'<img[^>]*src="rechnungen/logo\.png"[^>]*>', "", h)
         h = re.sub(r'src="docs/bilder/([\w.-]+)\.png"', r'src="api/handbuch/bilder/\1.webp" loading="lazy"', h)
+        # seit 1.29: Links ins Internet (z. B. Schnelleinstieg-Video) im Browser öffnen – nicht im Handbuch-Fenster
+        h = re.sub(r'<a href="(https://[^"]+)"', r'<a href="\1" target="_blank" rel="noopener"', h)
         _cache.update(stand=stand, html=h)
         return h
 
