@@ -3,11 +3,9 @@ Selbst-Update der Desktop-App. Nur ausgedachte Daten."""
 import hashlib
 import http.server
 import io
-import os
 import threading
 import time
-import zipfile
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 
 import pytest

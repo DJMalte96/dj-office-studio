@@ -743,6 +743,7 @@ table.jahre { width: 100%; border-collapse: collapse; font-size: 14px; margin-to
 table.jahre th, table.jahre td { padding: 7px 8px; border-bottom: 1px solid var(--border); text-align: left; }
 table.jahre th { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
 table.jahre select { width: auto; }
+#jahre-tabelle { overflow-x: auto; }
 @media (max-width: 640px) {
   .ja-kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   ul.ja-liste li { grid-template-columns: 22px minmax(0, 1fr); }
@@ -1142,13 +1143,13 @@ dialog.sp { width: min(520px, calc(100vw - 24px)); }
 .eins-nav .sym svg { width: 20px; height: 20px; }
 .eins-nav .punkt { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); }
 .eins-gruppe { display: none; }
-.eins-gruppe.aktiv { display: grid; gap: 18px; }
+.eins-gruppe.aktiv { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }   /* minmax: lange Auswahllisten sprengen sonst das Handy */
 .eins-gruppe > .card { margin: 0; }
 .eins-gruppe h2.eins-titel { margin: 0; font-size: 22px; }
 .eins-aktionen { position: sticky; bottom: 12px; z-index: 6; margin-top: 18px; padding: 10px; border-radius: 14px; border: 1px solid var(--border);
   background: color-mix(in srgb, var(--card) 90%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: var(--shadow-lg); }
 @media (max-width: 860px) {
-  .eins-raster { grid-template-columns: 1fr; }
+  .eins-raster { grid-template-columns: minmax(0, 1fr); }
   .eins-nav { position: sticky; top: 64px; z-index: 5; display: flex; overflow-x: auto; gap: 6px; scrollbar-width: none; }
   .eins-nav button { white-space: nowrap; width: auto; padding: 8px 12px; }
   .eins-nav .sym { display: none; }
@@ -1335,6 +1336,7 @@ a.nachreichen:hover { color: var(--ink); }
 .stunden-tabelle td { vertical-align: top; }
 .aw-felder { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px 12px; }
 .aw-vorschau { font-size: 14px; margin: 10px 0 0; }
+.aufwand-felder, .datev-felder { flex-wrap: wrap; }
 .aufwand-felder label, .datev-felder label { flex: 1; min-width: 120px; }
 .datev-konten summary { cursor: pointer; font-weight: 600; margin: 6px 0; }
 .datev-konten td:last-child { width: 90px; }
@@ -1538,14 +1540,6 @@ dialog.einrichtung .ein-stile button[aria-checked="true"] { border-color: var(--
 
 /* ---------- seit 1.22: Zuschläge, Prüfung & Speicher, Was ist neu ---------- */
 .pos.zuschlag .preis { background: transparent; border-style: dashed; }
-.zs-liste { display: grid; gap: 8px; margin: 10px 0; }
-.zs-zeile { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; }
-.zs-zeile input, .zs-zeile select { width: auto; margin: 0; }
-.zs-zeile .zs-name { flex: 1 1 160px; }
-.zs-zeile .zs-tag { width: 80px; }
-.zs-zeile .zs-prozent { width: 72px; }
-.zs-zeile .zs-proz { display: inline-flex; gap: 4px; align-items: center; margin: 0; white-space: nowrap; }
-.zs-land-label select { width: auto; margin-left: 6px; }
 .pr-stand { display: grid; gap: 10px; margin: 8px 0 12px; }
 .pr-zeile { display: flex; gap: 10px; align-items: flex-start; }
 .pr-sym { flex: 0 0 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; border: 1px solid var(--border); color: var(--muted); }
@@ -1621,6 +1615,14 @@ body.modus-angebot .pos.optional::before { content: "+"; background: transparent
 .kalk-abschnitt { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin: 22px 0 8px; }
 .kalk-abschnitt h3 { margin: 0; }
 .kalk-abschnitt .hint { margin: 2px 0 0; }
+@media (max-width: 600px) {
+  .kalk-abschnitt { flex-wrap: wrap; align-items: flex-start; }
+  /* Anfahrt: das Beispiel unter die Felder statt in eine schmale dritte Spalte */
+  .kalk-anfahrt, .kalk-anfahrt tbody { display: block; }
+  .kalk-anfahrt tr { display: flex; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--border); }
+  .kalk-tab.kalk-anfahrt td { border-bottom: 0; }
+  .kalk-anfahrt td.kalk-bsp { flex-basis: 100%; padding-top: 0; }
+}
 .kalk-knoepfe { display: flex; gap: 8px; flex-wrap: wrap; }
 .kalk-tab { width: 100%; border-collapse: collapse; font-size: 14px; }
 .kalk-tab th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
@@ -1637,6 +1639,7 @@ body.modus-angebot .pos.optional::before { content: "+"; background: transparent
 .kalk-bsp, .kalk-bisher, .kalk-vj { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
 .kalk-vj.hoch { color: var(--primary-d); font-weight: 600; }
 .kalk-anfahrt td:first-child { width: 160px; }
+.kalk-anfahrt .kalk-bsp { white-space: normal; }
 .kalk-land { display: inline-flex; gap: 6px; align-items: center; margin: 10px 0 0; font-size: 14px; }
 .kalk-land select { width: auto; margin: 0; }
 .kalk-fuss { margin: 18px 0 0; text-align: right; }

@@ -5,7 +5,6 @@ import os
 import time
 import zipfile
 from datetime import date, datetime, timedelta
-from pathlib import Path
 
 import pytest
 

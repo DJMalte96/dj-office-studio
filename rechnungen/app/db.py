@@ -773,13 +773,11 @@ TABLES = {
     "textbausteine": ["titel", "text", "preis", "grundpreis", "grundstunden", "stundensatz",
                       "aufwand_vorbereitung", "aufwand_aufbau", "aufwand_abbau"],   # aufwand_* seit 1.29
     "zahlungsbedingungen": ["titel", "text", "sortierung"],
-    "aufgaben": ["titel", "faellig", "erledigt"],
-}
+}   # die Tabelle „aufgaben“ (Startseite bis 0.5) bleibt in alten Datenbanken stehen, hat aber seit 1.30 keine Schnittstelle mehr
 ORDER = {
     "kunden": "name COLLATE NOCASE",
     "textbausteine": "titel COLLATE NOCASE",
     "zahlungsbedingungen": "sortierung, id",
-    "aufgaben": "erledigt, faellig = '', faellig, id",
 }
 
 
@@ -1009,7 +1007,7 @@ def _aenderungen(alt, neu):
     return z
 
 
-def _lokal(utc):
+def _ortszeit(utc):
     """CURRENT_TIMESTAMP (UTC) → Ortszeit wie bei datetime('now', 'localtime')."""
     try:
         return datetime.strptime(str(utc)[:19], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc).astimezone() \
@@ -1042,26 +1040,26 @@ def get_verlauf(inv_id):
             nach.append({"zeitpunkt": zeitpunkt or "", "art": art, "text": text, "details": [], "nachtraeglich": True})
         nummern = {x["id"]: x["nummer"] for x in con.execute("SELECT id, nummer FROM rechnungen")}
         if "angelegt" not in da:
-            dazu(_lokal(inv.get("erstellt")), "angelegt", f"Stornorechnung zu Nr. {nummern.get(inv['storno_von'], '?')} angelegt"
+            dazu(_ortszeit(inv.get("erstellt")), "angelegt", f"Stornorechnung zu Nr. {nummern.get(inv['storno_von'], '?')} angelegt"
                  if inv.get("storno_von") else "Rechnung angelegt")
         mahnungen = {}
         for m in con.execute("SELECT * FROM mahnungen WHERE rechnung_id = ? ORDER BY id", (inv_id,)):
             mahnungen[m["id"]] = m["stufe"]
             if f"mahnung:{m['id']}" not in da:
-                dazu(_lokal(m["erstellt"]), "mahnung", f"{MAHN_NAME.get(m['stufe'], 'Mahnung')} erstellt (Frist bis {formate.datum(m['frist'])})")
+                dazu(_ortszeit(m["erstellt"]), "mahnung", f"{MAHN_NAME.get(m['stufe'], 'Mahnung')} erstellt (Frist bis {formate.datum(m['frist'])})")
         for v in con.execute("SELECT * FROM versand WHERE beleg_id = ? AND art IN ('rechnung', 'mahnung') ORDER BY id", (inv_id,)):
             if f"versand:{v['id']}" not in da:
                 dazu(v["zeitpunkt"], "versand", _versand_text(v["an"], MAHN_NAME.get(mahnungen.get(v["mahnung_id"])) if v["mahnung_id"] else None))
         for t in con.execute("SELECT * FROM teilzahlungen WHERE rechnung_id = ? ORDER BY id", (inv_id,)):
             if f"teilzahlung:{t['id']}" not in da:
-                dazu(_lokal(t["erstellt"]), "zahlung", f"Zahlung {formate.euro(t['betrag'])} vom {formate.datum(t['datum'])} eingetragen")
+                dazu(_ortszeit(t["erstellt"]), "zahlung", f"Zahlung {formate.euro(t['betrag'])} vom {formate.datum(t['datum'])} eingetragen")
         if inv.get("bezahlt") and not arten & {"bezahlt", "offen"}:
             dazu(inv.get("bezahlt_am") or "", "bezahlt", "Bezahlt" + (f" am {formate.datum(inv['bezahlt_am'])}" if inv.get("bezahlt_am") else ""))
         if inv.get("paperless_am") and "paperless" not in arten:
             dazu(str(inv["paperless_am"]).replace("T", " "), "paperless", "An Paperless übertragen")
         if inv.get("storniert_durch") and "storno" not in arten:
             s = con.execute("SELECT nummer, erstellt FROM rechnungen WHERE id = ?", (inv["storniert_durch"],)).fetchone()
-            dazu(_lokal(s["erstellt"]) if s else "", "storno", f"Storniert durch Stornorechnung Nr. {s['nummer'] if s else '?'}")
+            dazu(_ortszeit(s["erstellt"]) if s else "", "storno", f"Storniert durch Stornorechnung Nr. {s['nummer'] if s else '?'}")
         if inv.get("festgeschrieben") and "festgeschrieben" not in arten:
             dazu("", "festgeschrieben", "Festgeschrieben (Zeitpunkt nicht bekannt)")
     for e in liste:

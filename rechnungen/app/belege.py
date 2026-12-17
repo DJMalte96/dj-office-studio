@@ -647,11 +647,6 @@ def _betrag_im_text(betrag, text):
     return bool(re.search(rf"(?<!\d){muster}(?!\d)", text))
 
 
-def text_vorschlaege(text):
-    """Betrag, Umsatzsteuer und Datum aus reinem Text (z. B. der Texterkennung von Paperless)."""
-    return ocr_vorschlaege(text)
-
-
 # ---------- Texterkennung (Fotos, Scans) ----------
 
 HOECHSTER = "höchster Betrag im Beleg"

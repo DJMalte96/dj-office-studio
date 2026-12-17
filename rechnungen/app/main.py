@@ -787,8 +787,7 @@ def _clean(table, data):
             abort(Response(json.dumps({"error": str(e)}), 400, mimetype="application/json"))
     if table == "textbausteine" and out["titel"] and not out["text"]:
         out["text"] = db.anlass_text(out["titel"])  # Anlass ohne eigene Vorlage → Standardtext
-    required = {"kunden": "name", "textbausteine": "titel", "zahlungsbedingungen": "text",
-                "aufgaben": "titel"}[table]
+    required = {"kunden": "name", "textbausteine": "titel", "zahlungsbedingungen": "text"}[table]
     if not out[required]:
         abort(Response(json.dumps({"error": f"Feld '{required}' fehlt"}), 400,
                        mimetype="application/json"))

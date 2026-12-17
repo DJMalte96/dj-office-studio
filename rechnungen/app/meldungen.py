@@ -216,13 +216,14 @@ def anstehend(heute=None, a=None):
     for b in steuerbescheid.erinnerungen(heute):
         punkte.append({"art": "bescheid", "schluessel": b["schluessel"], "wieder": 5, "text": b["text"]})
     import steuerschaetzung   # seit 1.27: Rücklage einmal im Monat, Jahresend-Check einmal im November
+    d = steuerschaetzung.schaetzung_heute(heute, a)
     try:
-        r = steuerschaetzung.ruecklage_erinnern(heute, a)
+        r = steuerschaetzung.ruecklage_erinnern(heute, a, d)
     except Exception:   # noqa: BLE001 – eine Schätzung darf die übrigen Meldungen nie verhindern
         r = None
     if r:
         punkte.append({"art": "ruecklage", "schluessel": f"ruecklage|{r['monat']}", "text": ruecklage_text(r)})
-    if steuerschaetzung.jahresende_hinweisen(heute):
+    if steuerschaetzung.jahresende_hinweisen(heute, d):
         punkte.append({"art": "jahresende", "schluessel": f"jahresende|{heute.year}",
                        "text": f"Jahresend-Check {heute.year}: Was eine Anschaffung noch in diesem Jahr spart – unter Finanzen → Übersicht"})
     import pruefung   # seit 1.22: Ergebnis der Prüfung im Hintergrund – nur wenn etwas nicht stimmt

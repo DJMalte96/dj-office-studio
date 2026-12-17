@@ -14,9 +14,8 @@ import sys
 import tempfile
 import threading
 import time
-import json
 import urllib.request
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]

@@ -2,6 +2,11 @@
 
 Wird nach einem Update einmal in der App gezeigt. Je Version eine Überschrift „## x.y.z“ und Punkte mit „- “.
 
+## 1.30.0
+- **Schneller:** Startseite und Benachrichtigungen laden mit vielen Rechnungen spürbar flotter.
+- **Handy:** Einstellungen und Preiskalkulator passen jetzt sauber auf den Bildschirm.
+- **Behoben:** Eine Änderung genau während der Protokoll-Prüfung im Hintergrund kam manchmal erst später ins Buchungsprotokoll.
+
 ## 1.29.0
 - **Preise ab März:** Im Preiskalkulator stellst du ein, ab welchem Monat deine neuen Preise gelten – z. B. bekommt eine Feier im Februar dann noch die alten Preise.
 - **Stundenlohn genauer:** Vorbereitung, Auf- und Abbau trägst du jetzt je Rechnungsposten ein – ein Kofferjob braucht weniger Aufbau als eine Hochzeit.

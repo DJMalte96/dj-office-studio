@@ -2,6 +2,21 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.30.0 – 2026-12-17
+
+Pflege-Version: schneller, aufgeräumt, aktuelle Bibliotheken.
+
+### Schneller
+- **Startseite und Benachrichtigungen:** Rücklage und Jahresend-Hinweis teilen sich jetzt eine Steuer-Schätzung, statt sie je für sich zu rechnen. Mit vielen Rechnungen lädt die Steuer-Karte der Startseite etwa doppelt so schnell (gemessen mit 750 Rechnungen und 2.000 Ausgaben: 116 → 53 ms), die Benachrichtigungen 161 → 97 ms.
+
+### Behoben
+- **Buchungsprotokoll:** Während das Protokoll im Hintergrund fortgeschrieben wurde, konnte eine gleichzeitige Änderung in der Oberfläche unbemerkt bleiben, bis zur nächsten Änderung – im ungünstigsten Fall erschien sie nach einem Neustart als „außerhalb der App geändert“. Ursache war eine gleichnamige Hilfsfunktion, die den Schalter „gerade nicht protokollieren“ für alle Threads statt nur für den eigenen gelten ließ (seit 1.25).
+- **Handy:** Einstellungen → Finanzen & Fahrten war breiter als der Bildschirm (lange Auswahlliste bei den Steuer-Fristen, Felder für Zeitaufwand und DATEV nebeneinander). Im Preiskalkulator stehen das Anfahrt-Beispiel und die Knöpfe neben „Zuschläge für besondere Termine“ jetzt darunter statt zusammengequetscht daneben; die Jahre-Tabelle beim Absender lässt sich seitlich schieben.
+
+### Geändert
+- **Bibliotheken aktualisiert:** fpdf2 2.9.0 (alle PDFs vorher/nachher Bild für Bild verglichen – unverändert), pypdf 7.4.0, lxml 6.2.1, RapidOCR 3.10.1; extract-msg und pillow-heif jetzt auf feste Versionen. onnxruntime, OpenCV und cryptography bleiben bewusst stehen (neuere Versionen laufen nicht mehr auf Intel-Macs bzw. macOS 13).
+- **Aufgeräumt:** ungenutzte Funktionen, CSS-Regeln der alten Zuschläge-Karte und die Schnittstelle der Aufgaben-Liste (Startseite bis 0.5) entfernt – alte Einträge bleiben in der Datenbank.
+
 ## 1.29.0 – 2026-12-17
 
 ### Neu

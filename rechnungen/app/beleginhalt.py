@@ -393,18 +393,6 @@ def beschreibung(posten, laenge=110):
     return text + (" u. a." if n < len(namen) else "")
 
 
-NICHTSSAGEND = re.compile(r"(?i)^(?:(?:ihre?|deine?|your|zusammenfassung ihrer|bestätigung ihrer)\s+)?(?:[\w.-]+\s+)?"
-                          r"(?:bestellung|bestellbestätigung|auftragsbestätigung|rechnung|order|invoice|receipt|quittung|beleg|"
-                          r"einkauf|kauf|zahlung|payment|kaufbeleg|versandbestätigung|lieferung)\b|^(?:scan|img|dokument|document|"
-                          r"rechnung|invoice)[\s_-]*[\d_-]*$|^re:|^fwd?:|^wg:|^aw:")
-
-
-def nichtssagend(text):
-    """Betreff oder Titel ohne Inhalt („Ihre Bestellung 302-…“, „Deine Rechnung von …“, „Scan_2026_03“)."""
-    t = (text or "").strip()
-    return not t or bool(NICHTSSAGEND.search(t))
-
-
 # ---------- Kategorie ----------
 
 # Lieferanten, die klar einer Kategorie angehören (Teil des Namens oder der Domain, klein geschrieben)

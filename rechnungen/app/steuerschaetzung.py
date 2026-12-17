@@ -225,6 +225,15 @@ def _aufrunden(x, auf=10):
     return float(math.ceil(round(x, 2) / auf) * auf) if x > 0 else 0.0
 
 
+def schaetzung_heute(heute=None, s=None):
+    """Seit 1.30: Schätzung des laufenden Jahres einmal rechnen, für Rücklage und Jahresend-Hinweis zusammen.
+    None bei einem Fehler – dann rechnen beide wie früher selbst (und fangen ihn dort ab)."""
+    try:
+        return schaetzen((heute or date.today()).year, heute, s)
+    except Exception:   # noqa: BLE001 – Hinweise dürfen nie etwas anderes verhindern
+        return None
+
+
 def ruecklage(jahr=None, heute=None, s=None, d=None):
     """→ {art, prozent, soll, vorauszahlungen, zurueckgelegt, offen, monat, monat_erledigt, zeigen}"""
     heute = heute or date.today()
@@ -250,10 +259,11 @@ def ruecklage(jahr=None, heute=None, s=None, d=None):
             "zeigen": art == "schaetzung" or bool(prozent)}
 
 
-def ruecklage_erinnern(heute=None, s=None):
-    """Für Startseite und Benachrichtigung: diesen Monat noch zurücklegen? → dict oder None (ab 10 €, laufendes Jahr)."""
+def ruecklage_erinnern(heute=None, s=None, d=None):
+    """Für Startseite und Benachrichtigung: diesen Monat noch zurücklegen? → dict oder None (ab 10 €, laufendes Jahr).
+    `d`: Schätzung des laufenden Jahres, falls schon gerechnet (die EÜR ist mit vielen Rechnungen der teure Teil)."""
     heute = heute or date.today()
-    r = ruecklage(heute.year, heute, s)
+    r = ruecklage(heute.year, heute, s, d)
     if not r["zeigen"] or r["monat_erledigt"] or r["offen"] < 10:
         return None
     return r
@@ -343,13 +353,14 @@ def api_jahresende():
 GESEHEN = "_jahresende_gesehen"   # Jahr, in dem der Jahresend-Check schon angesehen wurde
 
 
-def jahresende_hinweisen(heute=None):
-    """Ab November auf den Jahresend-Check hinweisen – nur, wenn es im Jahr schon Gewinn gibt (sonst spart nichts)."""
+def jahresende_hinweisen(heute=None, d=None):
+    """Ab November auf den Jahresend-Check hinweisen – nur, wenn es im Jahr schon Gewinn gibt (sonst spart nichts).
+    `d`: Schätzung des laufenden Jahres, falls schon gerechnet."""
     heute = heute or date.today()
     if heute.month < JAHRESENDE_AB:
         return False
     try:
-        return (jahresende(heute.year, heute)["gewinn_jahr"] or 0) > 0
+        return ((d or schaetzen(heute.year, heute))["gewinn_jahr"] or 0) > 0
     except Exception:   # noqa: BLE001 – ein Hinweis darf nie etwas anderes verhindern
         return False
 
@@ -360,13 +371,14 @@ def api_start():
     import steuerbescheid
     heute = date.today()
     s = db.get_settings()
+    d = schaetzung_heute(heute, s)
     try:
-        stand = ruecklage(heute.year, heute, s)
+        stand = ruecklage(heute.year, heute, s, d)
         r = stand if stand["zeigen"] and not stand["monat_erledigt"] and stand["offen"] >= 10 else None
     except Exception:   # noqa: BLE001 – die Startseite darf daran nie scheitern
         stand = r = None
     return jsonify({"ruecklage": r, "stand": stand, "bescheide": steuerbescheid.erinnerungen(heute),
-                    "jahresende": s.get(GESEHEN) != heute.year and jahresende_hinweisen(heute)})
+                    "jahresende": s.get(GESEHEN) != heute.year and jahresende_hinweisen(heute, d)})
 
 
 @bp.post("/api/jahresende/gesehen")
