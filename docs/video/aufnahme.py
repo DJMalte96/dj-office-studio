@@ -2,7 +2,7 @@
 
 Startet die App mit leerem Datenordner (Port 8795), klickt sie mit Playwright durch (Untertitel und Mauszeiger werden
 eingeblendet) und schreibt
-    docs/video/DJ-Office-Studio-Schnelleinstieg.mp4   (H.264, 1280×800, ohne Ton)
+    DJ-Office-Studio-Schnelleinstieg.mp4              (im Hauptordner wie der Flyer; H.264, 1280×800, ohne Ton)
     docs/bilder/schnelleinstieg-video.png             (Vorschaubild mit Play-Knopf für die README)
 Nach sichtbaren Änderungen an Einrichtung, Editor oder Finanzen neu aufnehmen:
     pip install playwright imageio-ffmpeg pypdfium2 && python -m playwright install chromium
@@ -20,7 +20,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-ZIEL_VIDEO = ROOT / "docs" / "video" / "DJ-Office-Studio-Schnelleinstieg.mp4"
+ZIEL_VIDEO = ROOT / "DJ-Office-Studio-Schnelleinstieg.mp4"   # im Hauptordner, wie der Flyer
 ZIEL_BILD = ROOT / "docs" / "bilder" / "schnelleinstieg-video.png"
 HIER = Path(tempfile.mkdtemp(prefix="djos-video-aufnahme-"))
 d = tempfile.mkdtemp(prefix="djos-video-")

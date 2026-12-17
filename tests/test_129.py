@@ -114,5 +114,5 @@ def test_hinweis_links_zeigen_nicht_ins_leere():
 def test_handbuch_oeffnet_internetlinks_im_browser():
     import handbuch
     h = handbuch.html()
-    assert h and 'href="https://github.com/DJMalte96/dj-office-studio/blob/main/docs/video/DJ-Office-Studio-Schnelleinstieg.mp4" target="_blank" rel="noopener"' in h
+    assert h and 'href="https://github.com/DJMalte96/dj-office-studio/blob/main/DJ-Office-Studio-Schnelleinstieg.mp4" target="_blank" rel="noopener"' in h
     assert 'src="api/handbuch/bilder/schnelleinstieg-video.webp"' in h
