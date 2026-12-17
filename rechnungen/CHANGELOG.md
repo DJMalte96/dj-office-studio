@@ -2,6 +2,13 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
+## 1.29.0 – 2026-12-17
+
+### Neu
+- **Preiskalkulator: neue Preise ab einem Monat deiner Wahl.** Oben neben den Jahren: „Neue Preise gelten ab [Monat]“. Bei März gilt die Liste 2027 vom 1. März 2027 bis 29. Februar 2028 – eine Feier im Februar 2028 bekommt noch die Preise 2027. Das gilt für Preisvorschläge, Extras, Anfahrt, Überstunden, Zuschläge, das Schnell-Angebot (zeigt jetzt „Nach deiner Preisliste …“) und den Hinweis auf veraltete Preise. Das Preisblatt zeigt dann „Gültig 01.03.2027 – 29.02.2028“. Standard bleibt Januar (wie bisher).
+- **Stundenlohn: Zeitaufwand je Rechnungsposten.** Bei jedem Rechnungsposten lassen sich Vorbereitung, Aufbau und Abbau eintragen – z. B. Kofferjob mit kurzem Aufbau, Hochzeit mit langem. Leer = Standard aus den Einstellungen; was du bei einem Auftritt unter ⏱ Zeiten einträgst, geht weiter vor. Das Fenster ⏱ Zeiten sagt, woher die Vorschläge kommen.
+- **Links in Hinweisen:** Wo ein Hinweis auf eine andere Stelle verweist („unter ⚙ Einstellungen → …“, „unter Finanzen → …“), lässt sich die Stelle jetzt anklicken – die App springt hin (und schließt ein offenes Fenster), z. B. vom Stundenlohn zu den Rechnungsposten, von EÜR & Export zu DATEV oder aus dem WhatsApp-Fenster zu den Vorlagen.
+
 ## 1.28.0 – 2026-12-16
 
 ### Neu

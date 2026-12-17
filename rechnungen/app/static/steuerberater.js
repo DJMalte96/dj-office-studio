@@ -18,7 +18,7 @@ $("#euer-stb").addEventListener("click", async () => {
   $("#stb-arten").innerHTML = `<legend>Was soll mit?</legend>` + d.arten.map(([k, name], i) => {
     const aus = k !== "export" && !d.datev_bereit;
     return `<label class="stb-art${aus ? " aus" : ""}"${aus ? ' title="Dafür bitte Berater- und Mandantennummer eintragen"' : ""}><input type="radio" name="stb-art" value="${k}"${i === 0 ? " checked" : ""}${aus ? " disabled" : ""}> ${esc(name)}</label>`;
-  }).join("") + (d.datev_bereit ? "" : `<small class="muted">DATEV: erst mit Berater- und Mandantennummer (⚙ Einstellungen → Finanzen &amp; Fahrten)</small>`);
+  }).join("") + (d.datev_bereit ? "" : `<small class="muted">DATEV: erst mit Berater- und Mandantennummer (<button type="button" class="gehe" data-gehe="einstellungen" data-thema="fahrten" data-ziel="#datev-karte">⚙ Einstellungen → Finanzen &amp; Fahrten</button>)</small>`);
   $("#stb-betreff").value = d.betreff;
   $("#stb-text").value = d.text;
   $("#stb-verlauf").innerHTML = d.verlauf.map(v => `<li>${esc(fmtDate(v.am.slice(0, 10)))} ${esc(v.am.slice(11, 16))} · ${esc(v.jahr)} · ${esc(Object.fromEntries(d.arten)[v.art] || v.art)}${v.ohne_belege ? " (ohne Belege)" : ""} → ${esc(v.an)}</li>`).join("");

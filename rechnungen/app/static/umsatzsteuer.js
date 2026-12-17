@@ -58,7 +58,7 @@ function zeichneUmstieg(d) {
         Soll der Endpreis für Privatkunden gleich bleiben, die Preise im Preiskalkulator durch 1,19 teilen.</li>
       <li><b>Ist-Versteuerung beantragen</b> (§ 20 UStG): Umsatzsteuer erst, wenn der Kunde bezahlt hat – so rechnet die App.</li>
       <li><b>Voranmeldung:</b> Das Finanzamt sagt dir, ob monatlich oder vierteljährlich. Die App zeigt hier dann die Zahlen je Zeitraum
-        und erinnert an die Abgabe (⚙ Einstellungen → Finanzen &amp; Fahrten → Steuer-Fristen).</li>
+        und erinnert an die Abgabe (<button type="button" class="gehe" data-gehe="einstellungen" data-thema="fahrten" data-ziel="#steuerfristen-karte">⚙ Einstellungen → Steuer-Fristen</button>).</li>
       <li><b>Ausgaben:</b> Bei Belegen die Umsatzsteuer mit erfassen – sie kommt als Vorsteuer zurück.</li>
       <li><b>Steuerberater:</b> Den Umstieg am besten vorher mit ihm besprechen.</li>
     </ul>

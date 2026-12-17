@@ -149,7 +149,7 @@ def passend(tag, a=None):
     import preisliste   # seit 1.24: Zuschläge stehen in der Preisliste des Jahres der Feier
     fei = None
     treffer = []
-    for r in preisliste.liste_fuer(tag.year, a)["zuschlaege"]:
+    for r in preisliste.liste_am(tag, a)["zuschlaege"]:
         if r["art"] == "datum" and tag.strftime("%m-%d") == r["wert"]:
             grund = tag.strftime("%d.%m.")
         elif r["art"] == "wochentag" and tag.weekday() == int(r["wert"]):

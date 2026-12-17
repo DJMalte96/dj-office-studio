@@ -765,6 +765,14 @@ def _clean(table, data):
         v = data.get(col)
         if col in ("preis", "grundpreis", "grundstunden", "stundensatz"):
             v = float(v) if v not in (None, "") else None
+        elif col.startswith("aufwand_"):   # seit 1.29: Stunden je Rechnungsposten, leer = Einstellungen
+            try:
+                v = round(float(str(v).replace(",", ".")), 2) if v not in (None, "") else None
+            except ValueError:
+                v = -1
+            if v is not None and not 0 <= v <= 24:
+                abort(Response(json.dumps({"error": "Vorbereitung, Aufbau und Abbau bitte in Stunden zwischen 0 und 24, z. B. 0,5"}),
+                               400, mimetype="application/json"))
         elif col == "sortierung":
             v = int(v or 0)
         elif col == "erledigt":

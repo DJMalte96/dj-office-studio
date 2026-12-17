@@ -280,6 +280,25 @@ $("#logo").addEventListener("click", () => showTab("start"));
 // ---------- Einstellungen ----------
 
 $("#einstellungen-btn").addEventListener("click", () => showTab("einstellungen"));
+/* Seit 1.29: Links in Hinweisen – data-gehe = Bereich, data-thema = Einstellungs-Thema, data-ziel = Stelle zum Hinscrollen.
+   In einem Fenster schließt sich das Fenster vorher. */
+document.addEventListener("click", e => {
+  const g = e.target.closest("[data-gehe]");
+  if (!g) return;
+  e.preventDefault();
+  g.closest("dialog[open]")?.close();
+  if (g.dataset.gehe === "einstellungen") {
+    $("#einstellungen-btn").click();
+    if (g.dataset.thema && typeof einstellungenThema === "function") einstellungenThema(g.dataset.thema);
+  } else showTab(g.dataset.gehe);
+  setTimeout(() => {
+    const ziel = g.dataset.ziel && $(g.dataset.ziel);
+    if (!ziel) return window.scrollTo(0, 0);
+    const auf = ziel.closest("details");
+    if (auf) auf.open = true;
+    ziel.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, 350);
+});
 document.addEventListener("click", e => {
   if (e.target.closest(".zu-einstellungen")) {
     e.preventDefault();
@@ -2492,9 +2511,15 @@ const STAMM = {
     hinweis: "Im Editor wählst du den Rechnungsposten und trägst die Zeiten ein – daraus entsteht der Rechnungstext. " +
       "Bleibt die Text-Vorlage leer, wird „DJ – Tätigkeit <Bezeichnung> – {von} Uhr bis {bis} Uhr“ verwendet. " +
       "{von} und {bis} werden durch die Uhrzeiten ersetzt.",
-    felder: [["titel", "Bezeichnung (z. B. Hochzeit)"], ["text", "Text-Vorlage (optional)", "textarea"]],
+    felder: [["titel", "Bezeichnung (z. B. Hochzeit)"], ["text", "Text-Vorlage (optional)", "textarea"],
+             // seit 1.29: eigener Zeitaufwand für den Stundenlohn – leer = wie in den Einstellungen
+             ["aufwand_vorbereitung", "Vorbereitung", "std"], ["aufwand_aufbau", "Aufbau", "std"], ["aufwand_abbau", "Abbau", "std"]],
+    stdHinweis: 'Zeitaufwand für deinen Stundenlohn (Std.) – leer lassen, dann gilt der Standard aus '
+      + '<button type="button" class="gehe" data-gehe="einstellungen" data-thema="fahrten" data-ziel="#aufwand-karte">⚙ Einstellungen → Finanzen &amp; Fahrten</button>',
     zeile: t => `${esc(t.titel)}<br><small>${esc(t.text)}</small>`,
-    info: () => "",
+    info: t => { const z = [["Vorbereitung", t.aufwand_vorbereitung], ["Aufbau", t.aufwand_aufbau], ["Abbau", t.aufwand_abbau]]
+      .filter(([, v]) => v != null).map(([n, v]) => `${n} ${String(v).replace(".", ",")} Std.`);
+      return z.length ? `<small class="muted">⏱ ${z.join(" · ")}</small>` : ""; },
   },
   zahlungsbedingungen: {
     titel: "Zahlungsbedingungen", einzahl: "Zahlungsbedingung",
@@ -2514,10 +2539,12 @@ async function renderStamm(table) {
       <h2 class="form-titel">Neuer ${cfg.einzahl}</h2>
       ${cfg.hinweis ? `<p class="hint" style="margin-bottom:12px">${esc(cfg.hinweis)}</p>` : ""}
       <form class="stamm-form" autocomplete="off">
-        ${cfg.felder.map(([k, label, type]) => type === "textarea"
+        ${cfg.felder.filter(([, , type]) => type !== "std").map(([k, label, type]) => type === "textarea"
           ? `<label>${label}<textarea name="${k}" rows="2"></textarea></label>`
           : `<label>${label}<input name="${k}" ${type === "number" ? 'type="number" step="any"' : ""}></label>`
         ).join("")}
+        ${cfg.stdHinweis ? `<fieldset class="stamm-std"><legend>${cfg.stdHinweis}</legend>${cfg.felder.filter(([, , type]) => type === "std").map(([k, label]) =>
+          `<label>${label}<input name="${k}" inputmode="decimal" placeholder="${esc(String(state.absender?.[k] ?? "").replace(".", ","))}"></label>`).join("")}</fieldset>` : ""}
         <div class="actions">
           <button type="button" class="secondary abbrechen">Abbrechen</button>
           <button type="submit">Speichern</button>
@@ -2540,7 +2567,7 @@ async function renderStamm(table) {
   let editId = null;
   const setForm = (it = {}) => {
     editId = it.id || null;
-    cfg.felder.forEach(([k]) => { form.elements[k].value = it[k] ?? ""; });
+    cfg.felder.forEach(([k, , type]) => { form.elements[k].value = type === "std" && it[k] != null ? String(it[k]).replace(".", ",") : it[k] ?? ""; });
     $(".form-titel", sec).textContent = editId ? `${cfg.einzahl} bearbeiten` : `Neuer ${cfg.einzahl}`;
   };
 

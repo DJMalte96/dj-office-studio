@@ -1611,6 +1611,8 @@ body.modus-angebot .pos.optional::before { content: "+"; background: transparent
 .kalk-jahre .kalk-j { border-radius: 999px; padding: 6px 16px; font-weight: 700; background: var(--input-bg); color: var(--text); border: 1px solid var(--border); }
 .kalk-jahre .kalk-j.an { background: var(--chip-bg); color: var(--chip-fg); border-color: var(--chip-bg); }
 .kalk-jahre small { color: var(--muted); margin-left: 6px; }
+.kalk-jahre .kalk-ab { display: inline-flex; gap: 6px; align-items: center; margin-left: 10px; font-size: 14px; color: var(--muted); }
+.kalk-jahre .kalk-ab select { width: auto; padding: 4px 8px; }
 .kalk-neu { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 14px; border-radius: 12px; background: var(--primary-soft); margin: 8px 0 16px; font-size: 14px; }
 .kalk-neu[hidden] { display: none; }
 .kalk-neu input { width: 64px; text-align: right; padding: 5px 8px; margin: 0; }
@@ -1646,6 +1648,8 @@ body.modus-angebot .pos.optional::before { content: "+"; background: transparent
 .ue-bis-feld input { width: auto; margin: 0; padding: 4px 8px; }
 #extra-add[hidden] { display: none; }
 .tabelle-scroll { overflow-x: auto; }
+.gehe { background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; box-shadow: none; display: inline; min-height: 0; }
+.gehe:hover { color: var(--text); }
 .link-btn { background: none; border: 0; padding: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 13px; box-shadow: none; }
 .kalk-tab td { padding: 6px 5px; }
 .kalk-tab th { padding: 6px 5px; }
@@ -1669,6 +1673,9 @@ body.modus-angebot .pos.optional::before { content: "+"; background: transparent
 .sa-felder label { display: grid; gap: 4px; }
 .sa-zeit { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .sa-zeit[hidden] { display: none; }
+.stamm-std { border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px 12px; margin: 4px 0 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.stamm-std legend { padding: 0 6px; color: var(--muted); font-size: .9em; }
+@media (max-width: 560px) { .stamm-std { grid-template-columns: 1fr; } }
 .sa-extras-feld { border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px; margin: 12px 0 0; }
 .sa-extras-feld[hidden] { display: none; }
 .sa-extras-feld legend { padding: 0 6px; color: var(--muted); font-size: .9em; }

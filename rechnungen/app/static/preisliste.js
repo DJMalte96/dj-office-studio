@@ -2,6 +2,7 @@
 /* Seit 1.24: Preiskalkulator – eine Preisliste je Jahr (Angebote → Preiskalkulator, nur für dich).
    - Leistungen (Grundpreis + Überstunden, stundenweise, pauschal ohne Stunden), Extras, Zuschläge und Anfahrt je Jahr.
    - Es gilt das Jahr der Feier. Fehlt es, gilt das letzte Jahr davor (sonst das nächste danach).
+   - Seit 1.29: „Neue Preise ab Monat“ verschiebt das Preisjahr (ab März: Feier im Februar 2028 → Preise 2027). 
    - Im Angebot und in der Rechnung: Preis-Vorschlag beim Rechnungsposten, „＋ Extra“, Anfahrt nach der Liste und
      „＋ Überstunden“ bei Rechnungen aus einem Angebot oder Vertrag. Geschriebene Belege ändern sich nie. */
 
@@ -18,7 +19,19 @@ function kalkZahl(v) {
 const kalkText = v => v === null || v === undefined || v === "" ? "" : String(Math.round(Number(v) * 100) / 100).replace(".", ",");
 const kalkStd = h => String(h).replace(".", ",");
 const kalkJahre = () => Object.keys(kalk.daten?.listen || {}).map(Number).sort((a, b) => a - b);
-const kalkDiesesJahr = () => new Date().getFullYear();
+const KALK_MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+const kalkAbMonat = () => kalk.daten?.ab_monat || 1;
+/* Seit 1.29: Preisjahr eines Tages („JJJJ-MM-TT“, leer = heute) – wie preisliste.preisjahr auf dem Server. */
+function kalkPreisjahr(tag) {
+  const n = new Date(), t = tag || `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}`, j = Number(t.slice(0, 4)), m = Number(t.slice(5, 7)) || 1;
+  return m >= kalkAbMonat() ? j : j - 1;
+}
+const kalkDiesesJahr = () => kalkPreisjahr();
+/* „1. März 2027 bis 29. Februar 2028“ */
+function kalkZeitraum(jahr) {
+  const m = kalkAbMonat(), ende = new Date(jahr + 1, m - 1, 0);
+  return `1. ${KALK_MONATE[m - 1]} ${jahr} bis ${ende.getDate()}. ${KALK_MONATE[ende.getMonth()]} ${ende.getFullYear()}`;
+}
 
 /* Welches gespeicherte Jahr gilt? Wie preisliste.jahr_fuer auf dem Server. */
 function kalkJahrFuer(jahr, jahre = kalkJahre()) {
@@ -144,7 +157,10 @@ function kalkJahreZeigen() {
   const chips = (jahre.length ? jahre : [kalk.jahr]).map(j =>
     `<button type="button" class="kalk-j${j === kalk.jahr ? " an" : ""}" data-kalk-jahr="${j}">${j}</button>`).join("");
   $("#kalk-jahre").innerHTML = `${chips}${jahre.length ? `<button type="button" class="small secondary" data-kalk-neu="${naechstes}">＋ ${naechstes}</button>` : ""}
-    <small>Es gilt das Jahr der Feier – eine Hochzeit im Juni ${kalk.jahr} bekommt die Preise ${kalk.jahr}.</small>`;
+    <label class="kalk-ab">Neue Preise gelten ab <select id="kalk-ab-monat" aria-label="Monat, ab dem die neuen Preise gelten">${KALK_MONATE.map((n, i) =>
+      `<option value="${i + 1}"${i + 1 === kalkAbMonat() ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+    <small>${kalkAbMonat() === 1 ? `Es gilt das Jahr der Feier – eine Hochzeit im Juni ${kalk.jahr} bekommt die Preise ${kalk.jahr}.`
+      : `Preise ${kalk.jahr} gelten für Feiern vom ${kalkZeitraum(kalk.jahr)} – eine Feier im ${KALK_MONATE[(kalkAbMonat() + 10) % 12]} ${kalk.jahr + 1} bekommt noch die Preise ${kalk.jahr}.`}</small>`;
 }
 
 function kalkZeigen() {
@@ -285,7 +301,15 @@ kalkKarte.addEventListener("input", e => {
   kalkRechnen();
   kalkMerken();
 });
-kalkKarte.addEventListener("change", e => {
+kalkKarte.addEventListener("change", async e => {
+  if (e.target.id === "kalk-ab-monat") {   // seit 1.29: Preisjahr verschieben
+    try {
+      kalk.daten = await api("preislisten/ab-monat", { method: "PUT", body: { ab_monat: Number(e.target.value) } });
+      kalkJahreZeigen(); extraKnopf();
+      kalkStatus(`✓ Neue Preise gelten ab ${KALK_MONATE[kalkAbMonat() - 1]}`);
+    } catch (err) { toast(err.message, true); }
+    return;
+  }
   if (!e.target.closest("#kalk-inhalt")) return;
   if (e.target.matches(".kl-art")) {   // andere Preisart: Felder der Zeile neu aufbauen
     const tr = e.target.closest("tr"), l = kalkSammeln().leistungen[$$("#kalk-leistungen tbody tr").indexOf(tr)];
@@ -365,13 +389,13 @@ async function kalkNeuAnlegen() {
 
 // ======================= Angebot & Rechnung =======================
 
-const kalkJahrDerFeier = () => Number((veranstaltungAm({ positionen: posDaten() }) || String(kalkDiesesJahr())).slice(0, 4));
+const kalkJahrDerFeier = () => kalkPreisjahr(veranstaltungAm({ positionen: posDaten() }));
 function kalkAnfahrt() {
   const l = kalkFuer(kalkJahrDerFeier());
   return l ? l.anfahrt : { satz: state.absender?.anfahrt_satz, frei_km: state.absender?.anfahrt_frei_km, hin_rueck: state.absender?.anfahrt_hin_rueck };
 }
 
-const kalkPosJahr = pos => Number(($(".lieferdatum", pos).value || veranstaltungAm({ positionen: posDaten() }) || String(kalkDiesesJahr())).slice(0, 4));
+const kalkPosJahr = pos => kalkPreisjahr($(".lieferdatum", pos).value || veranstaltungAm({ positionen: posDaten() }));
 const kalkSonder = pos => pos.dataset.anzahlung || pos.classList.contains("zuschlag") || pos.classList.contains("nachlass") || pos.dataset.extra || pos.dataset.ueber;
 
 /* Für den Preis-Spickzettel (app.js): Preis laut Preisliste für diese Position. */
@@ -521,7 +545,7 @@ function ueberstundenHinzu() {
 // ---------- Seit 1.25: Schnell-Angebot aus der Preisliste ----------
 
 const sa = { nr: 0, zuschlag: null };
-const saListe = () => kalkFuer(Number(($("#sa-datum").value || String(kalkDiesesJahr())).slice(0, 4)));
+const saListe = () => kalkFuer(kalkPreisjahr($("#sa-datum").value));
 const saLeistung = () => saListe()?.leistungen.filter(l => l.name)[Number($("#sa-leistung").value)] || null;
 function saPlusStunden(von, h) {
   const [s, m] = von.split(":").map(Number), min = (s * 60 + m + Math.round(h * 60)) % (24 * 60);
@@ -581,7 +605,8 @@ async function saRechnen() {
     ${sa.zuschlag ? zeile(esc(zsText(sa.zuschlag)), euroCent(zuschlag)) : ""}
     ${zeile("Summe", euroCent(basis + zuschlag), "summe")}
     ${wahl.map(x => zeile(`${esc(x.name)} <small>zur Wahl</small>`, `+ ${euroCent(kalkExtraPreis(x, h))}`, "wahl")).join("")}
-    </tbody></table>${l.art !== "fest" && !h ? `<p class="mini-hinweis">Ohne Uhrzeiten rechnet die App mit ${l.stunden ? `den ${kalkStd(l.stunden)} Std. aus der Preisliste` : "dem Grundpreis"}.</p>` : ""}`;
+    </tbody></table><p class="mini-hinweis">Nach deiner Preisliste ${kalkJahrFuer(kalkPreisjahr(datum)) || kalkPreisjahr(datum)}.${l.art !== "fest" && !h
+      ? ` Ohne Uhrzeiten rechnet die App mit ${l.stunden ? `den ${kalkStd(l.stunden)} Std. aus der Preisliste` : "dem Grundpreis"}.` : ""}</p>`;
 }
 
 async function saErstellen() {
@@ -642,8 +667,8 @@ function kalkLeistungZuText(text, liste) {
    weicht deutlich ab (ab 5 % und 20 €) → [{name, ist, soll, jahr}]. Die Angebotspreise ändern sich dadurch nie. */
 function kalkVeraltet(a) {
   if (!kalk.daten || !a || a.status !== "offen" || !a.datum) return [];
-  const feier = veranstaltungAm(a) || a.datum, gilt = kalkJahrFuer(Number(feier.slice(0, 4)));
-  if (!gilt || gilt <= Number(a.datum.slice(0, 4))) return [];
+  const feier = veranstaltungAm(a) || a.datum, gilt = kalkJahrFuer(kalkPreisjahr(feier));
+  if (!gilt || gilt <= kalkPreisjahr(a.datum)) return [];
   const liste = kalk.daten.listen[gilt];
   return (a.positionen || []).filter(p => !p.optional && !p.nachlass && !p.zuschlag && !p.anzahlung_id && Number(p.preis) > 0).flatMap(p => {
     const l = kalkLeistungZuText(p.beschreibung, liste);

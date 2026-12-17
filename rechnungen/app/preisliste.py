@@ -12,7 +12,8 @@ Je Jahr (Tabelle preislisten, Spalte daten als JSON):
 - zuschlaege: Regeln wie in zuschlaege.py (Silvester, Feiertag …)
 - anfahrt:    {satz (€ je km), frei_km, hin_rueck}
 
-Es gilt die Liste des Jahres der Feier. Fehlt das Jahr, gilt die des letzten Jahres davor (sonst die nächste danach,
+Es gilt die Liste des Jahres der Feier. Seit 1.29 lässt sich das Preisjahr verschieben (Einstellung preise_ab_monat): bei
+„ab März“ gilt die Liste 2027 vom 1. März 2027 bis Ende Februar 2028. Fehlt das Jahr, gilt die des letzten Jahres davor (sonst die nächste danach,
 sonst die alten Einstellungen). Bereits geschriebene Angebote und Rechnungen ändern sich nie – die Liste macht nur Vorschläge.
 """
 import json
@@ -139,6 +140,23 @@ def standard(a=None):
                                  "hin_rueck": a.get("anfahrt_hin_rueck") is not False}, False)}
 
 
+def ab_monat(a=None):
+    """Seit 1.29: Ab welchem Monat gelten die neuen Preise? 1 = Januar (wie bis 1.28)."""
+    a = a if a is not None else db.get_settings()
+    try:
+        m = int(a.get("preise_ab_monat") or 1)
+    except (TypeError, ValueError):
+        return 1
+    return m if 1 <= m <= 12 else 1
+
+
+def preisjahr(tag, a=None):
+    """Zu welchem Preisjahr gehört dieser Tag (date oder „JJJJ-MM-TT“)? Bei „ab März“ gehört der 10.02.2028 zu 2027."""
+    if isinstance(tag, str):
+        tag = date.fromisoformat(tag[:10])
+    return tag.year if tag.month >= ab_monat(a) else tag.year - 1
+
+
 def alle():
     with db.connect() as con:
         return {r["jahr"]: pruefen(r["daten"], streng=False)
@@ -155,6 +173,18 @@ def jahr_fuer(jahr, jahre):
         return max(davor)
     danach = [j for j in jahre if j > jahr]
     return min(danach) if danach else None
+
+
+def zeitraum(jahr, a=None):
+    """(erster, letzter Tag) des Preisjahres."""
+    m = ab_monat(a)
+    ende = date(jahr + 1, m, 1) if m > 1 else date(jahr + 1, 1, 1)
+    return date(jahr, m, 1), date.fromordinal(ende.toordinal() - 1)
+
+
+def liste_am(tag, a=None):
+    """Preisliste, die für eine Feier an diesem Tag gilt."""
+    return liste_fuer(preisjahr(tag, a), a)
 
 
 def liste_fuer(jahr, a=None):
@@ -201,7 +231,7 @@ def _antwort():
     return jsonify({"listen": {str(j): d for j, d in alle().items()}, "standard": standard(a),
                     "bundesland": zuschlaege.land(a), "laender": list(zuschlaege.LAENDER.items()),
                     "wochentage": zuschlaege.WOCHENTAGE, "vorschlaege": zuschlaege.VORSCHLAEGE,
-                    "heute": date.today().isoformat()})
+                    "heute": date.today().isoformat(), "ab_monat": ab_monat(a)})
 
 
 def _jahr_ok(jahr):
@@ -230,6 +260,17 @@ def speichern(jahr):
         con.execute("INSERT INTO preislisten (jahr, daten, geaendert) VALUES (?, ?, ?) ON CONFLICT(jahr) DO UPDATE"
                     " SET daten = excluded.daten, geaendert = excluded.geaendert",
                     (jahr, json.dumps(liste, ensure_ascii=False), datetime.now().isoformat(timespec="seconds")))
+    return _antwort()
+
+
+@bp.put("/api/preislisten/ab-monat")
+def ab_monat_speichern():
+    """Seit 1.29: Monat, ab dem die neuen Preise gelten (Preisjahr = Geschäftsjahr)."""
+    d = request.get_json(silent=True)
+    m = d.get("ab_monat") if isinstance(d, dict) else None
+    if not isinstance(m, int) or isinstance(m, bool) or not 1 <= m <= 12:
+        return jsonify({"error": "Bitte einen Monat zwischen Januar und Dezember wählen"}), 400
+    db.save_settings({"preise_ab_monat": m})
     return _antwort()
 
 
@@ -353,6 +394,8 @@ def preisblatt(jahr):
     import pdf_stile
     from pdf import _logo
     absender = main.absender()
-    inhalt = pdf_stile.preisblatt(titel, jahr, abschnitte, hinweis, absender, _logo(absender))
+    von, bis = zeitraum(jahr, a)
+    gueltig = f"{von:%d.%m.%Y} – {bis:%d.%m.%Y}" if ab_monat(a) > 1 else None   # seit 1.29: verschobenes Preisjahr
+    inhalt = pdf_stile.preisblatt(titel, jahr, abschnitte, hinweis, absender, _logo(absender), gueltig)
     name = f"Preisblatt_{jahr}.pdf"
     return Response(inhalt, mimetype="application/pdf", headers={"Content-Disposition": f'inline; filename="{name}"'})

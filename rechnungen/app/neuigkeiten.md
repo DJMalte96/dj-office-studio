@@ -2,6 +2,11 @@
 
 Wird nach einem Update einmal in der App gezeigt. Je Version eine Überschrift „## x.y.z“ und Punkte mit „- “.
 
+## 1.29.0
+- **Preise ab März:** Im Preiskalkulator stellst du ein, ab welchem Monat deine neuen Preise gelten – z. B. bekommt eine Feier im Februar dann noch die alten Preise.
+- **Stundenlohn genauer:** Vorbereitung, Auf- und Abbau trägst du jetzt je Rechnungsposten ein – ein Kofferjob braucht weniger Aufbau als eine Hochzeit.
+- **Klickbare Hinweise:** Steht in einem Hinweis „unter ⚙ Einstellungen → …“, bringt dich ein Klick direkt dorthin.
+
 ## 1.28.0
 - **Rechnung nach der Feier:** Am Morgen nach einer Feier erinnert dich eine Benachrichtigung daran, die Rechnung zu schreiben.
 - **Kleinunternehmer-Grenze mit Vorschau:** Gebuchte Feiern zählen jetzt mit – so siehst du früh, ob du dieses Jahr über 25.000 € kommst.

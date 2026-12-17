@@ -488,7 +488,7 @@
           </div>
           <div class="card" data-thema="belege-re" id="kalk-verweis">
             <h2>Anfahrt und Zuschläge <span class="h2-sub">stehen seit 1.24 im Preiskalkulator – je Jahr</span></h2>
-            <p class="hint">Preis je Kilometer, Freikilometer und die Zuschläge für Silvester, Feiertage &amp; Co. pflegst du jetzt zusammen mit deinen Preisen unter Angebote → Preiskalkulator.</p>
+            <p class="hint">Preis je Kilometer, Freikilometer und die Zuschläge für Silvester, Feiertage &amp; Co. pflegst du jetzt zusammen mit deinen Preisen unter <button type="button" class="gehe" data-gehe="preise">Angebote → Preiskalkulator</button>.</p>
             <button type="button" class="small secondary" data-tab-sprung="preise">Zum Preiskalkulator</button>
           </div>
           <div class="card" data-thema="belege">
@@ -498,7 +498,7 @@
               <input name="belege_ordner" placeholder="/share/belege"></label>
             <label class="inline"><input type="checkbox" name="belege_ordner_verschieben">
               Eingelesene Dateien in den Unterordner „übernommen“ verschieben <span class="opt">(aus = nur lesen, z. B. für die Ablage von Paperless)</span></label>
-            <p class="mini-hinweis belege-ordner-hinweis">Alles, was in diesem Ordner landet (PDFs, E-Rechnungen, Fotos, Mails), erscheint unter Finanzen → Ausgaben bei „Neu – bitte prüfen“. Praktisch mit Scanner-Apps, Cloud-Ordnern oder Mail-Regeln. Mit <code>*</code> im Pfad werden mehrere Ordner gelesen, z. B. <code>…/DJ/*/Ausgaben</code> für alle Jahre.</p>
+            <p class="mini-hinweis belege-ordner-hinweis">Alles, was in diesem Ordner landet (PDFs, E-Rechnungen, Fotos, Mails), erscheint unter <button type="button" class="gehe" data-gehe="ausgaben">Finanzen → Ausgaben</button> bei „Neu – bitte prüfen“. Praktisch mit Scanner-Apps, Cloud-Ordnern oder Mail-Regeln. Mit <code>*</code> im Pfad werden mehrere Ordner gelesen, z. B. <code>…/DJ/*/Ausgaben</code> für alle Jahre.</p>
             <div class="row nachlesen-zeile">
               <button type="button" class="small secondary" id="nachlesen-starten">Alle Belege neu auslesen</button>
               <span class="hint" id="nachlesen-status">Lieferant, Beschreibung und Kategorie mit der aktuellen Erkennung – selbst Eingetragenes bleibt, jede Änderung lässt sich zurücknehmen.</span>
@@ -596,7 +596,7 @@
             <label>Aufbau <span class="opt">(Std.)</span><input name="aufwand_aufbau" inputmode="decimal"></label>
             <label>Abbau <span class="opt">(Std.)</span><input name="aufwand_abbau" inputmode="decimal"></label>
           </div>
-          <p class="hint">Gilt für jeden Auftritt, bei dem du nichts Eigenes einträgst (Finanzen → Dein Stundenlohn → ⏱ Zeiten). Die Spielzeit kommt aus den Uhrzeiten der Rechnung, die Fahrzeit aus den Kilometern der Fahrt (60 km/h).</p>
+          <p class="hint">Standard für jeden Auftritt, bei dem du nichts Eigenes einträgst (Finanzen → Dein Stundenlohn → ⏱ Zeiten). Braucht ein Anlass weniger oder mehr Zeit – z. B. Kofferjob –, trägst du das beim <button type="button" class="gehe" data-gehe="textbausteine">Rechnungsposten</button> ein. Die Spielzeit kommt aus den Uhrzeiten der Rechnung, die Fahrzeit aus den Kilometern der Fahrt (60 km/h).</p>
         </div>
         <div class="card" id="datev-karte" data-thema="fahrten">
           <h2>Steuerberater &amp; DATEV <span class="h2-sub">Export per Mail und Buchungsstapel unter EÜR &amp; Export</span></h2>
@@ -631,7 +631,7 @@
             <div>
               <label>Startadresse der Fahrten <span class="opt">(leer = Absenderadresse)</span><input name="startadresse" placeholder="z. B. Lager, Musterweg 5, 12345 Musterstadt"></label>
               <label class="inline"><input type="checkbox" name="kartendienst"> Strecke automatisch berechnen (OpenStreetMap)</label>
-              <p class="hint">Dafür werden Start- und Zieladresse an die Kartendienste von OpenStreetMap übertragen – keine Namen, keine Beträge. Ohne Häkchen trägst du die Kilometer unter Finanzen → Fahrten selbst ein.</p>
+              <p class="hint">Dafür werden Start- und Zieladresse an die Kartendienste von OpenStreetMap übertragen – keine Namen, keine Beträge. Ohne Häkchen trägst du die Kilometer unter <button type="button" class="gehe" data-gehe="fahrten">Finanzen → Fahrten</button> selbst ein.</p>
             </div>
           </div>
         </div>
@@ -724,7 +724,7 @@
             <button type="button" class="small secondary" id="pf-jetzt">Jetzt abholen</button>
           </div>
         </div>
-        <div class="card" data-thema="sicherung">
+        <div class="card" id="sicherung-karte" data-thema="sicherung">
           <h2>Datensicherung &amp; Export</h2>
           <div class="grid2 sicherung">
             <div>
@@ -1131,7 +1131,8 @@
       </div>
       <div class="card" id="stunden-karte" hidden>
         <h2>Dein Stundenlohn <span class="h2-sub" id="stunden-schnitt"></span></h2>
-        <p class="hint">Was je Stunde Arbeit übrig bleibt: Gage ohne Umsatzsteuer minus Fahrtkosten, geteilt durch alle Stunden – Spielzeit, Vorbereitung, Auf- und Abbau, Fahrt. Vorbereitung, Auf- und Abbau sind geschätzt (⚙ Einstellungen → Finanzen &amp; Fahrten), bis du mit ⏱ Zeiten deine echten einträgst. Nur zur Orientierung – zählt nicht in der EÜR.</p>
+        <p class="hint">Was je Stunde Arbeit übrig bleibt: Gage ohne Umsatzsteuer minus Fahrtkosten, geteilt durch alle Stunden – Spielzeit, Vorbereitung, Auf- und Abbau, Fahrt. Vorbereitung, Auf- und Abbau sind geschätzt, bis du mit ⏱ Zeiten deine echten einträgst. Nur zur Orientierung – zählt nicht in der EÜR.</p>
+        <p class="hint stunden-wo">Geschätzte Zeiten ändern: je Anlass unter <button type="button" class="gehe" data-gehe="textbausteine">Stammdaten → Rechnungsposten</button> (z. B. Kofferjob mit kürzerem Aufbau als Hochzeit), sonst gilt der Standard unter <button type="button" class="gehe" data-gehe="einstellungen" data-thema="fahrten" data-ziel="#aufwand-karte">⚙ Einstellungen → Finanzen &amp; Fahrten</button>.</p>
         <table class="list stunden-tabelle"><thead><tr><th>Feier</th><th>Kunde</th><th class="num">Gage</th><th class="num">Stunden</th><th class="num">pro Stunde</th><th></th></tr></thead>
           <tbody id="stunden-body"></tbody></table>
       </div>
@@ -1168,9 +1169,9 @@
             <button type="button" class="secondary" id="euer-datev">DATEV-Export …</button>
             <button type="button" class="secondary" id="euer-stb">✉ An Steuerberater senden …</button>
             <button type="button" class="secondary" id="euer-bp" title="Tabellen mit Beschreibung (index.xml) nach dem Standard des Finanzamts, Rechnungen und Belege">⇩ Für die Betriebsprüfung</button>
-            <p class="mini-hinweis">Der DATEV-Buchungsstapel ist für Steuerberater, die mit DATEV arbeiten: Er liest ihn direkt ein, statt abzutippen – auf Wunsch mit allen Belegen. Vorher siehst du jede Buchung mit ihren Konten. Berater- und Mandantennummer trägst du unter ⚙ Einstellungen → Finanzen &amp; Fahrten ein; dann liegt er auch im Export (Ordner „DATEV“).</p>
+            <p class="mini-hinweis">Der DATEV-Buchungsstapel ist für Steuerberater, die mit DATEV arbeiten: Er liest ihn direkt ein, statt abzutippen – auf Wunsch mit allen Belegen. Vorher siehst du jede Buchung mit ihren Konten. Berater- und Mandantennummer trägst du unter <button type="button" class="gehe" data-gehe="einstellungen" data-thema="fahrten" data-ziel="#datev-karte">⚙ Einstellungen → Finanzen &amp; Fahrten</button> ein; dann liegt er auch im Export (Ordner „DATEV“).</p>
             <p class="mini-hinweis">„Für die Betriebsprüfung“: Kommt eine Prüfung vom Finanzamt, möchte es die Daten oft als Datei (Datenträgerüberlassung). Das Paket enthält alle Rechnungen, Zahlungen, Ausgaben und Fahrten des Jahres als Tabellen mit Beschreibung (index.xml nach dem Beschreibungsstandard), die Rechnungen als PDF und die Belege.</p>
-            <p class="mini-hinweis">Derselbe Export steht auch unter ⚙ Einstellungen → Datensicherung &amp; Export.</p>
+            <p class="mini-hinweis">Derselbe Export steht auch unter <button type="button" class="gehe" data-gehe="einstellungen" data-thema="sicherung" data-ziel="#sicherung-karte">⚙ Einstellungen → Datensicherung &amp; Export</button>.</p>
           </div>
           <div class="card" id="vd-karte">
             <h2>Verfahrensdokumentation <span class="h2-sub">beschreibt, wie du deine Buchführung machst (GoBD)</span></h2>
@@ -1463,7 +1464,7 @@
       <div id="versand-wa" class="hidden">
         <label>Handynummer <span class="opt">(leer lassen = Kontakt in WhatsApp auswählen)</span><input id="wa-nummer" type="tel" inputmode="tel" placeholder="z. B. 0170 1234567"></label>
         <label class="inline hidden" id="wa-speichern-label"><input type="checkbox" id="wa-speichern" checked> Nummer beim Kunden speichern</label>
-        <label>Text <span class="opt">(Vorlage unter ⚙ Einstellungen → E-Mail-Versand)</span><textarea id="wa-text" rows="6"></textarea></label>
+        <label>Text <span class="opt">(Vorlage unter <button type="button" class="gehe" data-gehe="einstellungen" data-thema="mail" data-ziel="[name=wa_text_rechnung]">⚙ Einstellungen → E-Mail-Versand</button>)</span><textarea id="wa-text" rows="6"></textarea></label>
         <div class="versand-anhaenge" id="wa-anhaenge"></div>
         <p class="hint" id="wa-hinweis"></p>
         <div class="wa-bestaetigen hidden" id="wa-bestaetigen">
@@ -1516,7 +1517,7 @@
       <h2 id="nachfrage-titel">Nachfrage zum Angebot</h2>
       <p class="hint" id="nachfrage-info"></p>
       <p id="nachfrage-nicht-eingerichtet" class="hinweis-box hidden">Der E-Mail-Versand ist noch nicht eingerichtet –
-        unter ⚙ Einstellungen → E-Mail-Versand dein Postfach eintragen. Den Text kannst du trotzdem kopieren (unten).</p>
+        <button type="button" class="gehe" data-gehe="einstellungen" data-thema="mail" data-ziel="#mail-karte">unter ⚙ Einstellungen → E-Mail-Versand</button> dein Postfach eintragen. Den Text kannst du trotzdem kopieren (unten).</p>
       <div id="nachfrage-mail">
         <label>An <span class="opt">(mehrere mit Komma trennen)</span><input id="nachfrage-an" type="text" inputmode="email"></label>
         <label>Betreff<input id="nachfrage-betreff"></label>
@@ -1767,7 +1768,7 @@
   <dialog id="schnell-dialog" class="dialog">
     <form method="dialog" autocomplete="off">
       <h2>Schnell-Angebot</h2>
-      <p class="hint">Aus deiner Preisliste – es gilt die Liste des Jahres der Feier. Kunde und Ort trägst du danach im Angebot ein.</p>
+      <p class="hint">Aus deiner Preisliste – es gilt die Liste zum Tag der Feier. Kunde und Ort trägst du danach im Angebot ein.</p>
       <div class="sa-felder">
         <label>Tag der Feier <input type="date" id="sa-datum"></label>
         <label>Leistung <select id="sa-leistung"></select></label>
@@ -1788,7 +1789,7 @@
           <input id="mahn-basis" inputmode="decimal" maxlength="6"></label>
         <label class="inline"><input type="checkbox" id="mahn-firma"> Kunde ist ein Unternehmen – 9 statt 5 Prozentpunkte über dem Basiszinssatz, dazu 40 € Pauschale</label>
         <p class="mahn-vorschau" id="mahn-vorschau" role="status"></p>
-        <p class="mini-hinweis">Zinsen laufen ab dem Tag nach der Frist aus der Zahlungserinnerung. Zahlt der Kunde Zinsen oder Pauschale, trägst du sie unter Finanzen → EÜR als sonstige Einnahme ein.</p>
+        <p class="mini-hinweis">Zinsen laufen ab dem Tag nach der Frist aus der Zahlungserinnerung. Zahlt der Kunde Zinsen oder Pauschale, trägst du sie unter <button type="button" class="gehe" data-gehe="euer" data-ziel="#einnahme-neu">Finanzen → EÜR &amp; Export</button> als sonstige Einnahme ein.</p>
       </div>
       <div class="actions"><button type="button" class="secondary" data-mahn="zu">Abbrechen</button><button type="button" data-mahn="ok" id="mahn-ok">Erstellen</button></div>
     </form>

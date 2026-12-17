@@ -2,7 +2,7 @@
 
 Stunden = Spielzeit (aus den Uhrzeiten der Rechnung) + Vorbereitung + Aufbau + Abbau + Fahrzeit (aus den Kilometern der
 Fahrt: Tempo der Route laut Kartendienst, sonst 60 km/h). Vorbereitung, Aufbau und Abbau kommen aus den Einstellungen, solange man für einen Auftritt nichts
-eigenes einträgt. Grundlage ist der Rechnungsbetrag ohne Umsatzsteuer und ohne verrechnete Anzahlungen (die Gage ganz),
+eigenes einträgt – seit 1.29 zuerst vom passenden Rechnungsposten (Kofferjob: kurzer Aufbau), sonst aus den Einstellungen. Grundlage ist der Rechnungsbetrag ohne Umsatzsteuer und ohne verrechnete Anzahlungen (die Gage ganz),
 abzüglich der Fahrtkosten (Kilometer × Satz). Nur zur eigenen Orientierung – zählt nirgends in EÜR oder Export.
 """
 import re
@@ -47,8 +47,26 @@ def standard(a):
             "abbau": float(a.get("aufwand_abbau") or 0)}
 
 
+def _muster(tb):
+    """Text-Vorlage des Rechnungspostens als Muster – {von}/{bis} passen auf Uhrzeiten (wie tbMuster in app.js)."""
+    teile = re.split(r"\{(?:von|bis)\}", tb.get("text") or "")
+    return re.compile("^" + r"(\d{1,2}:\d{2})".join(re.escape(t) for t in teile) + "$")
+
+
+def posten_zu(positionen, bausteine):
+    """Rechnungsposten der ersten Leistungs-Position: Vorlage passt genau, sonst steht die Bezeichnung im Text."""
+    for p in positionen:
+        t = (p.get("beschreibung") or "").strip()
+        if not t or p.get("anzahlung_id") or re.match(r"(Anzahlung|abzüglich Anzahlung)\b", t):
+            continue
+        return (next((tb for tb in bausteine if tb.get("text") and _muster(tb).match(t)), None)
+                or next((tb for tb in bausteine if tb.get("titel") and tb["titel"].lower() in t.lower()), None))
+    return None
+
+
 def _auftritte(con, a, jahr=None, ids=None):
     std = standard(a)
+    bausteine = [dict(r) for r in con.execute("SELECT * FROM textbausteine ORDER BY length(titel) DESC")]
     eingetragen = {r["rechnung_id"]: dict(r) for r in con.execute("SELECT * FROM aufwand")}
     fahrten, ohne_zeit = {}, []   # rechnung_id → (km, Kosten, Stunden, Route?)
     for f in con.execute("SELECT rechnung_id, start, ziel, km_einfach, hin_zurueck, km_satz FROM fahrten"
@@ -74,7 +92,9 @@ def _auftritte(con, a, jahr=None, ids=None):
             continue
         km, fahrtkosten, fahrzeit, route = fahrten.get(r["id"], (0.0, 0.0, 0.0, False))
         e = eingetragen.get(r["id"], {})
-        vorschlag = {"spiel": spielzeit(pos), **std, "fahrt": _viertel(fahrzeit) if km else 0.0}
+        tb = posten_zu(pos, bausteine) or {}
+        je_posten = {k: tb[f"aufwand_{k}"] for k in std if tb.get(f"aufwand_{k}") is not None}
+        vorschlag = {"spiel": spielzeit(pos), **std, **je_posten, "fahrt": _viertel(fahrzeit) if km else 0.0}
         eigen = sorted(k for k in TEILE if e.get(k) is not None)
         geschaetzt = {k for k in TEILE if e.get(k) is None}
         werte = vorschlag | {k: e[k] for k in eigen}
@@ -85,7 +105,7 @@ def _auftritte(con, a, jahr=None, ids=None):
         out.append({"rechnung_id": r["id"], "nummer": r["nummer"], "datum": tag, "kunde": (r.get("kunde") or {}).get("name", ""),
                     "anlass": _anlass(pos), "gage": gage, "fahrtkosten": round(fahrtkosten, 2), "km": round(km, 1), "fahrzeit_route": bool(km and route),
                     "stunden": werte, "summe_stunden": stunden, "geschaetzt": sorted(geschaetzt - {"spiel", "fahrt"}),
-                    "eigen": eigen, "vorschlag": vorschlag,
+                    "eigen": eigen, "vorschlag": vorschlag, "posten": tb.get("titel") if je_posten else None,
                     "pro_stunde": round(rest / stunden, 2) if stunden else None})
     if ohne_zeit and a.get("kartendienst"):   # Strecken von vor 1.19: Fahrzeit im Hintergrund nachholen
         import finanzen

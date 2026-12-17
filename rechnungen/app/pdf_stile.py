@@ -661,7 +661,7 @@ def _kopf_blatt(pdf, titel, daten, einleitung):
     return pdf.absatz(L, 55, W, 5, einleitung, ("Inter", "", 10), GRAU) + 5
 
 
-def preisblatt(titel, jahr, abschnitte, hinweis, absender, logo=None):
+def preisblatt(titel, jahr, abschnitte, hinweis, absender, logo=None, gueltig=None):
     """abschnitte: [{titel, zeilen: [{titel, unter, betrag}]}] – im Stil der Rechnungen (beim Stil „bisher“: klassisch)."""
     stil = absender.get("pdf_stil") if absender.get("pdf_stil") in ("klassisch", "kraeftig", "farbig") else "klassisch"
     heute = date.today().isoformat()
@@ -670,7 +670,7 @@ def preisblatt(titel, jahr, abschnitte, hinweis, absender, logo=None):
     kontakt = [x for x in (absender.get("telefon"), absender.get("mail_antwort_an") or absender.get("absender_email")) if x]
     if kontakt:
         einleitung += " Anfragen gerne an: " + " · ".join(kontakt)
-    daten = [("Preise", str(jahr)), ("Stand", basis.fmt_date_lang(heute))]
+    daten = [("Gültig", gueltig) if gueltig else ("Preise", str(jahr)), ("Stand", basis.fmt_date_lang(heute))]
 
     def bauen(seitenzahl):
         pdf = StilPDF(absender, stil, heute, ku, "de", logo, seitenzahl)

@@ -749,6 +749,10 @@ def init():
         for spalte in ("bewirtung_anlass", "bewirtung_personen", "geschenk_empfaenger"):
             if spalte not in {r["name"] for r in con.execute("PRAGMA table_info(ausgaben)")}:
                 con.execute(f"ALTER TABLE ausgaben ADD COLUMN {spalte} TEXT")
+        # seit 1.29: Zeitaufwand je Rechnungsposten (Kofferjob braucht weniger Aufbau als Hochzeit) – NULL = Einstellungen
+        for spalte in ("aufwand_vorbereitung", "aufwand_aufbau", "aufwand_abbau"):
+            if spalte not in {r["name"] for r in con.execute("PRAGMA table_info(textbausteine)")}:
+                con.execute(f"ALTER TABLE textbausteine ADD COLUMN {spalte} REAL")
         _trigger_anlegen(con)
         _verlauf_trigger(con)
         _protokoll_trigger(con)
@@ -766,7 +770,8 @@ def rows(cur):
 
 TABLES = {
     "kunden": ["name", "zusatz", "strasse", "plz", "ort", "email", "telefon", "leitweg_id"],   # telefon seit 1.17, leitweg_id seit 1.27
-    "textbausteine": ["titel", "text", "preis", "grundpreis", "grundstunden", "stundensatz"],
+    "textbausteine": ["titel", "text", "preis", "grundpreis", "grundstunden", "stundensatz",
+                      "aufwand_vorbereitung", "aufwand_aufbau", "aufwand_abbau"],   # aufwand_* seit 1.29
     "zahlungsbedingungen": ["titel", "text", "sortierung"],
     "aufgaben": ["titel", "faellig", "erledigt"],
 }

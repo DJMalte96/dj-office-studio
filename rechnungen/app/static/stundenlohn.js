@@ -32,7 +32,8 @@ $("#stunden-body").addEventListener("click", e => {
 function zeitDialog(x) {
   std.aktuell = x;
   $("#aw-info").textContent = `${x.nummer} · ${fmtDate(x.datum)} · ${x.kunde}${x.anlass ? ` · ${x.anlass}` : ""}`
-    + (x.km ? ` · ${stdZahl(x.km)} km, Fahrzeit ${x.fahrzeit_route ? "laut Route" : "geschätzt (60 km/h)"}` : "");
+    + (x.km ? ` · ${stdZahl(x.km)} km, Fahrzeit ${x.fahrzeit_route ? "laut Route" : "geschätzt (60 km/h)"}` : "")
+    + ` · Vorschläge ${x.posten ? `vom Rechnungsposten „${x.posten}“` : "aus den Einstellungen"}`;   // seit 1.29
   $$("#aufwand-dialog [data-aw]").forEach(i => {
     const k = i.dataset.aw;
     i.value = x.eigen.includes(k) ? stdZahl(x.stunden[k]) : "";

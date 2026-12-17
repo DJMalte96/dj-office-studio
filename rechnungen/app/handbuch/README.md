@@ -305,6 +305,8 @@ Im **Preiskalkulator** (Angebote → Preiskalkulator) legst du je Jahr fest, wan
 
 Unter **Angebote → Preiskalkulator** steht deine Preisliste – nur für dich, Kunden sehen sie nicht. Oben wählst du das **Jahr**; es gilt immer das **Jahr der Feier**: Eine Hochzeit im Juni 2027 bekommt die Preise 2027, auch wenn du das Angebot schon 2026 schreibst. Gibt es für ein Jahr keine eigene Liste, gilt die des letzten Jahres davor. Gespeichert wird beim Tippen.
 
+**Neue Preise ab einem Monat deiner Wahl:** Neben den Jahren stellst du ein, ab wann die neuen Preise gelten (Standard: Januar). Bei **März** gilt die Liste 2027 vom 1. März 2027 bis 29. Februar 2028 – eine Feier im Februar 2028 bekommt noch die Preise 2027. Danach richten sich Preisvorschlag, Extras, Anfahrt, Überstunden, Zuschläge und das Schnell-Angebot; das Preisblatt zeigt dann „Gültig 01.03.2027 – 29.02.2028“.
+
 - **Leistungen** mit Preisart:
   - **Grundpreis + Überstunden** – z. B. Hochzeit 900 € inkl. 6 Std., jede weitere Stunde 90 €,
   - **Stundenweise** – z. B. 85 € je Std., mindestens 3 Std.,
@@ -512,6 +514,8 @@ Ist ein Kunde doppelt angelegt – ein Tippfehler im Namen oder ein anderer Orts
 
 Unter **Stammdaten → Rechnungsposten** neue Rechnungsposten (z. B. Hochzeit) anlegen. Ohne eigene Text-Vorlage wird `DJ – Tätigkeit <Bezeichnung> – {von} Uhr bis {bis} Uhr` verwendet; `{von}` und `{bis}` werden durch die Uhrzeiten ersetzt.
 
+Unter **Zeitaufwand für deinen Stundenlohn** trägst du je Rechnungsposten Vorbereitung, Aufbau und Abbau in Stunden ein – ein Kofferjob braucht weniger als eine Hochzeit. Leer = Standard aus den Einstellungen. Der Stundenlohn erkennt den Rechnungsposten am Text der Position (Vorlage oder Bezeichnung).
+
 ### Alte Rechnungen und Angebote importieren
 
 Unter **Rechnungen** (Archiv) auf **Alte Rechnungen importieren** bzw. unter **Angebote** auf **Alte Angebote importieren** klicken und PDFs hineinziehen – gemischt möglich. Danach auswählen, welche Empfänger, Rechnungsposten, Rechnungen und Angebote übernommen werden. Erkannt werden PDFs mit echtem Text, die so aufgebaut sind wie die PDFs der App (Absenderzeile mit „|“, Adresse, „Rechnung Nr.“ bzw. „Angebot“, Tabelle, „Gesamt“ – die Zeile „Gesamt“ darf auch fehlen, und beim Empfänger reicht der Name ohne Anschrift). Aufzählungen in einer Position („- DJ Tisch“) behalten ihre Zeilenumbrüche. Eingescannte Dokumente werden nicht unterstützt.
@@ -551,7 +555,7 @@ Unter der Übersicht steht die Karte **Dein Stundenlohn**: je Auftritt die Gage 
 
 - **Spielzeit** – aus den Uhrzeiten der Rechnung („19:00 Uhr bis 1:00 Uhr“); Rechnungen ohne Uhrzeit (z. B. Technikverleih) zählen nicht,
 - **Fahrt** – aus der Strecke: mit der Fahrzeit laut Kartendienst, sonst mit 60 km/h geschätzt,
-- **Vorbereitung, Aufbau, Abbau** – aus ⚙ Einstellungen → Finanzen & Fahrten → **Zeitaufwand je Auftritt** (Standard 2 / 1,5 / 1 Stunde).
+- **Vorbereitung, Aufbau, Abbau** – vom passenden **Rechnungsposten**, wenn dort Zeiten stehen (z. B. Kofferjob mit 0,25 Std. Aufbau), sonst aus ⚙ Einstellungen → Finanzen & Fahrten → **Zeitaufwand je Auftritt** (Standard 2 / 1,5 / 1 Stunde). Beide Stellen sind im Hinweis der Karte verlinkt.
 
 Mit **⏱ Zeiten** trägt man für einen Auftritt die echten Stunden ein (leer = Vorschlag); die Vorschau rechnet sofort mit. In der Kundenakte steht der Stundenlohn hinter jeder Rechnung. Der Stundenlohn ist nur zur eigenen Orientierung und zählt nirgends in EÜR oder Export.
 
