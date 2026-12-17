@@ -252,4 +252,4 @@ jobs:
             Windows: die Datei „…-Windows-Setup.exe“ laden und ausführen (Startmenü, Desktop-Verknüpfung, Deinstallation unter Apps).
             Mac: „…-macOS-AppleSilicon.zip“ (M1 und neuer) bzw. „…-macOS-Intel.zip“.
             Installation und Hinweise: siehe README, Abschnitt „Ohne Home Assistant (Windows / Mac)“.
-            Neu hier? Das Schnelleinstieg-Video (2½ Minuten): https://github.com/DJMalte96/dj-office-studio/blob/main/DJ-Office-Studio-Schnelleinstieg.mp4
+            Neu hier? Das Schnelleinstieg-Video (2½ Minuten): https://djmalte96.github.io/dj-office-studio/

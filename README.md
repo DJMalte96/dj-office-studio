@@ -6,7 +6,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 
 ![Screenshot: Rechnung erstellen](docs/bilder/rechnungseditor.png)
 
-**▶ Neu hier? Das [Schnelleinstieg-Video](https://github.com/DJMalte96/dj-office-studio/blob/main/DJ-Office-Studio-Schnelleinstieg.mp4) zeigt in zweieinhalb Minuten Einrichtung, Angebot, Rechnung und Finanzen.**
+**▶ Neu hier? Das [Schnelleinstieg-Video](https://djmalte96.github.io/dj-office-studio/) zeigt in zweieinhalb Minuten Einrichtung, Angebot, Rechnung und Finanzen.**
 
 ## Inhalt
 
@@ -222,9 +222,9 @@ Auf dem **Handy** wandert das Menü nach unten in Daumenreichweite: **Start, Rec
 
 In zweieinhalb Minuten von der Einrichtung bis zur EÜR: Einrichtung beim ersten Start, Preiskalkulator und Schnell-Angebot, Rechnung mit Preis-Spickzettel, Ausgaben, Finanzen und Export für den Steuerberater – mit Untertiteln, ohne Ton, alle Daten erfunden.
 
-[![Schnelleinstieg-Video: DJ Office Studio in zweieinhalb Minuten](docs/bilder/schnelleinstieg-video.png)](https://github.com/DJMalte96/dj-office-studio/blob/main/DJ-Office-Studio-Schnelleinstieg.mp4)
+[![Schnelleinstieg-Video: DJ Office Studio in zweieinhalb Minuten](docs/bilder/schnelleinstieg-video.png)](https://djmalte96.github.io/dj-office-studio/)
 
-**[▶ Video ansehen](https://github.com/DJMalte96/dj-office-studio/blob/main/DJ-Office-Studio-Schnelleinstieg.mp4)** (MP4, 2½ Minuten)
+**[▶ Video ansehen](https://djmalte96.github.io/dj-office-studio/)** (2½ Minuten, läuft im Browser)
 
 ### Einrichtung beim ersten Start
 
