@@ -6,7 +6,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 
 ![Screenshot: Rechnung erstellen](docs/bilder/rechnungseditor.png)
 
-**▶ Neu hier? Das [Schnelleinstieg-Video](https://djmalte96.github.io/dj-office-studio/) zeigt in zweieinhalb Minuten Einrichtung, Angebot, Rechnung und Finanzen.**
+**▶ Neu hier? Das [Schnelleinstieg-Video](https://djmalte96.github.io/dj-office-studio/) zeigt in zweieinhalb Minuten Einrichtung, Angebot, Rechnung und Finanzen – das [komplette Tutorial](https://djmalte96.github.io/dj-office-studio/#tutorial) erklärt mit Sprecher das ganze Programm in Kapiteln.**
 
 ## Inhalt
 
@@ -21,6 +21,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - [Installation: Windows / Mac](#ohne-home-assistant-windows--mac)
 - [Desktop-App aktualisieren](#desktop-app-aktualisieren)
 - [Schnelleinstieg-Video](#schnelleinstieg-video)
+- [Video-Tutorial](#video-tutorial)
 - [Einrichtung beim ersten Start](#einrichtung-beim-ersten-start)
 - [Rundgang](#rundgang)
 - [Startseite](#start)
@@ -225,6 +226,14 @@ In zweieinhalb Minuten von der Einrichtung bis zur EÜR: Einrichtung beim ersten
 [![Schnelleinstieg-Video: DJ Office Studio in zweieinhalb Minuten](docs/bilder/schnelleinstieg-video.png)](https://djmalte96.github.io/dj-office-studio/)
 
 **[▶ Video ansehen](https://djmalte96.github.io/dj-office-studio/)** (2½ Minuten, läuft im Browser)
+
+### Video-Tutorial
+
+Das ganze Programm Kapitel für Kapitel – mit Sprecher und Untertiteln: Einrichtung, Rundgang, Kunden und Rechnungsposten, Preiskalkulator, Angebote, Verträge mit Unterschrift, Rechnungen, Zahlungen und Mahnungen, Ausgaben und Belege, Anschaffungen und Fahrten, Finanzen und Steuer, EÜR und Export, Unterlagen, Einstellungen und Sicherung, Handy und Hilfe. Unter dem Video lässt sich jedes Kapitel direkt anspringen. Alle Daten sind erfunden.
+
+[![Video-Tutorial: das ganze Programm in Kapiteln](docs/bilder/tutorial-video.png)](https://djmalte96.github.io/dj-office-studio/#tutorial)
+
+**[▶ Tutorial ansehen](https://djmalte96.github.io/dj-office-studio/#tutorial)** (mit Kapiteln, läuft im Browser)
 
 ### Einrichtung beim ersten Start
 

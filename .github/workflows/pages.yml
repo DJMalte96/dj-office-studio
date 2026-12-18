@@ -1,5 +1,5 @@
-# Seit 1.29: Webseite mit dem Schnelleinstieg-Video (GitHub spielt MP4 aus dem Repo nicht ab).
-# Veröffentlicht nur docs/seite/index.html, das Video, das Vorschaubild und das Logo – nicht den Rest von docs/.
+# Seit 1.29: Webseite mit dem Schnelleinstieg-Video (GitHub spielt MP4 aus dem Repo nicht ab), seit 1.30 auch mit dem Tutorial.
+# Veröffentlicht nur docs/seite (Seite, Kapitel-Skript, Kapitel), die Videos, die Vorschaubilder und das Logo – nicht den Rest von docs/.
 name: Video-Seite
 
 on:
@@ -7,8 +7,10 @@ on:
     branches: [main]
     paths:
       - DJ-Office-Studio-Schnelleinstieg.mp4
+      - DJ-Office-Studio-Tutorial.mp4
       - docs/seite/**
       - docs/bilder/schnelleinstieg-video.png
+      - docs/bilder/tutorial-video.png
       - .github/workflows/pages.yml
   workflow_dispatch:
 
@@ -32,9 +34,10 @@ jobs:
       - name: Seite zusammenstellen
         run: |
           mkdir _site
-          cp docs/seite/index.html _site/
-          cp DJ-Office-Studio-Schnelleinstieg.mp4 _site/
+          cp docs/seite/index.html docs/seite/kapitel.js docs/seite/tutorial-kapitel.json _site/
+          cp DJ-Office-Studio-Schnelleinstieg.mp4 DJ-Office-Studio-Tutorial.mp4 _site/
           cp docs/bilder/schnelleinstieg-video.png _site/vorschau.png
+          cp docs/bilder/tutorial-video.png _site/tutorial-vorschau.png
           cp rechnungen/logo.png _site/logo.png
           ls -la _site
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3

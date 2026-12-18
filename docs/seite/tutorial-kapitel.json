@@ -1,0 +1,62 @@
+[
+ {
+  "start": 22.7,
+  "titel": "Einrichtung"
+ },
+ {
+  "start": 100.5,
+  "titel": "Rundgang durch die App"
+ },
+ {
+  "start": 150.5,
+  "titel": "Kunden & Rechnungsposten"
+ },
+ {
+  "start": 194.8,
+  "titel": "Preiskalkulator"
+ },
+ {
+  "start": 244.8,
+  "titel": "Angebote"
+ },
+ {
+  "start": 308.5,
+  "titel": "Verträge"
+ },
+ {
+  "start": 362.6,
+  "titel": "Rechnungen"
+ },
+ {
+  "start": 412.7,
+  "titel": "Zahlungen & Mahnungen"
+ },
+ {
+  "start": 465.5,
+  "titel": "Ausgaben & Belege"
+ },
+ {
+  "start": 522.9,
+  "titel": "Anschaffungen & Fahrten"
+ },
+ {
+  "start": 565.4,
+  "titel": "Finanzen & Steuer"
+ },
+ {
+  "start": 610.6,
+  "titel": "EÜR & Export"
+ },
+ {
+  "start": 650.5,
+  "titel": "Unterlagen"
+ },
+ {
+  "start": 672.2,
+  "titel": "Einstellungen & Sicherung"
+ },
+ {
+  "start": 719.7,
+  "titel": "Handy & Hilfe"
+ }
+]

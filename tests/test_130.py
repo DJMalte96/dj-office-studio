@@ -61,3 +61,13 @@ def test_handy_layout_regeln():
     assert ".aufwand-felder, .datev-felder { flex-wrap: wrap; }" in css
     assert "#jahre-tabelle { overflow-x: auto; }" in css
     assert ".zs-zeile" not in css   # alte Zuschläge-Karte (bis 1.23) – seit 1.24 im Preiskalkulator
+
+
+def test_tutorial_ist_verlinkt_und_hat_kapitel():
+    import json
+    root = STATIC.parents[2]
+    assert "https://djmalte96.github.io/dj-office-studio/#tutorial" in (root / "README.md").read_text(encoding="utf-8")
+    seite = (root / "docs" / "seite" / "index.html").read_text(encoding="utf-8")
+    assert 'src="DJ-Office-Studio-Tutorial.mp4"' in seite and '<script src="kapitel.js">' in seite and "<script>" not in seite
+    kapitel = json.loads((root / "docs" / "seite" / "tutorial-kapitel.json").read_text(encoding="utf-8"))
+    assert len(kapitel) == 15 and all(a["start"] < b["start"] for a, b in zip(kapitel, kapitel[1:]))

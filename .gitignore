@@ -21,3 +21,6 @@ sicherungen/
 # Echte Beispiel-Mails (persönliche Daten) – nie committen; bereinigte Testfälle liegen unter tests/
 Beispielmails/
 beispielmails/
+
+# Tutorial-Sprecher: Stimme und gesprochene Sätze (docs/video/tutorial.py)
+docs/video/.stimme/

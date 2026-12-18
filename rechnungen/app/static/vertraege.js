@@ -147,7 +147,7 @@ function felderFuellen() {
   $("#vt-gesperrt").classList.toggle("hidden", !gesperrt);
   $("#vt-gesperrt").innerHTML = v.status === "verschickt"
     ? `Verschickt am ${fmtDate(v.verschickt_am)} – der Text steht fest. <button type="button" class="small secondary" data-vt="bearbeiten">Wieder bearbeiten</button>`
-    : v.status === "unterschrieben" ? `Unterschrieben am ${fmtDate(v.unterschrieben?.am)} (${{ datei: "als Datei zurückgekommen", mail: "per Mail bestätigt", vorort: "vor Ort" }[v.unterschrieben?.weg] || ""})${v.hat_unterschrift_datei
+    : v.status === "unterschrieben" ? `Unterschrieben am ${fmtDate(v.unterschrieben?.am)} (${{ datei: "als Datei zurückgekommen", mail: "per Mail bestätigt", vorort: "vor Ort", hier: "auf diesem Gerät" }[v.unterschrieben?.weg] || "–"})${v.hat_unterschrift_datei
       ? ` · <a href="api/vertraege/${v.id}/unterschrift">📎 ${esc(v.unterschrieben.dateiname || "Datei")}</a>` : ""} – nur noch zum Ansehen.` : "";
   $("#vertrag [data-vt=senden]").disabled = v.status === "unterschrieben";
 }

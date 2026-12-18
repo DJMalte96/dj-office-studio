@@ -3,6 +3,7 @@
 Wird nach einem Update einmal in der App gezeigt. Je Version eine Überschrift „## x.y.z“ und Punkte mit „- “.
 
 ## 1.30.0
+- **Video-Tutorial:** Ein Video mit Sprecher erklärt das ganze Programm Kapitel für Kapitel – der Link steht im Handbuch.
 - **Schneller:** Startseite und Benachrichtigungen laden mit vielen Rechnungen spürbar flotter.
 - **Handy:** Einstellungen und Preiskalkulator passen jetzt sauber auf den Bildschirm.
 - **Behoben:** Eine Änderung genau während der Protokoll-Prüfung im Hintergrund kam manchmal erst später ins Buchungsprotokoll.

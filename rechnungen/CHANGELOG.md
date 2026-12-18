@@ -2,7 +2,7 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
-## 1.30.0 – 2026-12-17
+## 1.30.0 – 2026-12-18
 
 Pflege-Version: schneller, aufgeräumt, aktuelle Bibliotheken.
 
@@ -11,7 +11,11 @@ Pflege-Version: schneller, aufgeräumt, aktuelle Bibliotheken.
 
 ### Behoben
 - **Buchungsprotokoll:** Während das Protokoll im Hintergrund fortgeschrieben wurde, konnte eine gleichzeitige Änderung in der Oberfläche unbemerkt bleiben, bis zur nächsten Änderung – im ungünstigsten Fall erschien sie nach einem Neustart als „außerhalb der App geändert“. Ursache war eine gleichnamige Hilfsfunktion, die den Schalter „gerade nicht protokollieren“ für alle Threads statt nur für den eigenen gelten ließ (seit 1.25).
+- **Vertrag:** Nach dem Unterschreiben auf dem Gerät stand oben „Unterschrieben am … ()“ – jetzt „(auf diesem Gerät)“.
 - **Handy:** Einstellungen → Finanzen & Fahrten war breiter als der Bildschirm (lange Auswahlliste bei den Steuer-Fristen, Felder für Zeitaufwand und DATEV nebeneinander). Im Preiskalkulator stehen das Anfahrt-Beispiel und die Knöpfe neben „Zuschläge für besondere Termine“ jetzt darunter statt zusammengequetscht daneben; die Jahre-Tabelle beim Absender lässt sich seitlich schieben.
+
+### Neu
+- **Video-Tutorial mit Sprecher:** das ganze Programm in 15 Kapiteln (Einrichtung bis Datensicherung) auf der Video-Seite – unter dem Video lässt sich jedes Kapitel direkt anspringen. Der Sprecher ist eine Computerstimme, die lokal erzeugt wird; alle Daten im Video sind erfunden. Verlinkt in README, Handbuch und Release-Text; das Schnelleinstieg-Video bleibt.
 
 ### Geändert
 - **Bibliotheken aktualisiert:** fpdf2 2.9.0 (alle PDFs vorher/nachher Bild für Bild verglichen – unverändert), pypdf 7.4.0, lxml 6.2.1, RapidOCR 3.10.1; extract-msg und pillow-heif jetzt auf feste Versionen. onnxruntime, OpenCV und cryptography bleiben bewusst stehen (neuere Versionen laufen nicht mehr auf Intel-Macs bzw. macOS 13).

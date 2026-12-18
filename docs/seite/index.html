@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DJ Office Studio – Schnelleinstieg in 2½ Minuten</title>
-<meta name="description" content="Einrichtung und Benutzung von DJ Office Studio im Schnelldurchlauf: Angebot, Rechnung, Ausgaben, Finanzen und Export für den Steuerberater.">
+<title>DJ Office Studio – Videos: Schnelleinstieg und komplettes Tutorial</title>
+<meta name="description" content="DJ Office Studio im Video: Schnelleinstieg in 2½ Minuten und das komplette Tutorial mit Kapiteln – Einrichtung, Angebote, Verträge, Rechnungen, Ausgaben, Finanzen, EÜR und mehr.">
 <link rel="icon" href="logo.png">
 <style>
   :root { color-scheme: dark; }
@@ -14,28 +14,58 @@
   header { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
   header img { width: 56px; height: 56px; border-radius: 14px; }
   h1 { font-size: clamp(26px, 4vw, 38px); margin: 0; letter-spacing: -.02em; }
-  h1 span { color: #3ddc84; }
-  p.unter { margin: 4px 0 24px; color: #b7c2bc; text-align: center; }
-  video { width: min(1120px, 100%); aspect-ratio: 16 / 10; border-radius: 14px; background: #000; box-shadow: 0 16px 60px rgba(0,0,0,.55); }
-  nav { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  h1 span, h2 span { color: #3ddc84; }
+  h2 { font-size: clamp(21px, 3vw, 27px); margin: 0 0 4px; letter-spacing: -.01em; }
+  p.unter { margin: 4px 0 22px; color: #b7c2bc; text-align: center; }
+  .wahl { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin: 0 0 26px; }
+  .wahl a { color: #e8ece9; text-decoration: none; border: 1px solid #3a423e; padding: 8px 16px; border-radius: 999px; font-size: 15px; }
+  .wahl a:hover { border-color: #3ddc84; }
+  section { width: min(1120px, 100%); margin-bottom: 44px; scroll-margin-top: 20px; }
+  section > p { margin: 0 0 14px; color: #b7c2bc; }
+  video { width: 100%; aspect-ratio: 16 / 10; border-radius: 14px; background: #000; box-shadow: 0 16px 60px rgba(0,0,0,.55); display: block; }
+  ol.kapitel { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+  ol.kapitel button { width: 100%; display: flex; gap: 10px; align-items: baseline; text-align: left; background: #161a18; color: #e8ece9;
+    border: 1px solid #2a312d; border-radius: 10px; padding: 9px 12px; font: inherit; font-size: 15px; cursor: pointer; }
+  ol.kapitel button:hover { border-color: #3ddc84; }
+  ol.kapitel button.jetzt { border-color: #3ddc84; background: #14251b; }
+  ol.kapitel .zeit { color: #3ddc84; font-variant-numeric: tabular-nums; font-weight: 650; min-width: 3.2em; }
+  nav { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
   nav a { color: #0d0f0e; background: #3ddc84; text-decoration: none; font-weight: 650; padding: 11px 20px; border-radius: 999px; }
   nav a.zweit { background: transparent; color: #e8ece9; border: 1px solid #3a423e; }
   nav a:hover { filter: brightness(1.08); }
-  footer { margin-top: 34px; color: #7d8983; font-size: 14px; text-align: center; max-width: 720px; }
+  footer { margin-top: 30px; color: #7d8983; font-size: 14px; text-align: center; max-width: 720px; }
 </style>
 </head>
 <body>
   <header><img src="logo.png" alt=""><h1>DJ Office <span>Studio</span></h1></header>
-  <p class="unter">Einrichten und loslegen – Angebot, Rechnung, Ausgaben und Finanzen in zweieinhalb Minuten.</p>
-  <video controls preload="metadata" poster="vorschau.png" playsinline>
-    <source src="DJ-Office-Studio-Schnelleinstieg.mp4" type="video/mp4">
-    Dein Browser kann das Video nicht abspielen – <a href="DJ-Office-Studio-Schnelleinstieg.mp4">hier herunterladen</a>.
-  </video>
+  <p class="unter">Rechnungen, Angebote, Verträge und Finanzen für DJs – im Video erklärt.</p>
+  <div class="wahl"><a href="#schnelleinstieg">▶ Schnelleinstieg (2½ Minuten)</a><a href="#tutorial">▶ Komplettes Tutorial mit Kapiteln</a></div>
+
+  <section id="schnelleinstieg">
+    <h2>Schnelleinstieg <span>· 2½ Minuten</span></h2>
+    <p>Einrichten und loslegen – Angebot, Rechnung, Ausgaben und Finanzen im Schnelldurchlauf.</p>
+    <video controls preload="metadata" poster="vorschau.png" playsinline>
+      <source src="DJ-Office-Studio-Schnelleinstieg.mp4" type="video/mp4">
+      Dein Browser kann das Video nicht abspielen – <a href="DJ-Office-Studio-Schnelleinstieg.mp4">hier herunterladen</a>.
+    </video>
+  </section>
+
+  <section id="tutorial">
+    <h2>Komplettes Tutorial <span id="tutorial-dauer"></span></h2>
+    <p>Das ganze Programm Kapitel für Kapitel – spring direkt zu dem, was dich interessiert.</p>
+    <video id="tutorial-video" controls preload="metadata" poster="tutorial-vorschau.png" playsinline>
+      <source src="DJ-Office-Studio-Tutorial.mp4" type="video/mp4">
+      Dein Browser kann das Video nicht abspielen – <a href="DJ-Office-Studio-Tutorial.mp4">hier herunterladen</a>.
+    </video>
+    <ol class="kapitel" id="kapitel" aria-label="Kapitel"></ol>
+  </section>
+
   <nav>
     <a href="https://github.com/DJMalte96/dj-office-studio/releases/latest">Herunterladen für Windows / Mac</a>
     <a class="zweit" href="https://github.com/DJMalte96/dj-office-studio#in-home-assistant">Für Home Assistant</a>
     <a class="zweit" href="https://github.com/DJMalte96/dj-office-studio#funktionen">Alle Funktionen</a>
   </nav>
-  <footer>Ohne Ton, mit Untertiteln. Alle Namen, Adressen und Beträge im Video sind erfunden.</footer>
+  <footer>Ohne Ton, mit Untertiteln. Alle Namen, Adressen und Beträge in den Videos sind erfunden.</footer>
+  <script src="kapitel.js"></script>
 </body>
 </html>
