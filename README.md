@@ -96,6 +96,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 - [Jahr abschließen](#jahr-abschließen)
 - [Aufbewahrungsfristen](#aufbewahrungsfristen)
 - [Alte Kundendaten löschen (DSGVO)](#alte-kundendaten-löschen-dsgvo)
+- [Datenschutzhinweis und Verarbeitungsverzeichnis](#datenschutzhinweis-und-verarbeitungsverzeichnis)
 - [Export für die Betriebsprüfung](#export-für-die-betriebsprüfung)
 - [Verfahrensdokumentation](#verfahrensdokumentation)
 - [Steuer-Fristen](#steuer-fristen)
@@ -136,7 +137,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
 
 ## Funktionen
 
-- **Startseite** mit allem, was ansteht: „Heute wichtig“ (überfällige Rechnungen, fällige Abos, ungeprüfte Belege, ablaufende Angebote, fällige Sicherung), die nächsten Termine, eine Pinnwand mit „Geld kommt rein / Geld geht raus / Angebote“ und Knöpfen direkt an jedem Eintrag, dazu „Dein Jahr“ mit den wichtigsten Zahlen. In ruhigen Zeiten bleibt sie aufgeräumt statt leer.
+- **Startseite** mit allem, was ansteht: „Heute wichtig“ (überfällige Rechnungen, fällige Abos, ungeprüfte Belege, ablaufende Angebote, fällige Sicherung), die nächsten Termine, eine Pinnwand mit „Geld kommt rein / Geld geht raus / Angebote“ und Knöpfen direkt an jedem Eintrag, dazu „Dein Jahr“ mit den wichtigsten Zahlen. **Deine Feiern** zeigt für jede anstehende Feier den Weg Angebot → Vertrag → Rechnung → bezahlt und was als Nächstes dran ist. In ruhigen Zeiten bleibt sie aufgeräumt statt leer.
 - **Rechnungseditor**
   - Kunde mit Autovervollständigung aus bisherigen Kunden; neue Kunden werden beim Speichern automatisch angelegt
   - Positionen per **Rechnungsposten** (Hochzeit, Geburtstag, Firmenfeier, …) mit **von/bis-Zeiten** – der Rechnungstext wird daraus erzeugt, z. B. „DJ – Tätigkeit Hochzeit – 17:00 Uhr bis 2:00 Uhr“
@@ -200,6 +201,7 @@ DJ Office Studio ist eine App zum Schreiben von DJ-Rechnungen, -Angeboten und Bo
   - **An den Steuerberater senden**: Export oder DATEV-Stapel mit einem Klick über das eigene Postfach – ist der Anhang zu groß, fragt die App, ob sie ohne die Belege senden soll.
   - **Abos**: Musikpool, DJ-Software & Co. einmal anlegen – wöchentlich bis alle paar Jahre oder im eigenen Rhythmus. Fällige Abbuchungen erscheinen zum Bestätigen; kommt die Rechnung als Mail oder PDF, hängt die App sie an, statt doppelt zu buchen. Preisänderungen ab einem Datum, Kündigung mit Enddatum, 10-Tage-Regel automatisch. Mit Mindestlaufzeit und Kündigungsfrist erinnert die App rechtzeitig, bevor sich ein Abo verlängert.
   - **Aufbewahrungsfristen**: Je Jahr, bis wann Rechnungen und Belege (8 Jahre) und EÜR samt Abschluss (10 Jahre) aufzuheben sind. Sind alle Fristen eines Jahres abgelaufen, räumt **Jahr aufräumen** es nach einer Sicherung auf. Dazu **alte Kundendaten löschen (DSGVO)**: Kunden ohne Rechnung und ohne Auftrag seit über 10 Jahren.
+  - **Datenschutz-Vorlagen** (Einstellungen → Datenschutz): Datenschutzhinweis für Kunden (Art. 13, auf Wunsch als Anhang an Angebote und Verträge) und Verzeichnis der Verarbeitungstätigkeiten (Art. 30) – beide aus den Einstellungen geschrieben.
   - **Jahr abschließen**: Ein fertiges Jahr in drei Schritten prüfen, kontrollieren und abschließen. Die App legt ein Paket mit Abschlussblatt und Prüfsumme ab und sperrt das Jahr gegen Änderungen – ansehen, herunterladen und erneut verschicken geht weiter. Ein Jahr wird nie von selbst gesperrt; wieder öffnen geht mit Begründung. Kleinunternehmer und Fahrzeug gelten je Jahr.
 - **Unterlagen** (Menü Dokumente): Gewerbeanmeldung, Bescheide vom Finanzamt, Versicherungen, GEMA & KSK, Ausweise und Nachweise als PDF oder Foto ablegen – nach Bereichen, mit Suche, Papierkorb und Datensicherung. Mit „gültig bis / Frist“ erinnert die App 30 Tage vorher.
 - **Stammdaten** für Kunden, Rechnungsposten und Zahlungsbedingungen.
@@ -261,7 +263,7 @@ Beim allerersten Start (nach der Einrichtung) bietet die App einen kurzen Rundga
 
 ### Schnellsuche
 
-Die Lupe oben rechts oder **Strg + K** (Mac: **⌘ + K**) öffnet die Suche über Rechnungen, Angebote, Kunden, Belege, Unterlagen und Seiten. Gesucht wird in Namen, Orten, Nummern, Texten, Daten und Beträgen; mehrere Wörter grenzen ein („eva hochzeit“). Mit ↑ ↓ auswählen, Enter öffnet den Treffer direkt.
+Die Lupe unten in der Menüleiste (am Handy oben rechts) oder **Strg + K** (Mac: **⌘ + K**) öffnet die Suche über Rechnungen, Angebote, Kunden, Belege, Unterlagen und Seiten. Gesucht wird in Namen, Orten, Nummern, Texten, Daten und Beträgen; mehrere Wörter grenzen ein („eva hochzeit“). Mit ↑ ↓ auswählen, Enter öffnet den Treffer direkt.
 
 Ab drei Zeichen sucht die App auch im **Text auf den Belegen** – in PDFs, Mails samt PDF-Anhang, E-Rechnungen und (nach der Texterkennung) Fotos. So findet „kopfhörer“ die Rechnung, auf der der Kopfhörer steht, oder eine Seriennummer den Kaufbeleg. Diese Treffer stehen unter **Steht auf dem Beleg**, mit der Fundstelle. Belege von vor 1.19 liest die App beim ersten Suchen einmal im Hintergrund nach.
 
@@ -271,9 +273,10 @@ Ab drei Zeichen sucht die App auch im **Text auf den Belegen** – in PDFs, Mail
 
 Die Startseite öffnet sich beim Aufruf; ein Klick auf das Logo führt zurück.
 
-- **Oben:** Begrüßung, **Heute wichtig** (z. B. „2 Rechnungen überfällig“, „1 Abo fällig“, „1 Beleg zu prüfen“ – ein Klick führt hin) und die Schnellknöpfe **Neue Rechnung**, **Neues Angebot**, **Beleg hochladen**. Ist nichts zu tun: „✓ Alles erledigt“ mit dem nächsten Termin.
+- **Oben:** Begrüßung, die Schnellknöpfe **Neue Rechnung**, **Neues Angebot**, **Beleg hochladen** und darunter **Heute wichtig** – eine Zeile je Punkt (z. B. „2 Rechnungen überfällig“, „1 Abo fällig“, „1 Beleg zu prüfen“), ein Klick führt hin. Rot steht, was drängt. Ist nichts zu tun: „Alles erledigt“ mit dem nächsten Termin.
+- **Deine Feiern** (seit 1.30): jede Feier der nächsten sechs Wochen – und vergangene, bei denen noch etwas offen ist – als eine Zeile mit ihrem Weg: **Angebot → Vertrag → Rechnung → Bezahlt**. Ein Haken heißt erledigt, **grün** ist der nächste Schritt (z. B. „Wartet auf Unterschrift“, „Jetzt schreiben“), **rot** ist zu spät (z. B. „Keine Antwort seit 12 Tagen“, „8 Tage überfällig“). Ein Klick auf die Feier öffnet die Kundenakte. Ist bei einer Feier alles erledigt, verschwindet sie; gibt es keine Feier, fällt der Abschnitt weg. Am Handy zeigt jede Zeile nur den nächsten Schritt.
 - **Demnächst:** die nächsten Termine ab morgen – fällige Rechnungen, Abo-Abbuchungen, ablaufende Angebote, Sicherung. Ist viel los, als Leiste der nächsten 14 Tage (ein Klick auf einen Tag zeigt die Einzelheiten).
-- **Pinnwand:** **Geld kommt rein** (offene Rechnungen mit Zahlungserinnerung/Mahnung, QR-Code, ✓ Bezahlt; eine Anzahlung, die 14 Tage vor der Feier noch offen ist, rückt nach vorn – mit „Feier in … Tagen“, Zahlungserinnerung und WhatsApp, oben steht dazu „💶 Anzahlung … offen“), **Geld geht raus** (fällige Abos, ungeprüfte Belege, nächste Abbuchungen), **Angebote** (→ Rechnung, Ansehen, Abgelehnt). Leere Spalten fallen weg.
+- **Pinnwand:** **Geld kommt rein** (offene Rechnungen mit Zahlungserinnerung/Mahnung, QR-Code, ✓ Bezahlt; eine Anzahlung, die 14 Tage vor der Feier noch offen ist, rückt nach vorn – mit „Feier in … Tagen“, Zahlungserinnerung und WhatsApp, oben steht dazu „Anzahlung … offen“), **Geld geht raus** (fällige Abos, ungeprüfte Belege, nächste Abbuchungen), **Angebote** (→ Rechnung, Ansehen, Abgelehnt). Leere Spalten fallen weg.
 - **Dein Jahr:** Rechnungen geschrieben, Schnitt je Rechnung, stärkster Monat, Kunden, Gewinn bisher.
 - **Statuszeile:** Datensicherung (mit **Jetzt sichern**), Kleinunternehmer-Grenze, ggf. „Jahr abschließen“. Alle Bereiche der App erreicht man über das Menü.
 
@@ -899,6 +902,15 @@ Nie angefasst werden deine **Unterlagen**, alles in **Paperless**, die PDF-Datei
 In derselben Karte schlägt die App Kunden vor, die **keine Rechnung** mehr in der App haben und seit über **10 Jahren** kein Angebot, keinen Vertrag und keine Barzahlung hatten (nach „Jahr aufräumen“ merkt sie sich den letzten Auftrag). Wer noch eine Rechnung hat, steht dort nie – die muss aufbewahrt werden. Kunden anhaken, Sicherung speichern, bestätigen: Gelöscht werden Stammdaten, Notizen und Erinnerungen und die alten Angebote, Verträge und Barzahlungs-Vermerke dieser Kunden. Kunden aus der Zeit vor 1.21 gelten ab dem Update als angelegt – sie erscheinen frühestens nach 10 Jahren ohne Auftrag.
 
 ![Screenshot: Aufbewahrungsfristen](docs/bilder/aufbewahrung.png)
+
+#### Datenschutzhinweis und Verarbeitungsverzeichnis
+
+Seit 1.30 schreibt die App unter **⚙ Einstellungen → Datenschutz** zwei Texte, die die DSGVO von dir verlangt – aus deinen Einstellungen, ohne dass du etwas ausfüllen musst. Genannt wird nur, was du wirklich nutzt: Mail-Versand, Steuerberater, Kartendienst (OpenStreetMap), Postfach, Paperless, verschlüsselte Sicherung. Ändert sich etwas, passt sich der Text von selbst an. Beides ist ein Vorschlag, keine Rechtsberatung.
+
+- **Datenschutzhinweis für Kunden** (Art. 13): wer verantwortlich ist, welche Daten du wozu speicherst, wer sie bekommt, wie lange du sie aufhebst und welche Rechte deine Kunden haben – in der Sie-Form. **PDF ansehen** zeigt ihn; mit dem Haken **an Angebote und Verträge hängen** geht er beim Mailversand automatisch als `Datenschutzhinweis.pdf` mit. Der Vertragsabschnitt „Datenschutz“ verweist darauf.
+- **Verzeichnis der Verarbeitungstätigkeiten** (Art. 30): deine eigene Übersicht – Kunden und Rechnungen, Erinnerung an Stammkunden, Buchhaltung und Belege, Fahrten, Mail-Versand, Datensicherung, dazu die **Maßnahmen** zum Schutz der Daten. Was du selbst noch erledigen musst (z. B. Sicherungs-Passwort, Festplattenverschlüsselung), steht dort ausdrücklich. Eigene Ergänzungen kommen ins Feld darunter. **In Unterlagen ablegen** speichert die aktuelle Fassung als PDF unter **Unterlagen → Gewerbe**; frühere Fassungen bleiben liegen.
+
+Mit deinem Mail-Anbieter brauchst du außerdem einen Vertrag zur Auftragsverarbeitung – den bieten die großen Anbieter meist direkt im Kundenkonto an.
 
 #### Export für die Betriebsprüfung
 

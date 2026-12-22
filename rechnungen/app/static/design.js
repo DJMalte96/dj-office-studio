@@ -10,8 +10,9 @@ const ruhig = () => navigator.webdriver || matchMedia("(prefers-reduced-motion: 
 
 const SK_AKTION = { liste: ["neu", "Neue Rechnung"] };   // Angebote und Verträge haben ihren Knopf schon auf der Seite
 const SK_PFEIL = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>`;
-const SK_LUPE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`;
+// Seit 1.30 (Neudesign): kein Suchfeld mehr in der Kopfzeile – die Lupe in der Menüleiste und ⌘K / Strg+K reichen
 const SK_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+$("#suche-knopf").title = `Suchen (${SK_MAC ? "⌘K" : "Strg + K"})`;
 
 function seitenName(name) {
   if (name === "einstellungen") return [null, ""];   // die Seite hat ihre große Überschrift
@@ -35,17 +36,13 @@ function seitenkopf(name) {
     k.addEventListener("click", e => {
       const z = e.target.closest("[data-sk-tab]");
       if (z) return $(`nav [data-tab="${z.dataset.skTab}"]`)?.click();
-      if (e.target.closest("[data-sk-suche]")) $("#suche-knopf").click();
     });
   }
   k.hidden = name === "start";
   if (k.hidden) return;
   const [gruppe, seite] = seitenName(name), aktion = SK_AKTION[name];
   k.innerHTML = `<div class="sk-pfad">${gruppe ? `<span>${esc(gruppe)}</span>${SK_PFEIL}` : ""}<b>${esc(seite)}</b></div>
-    <div class="sk-rechts">
-      <button type="button" class="sk-suche" data-sk-suche>${SK_LUPE}<span>Suchen …</span><kbd>${SK_MAC ? "⌘" : "Strg"} K</kbd></button>
-      ${aktion ? `<button type="button" class="sk-aktion" data-sk-tab="${aktion[0]}">＋ ${aktion[1]}</button>` : ""}
-    </div>`;
+    ${aktion ? `<div class="sk-rechts"><button type="button" class="sk-aktion" data-sk-tab="${aktion[0]}">${aktion[1]}</button></div>` : ""}`;
 }
 
 const _showTabVorher = showTab;
@@ -56,8 +53,8 @@ showTab = function (name) {   // eslint-disable-line no-global-assign
 seitenkopf(($(".tab.active")?.id || "tab-start").slice(4));
 
 // ---------- Menüleiste schmal/breit (seit 1.19.5) ----------
-// Ohne eigene Wahl: schmal bis 1439 px Breite. Der Knopf oben in der Leiste merkt sich die Wahl auf diesem Gerät.
-const MITTEL = matchMedia("(max-width: 1439px)");
+// Ohne eigene Wahl: schmal bis 1179 px Breite (seit 1.30, vorher 1439 – Logo und Name sollen auf Laptops sichtbar sein). Der Knopf oben in der Leiste merkt sich die Wahl auf diesem Gerät.
+const MITTEL = matchMedia("(max-width: 1179px)");
 function leisteWahl() { try { return localStorage.getItem("leiste"); } catch (_) { return null; } }
 function leisteSetzen() {
   const w = leisteWahl(), schmal = w ? w === "schmal" : MITTEL.matches;

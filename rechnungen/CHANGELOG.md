@@ -2,9 +2,23 @@
 
 Alle Änderungen an DJ Office Studio. Neueste Version oben.
 
-## 1.30.0 – 2026-12-18
+## 1.30.0 – 2026-12-22
 
-Pflege-Version: schneller, aufgeräumt, aktuelle Bibliotheken.
+Neues Aussehen, Datenschutz-Vorlagen und eine Pflege-Runde: schneller, aufgeräumt, aktuelle Bibliotheken.
+
+### Neues Aussehen
+- **Ruhiger und klarer:** dunkle Seitenleiste, feine Linien statt Schatten, neue Schriften (Host Grotesk für Text, Atkinson Hyperlegible Mono für Beträge und Daten – beide in der App enthalten, nichts wird aus dem Internet geladen). Hell- und Dunkel-Modus und deine Akzentfarbe bleiben.
+- **Startseite:** „Heute wichtig“ steht als Liste über die ganze Breite – jede Zeile ein Klick zur passenden Stelle. Neu darunter **Deine Feiern:** je kommende oder gerade gelaufene Feier eine Zeile mit den vier Schritten Angebot → Vertrag → Rechnung → Bezahlt; was fehlt oder zu spät ist, ist markiert. Am Handy zeigt jede Zeile nur den nächsten Schritt.
+- **Logo und Name** oben links größer. Die Suche ist nicht mehr dauerhaft oben eingeblendet – sie öffnet sich über die Lupe in der Seitenleiste oder mit ⌘K / Strg + K.
+- **Seitenleiste** auf Bildschirmen ab 1180 Pixel Breite ausgeklappt (vorher ab 1440).
+- **Feinschliff:** Farben und Schriften zentral an einer Stelle, Beschriftungen in normaler Schreibweise statt gesperrter Großbuchstaben, Strich-Symbole statt Emojis in den Knöpfen, deutlicher Fokus-Rahmen bei Tastaturbedienung, beschriftete Unterschriftsfelder.
+
+### Datenschutz
+- **Datenschutzhinweis (Art. 13 DSGVO):** unter ⚙ Einstellungen → Datenschutz ein fertiger Text für deine Kunden – er nennt nur, was du wirklich nutzt (E-Mail-Versand, Steuerberater, Kartendienst, verschlüsselte Sicherung) und die Aufbewahrungsfristen der App. Als PDF zum Herunterladen; auf Wunsch hängt die App ihn automatisch an Angebote und Verträge an.
+- **Verarbeitungsverzeichnis (Art. 30 DSGVO):** die Übersicht, was mit welchen Daten passiert, samt technischer Schutzmaßnahmen – mit eigenem Feld für Ergänzungen, als PDF oder direkt unter Unterlagen ablegen (frühere Fassungen bleiben dort).
+- **Vertragsvorlage:** Die Datenschutz-Klausel verweist auf den Datenschutzhinweis.
+
+### Pflege
 
 ### Schneller
 - **Startseite und Benachrichtigungen:** Rücklage und Jahresend-Hinweis teilen sich jetzt eine Steuer-Schätzung, statt sie je für sich zu rechnen. Mit vielen Rechnungen lädt die Steuer-Karte der Startseite etwa doppelt so schnell (gemessen mit 750 Rechnungen und 2.000 Ausgaben: 116 → 53 ms), die Benachrichtigungen 161 → 97 ms.

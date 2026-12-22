@@ -3,6 +3,10 @@
 Wird nach einem Update einmal in der App gezeigt. Je Version eine Überschrift „## x.y.z“ und Punkte mit „- “.
 
 ## 1.30.0
+- **Neues Aussehen:** ruhiger, klarer, mit neuen Schriften – Hell, Dunkel und deine Farbe bleiben.
+- **Deine Feiern:** Auf der Startseite siehst du je Feier, ob Angebot, Vertrag, Rechnung und Zahlung erledigt sind.
+- **Datenschutz:** Unter ⚙ Einstellungen → Datenschutz gibt es jetzt einen fertigen Datenschutzhinweis für deine Kunden und dein Verarbeitungsverzeichnis – beide als PDF.
+- **Suche:** Die Lupe sitzt jetzt in der Seitenleiste, oder drück ⌘K / Strg + K.
 - **Video-Tutorial:** Ein Video mit Sprecher erklärt das ganze Programm Kapitel für Kapitel – der Link steht im Handbuch.
 - **Schneller:** Startseite und Benachrichtigungen laden mit vielen Rechnungen spürbar flotter.
 - **Handy:** Einstellungen und Preiskalkulator passen jetzt sauber auf den Bildschirm.

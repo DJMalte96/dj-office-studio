@@ -273,6 +273,78 @@ async function erinnerungRuhe(name, ruhe) {
 // ---------- Startseite ----------
 
 /* Chips für „Heute wichtig“ (HTML) – wird von renderStart aufgerufen, nachdem die Daten geladen sind. */
+/* Seit 1.30 (Neudesign): der Weg jeder Feier – Angebot, Vertrag, Rechnung, bezahlt – als Zeile auf der Startseite.
+   Gezeigt werden Feiern der nächsten 6 Wochen und vergangene (bis 60 Tage), bei denen noch etwas offen ist. */
+const STRECKE_VOR = 42, STRECKE_NACH = 60, STRECKE_MAX = 6;
+function feierStrecke(heute = kaHeute()) {
+  const tag = (t, n) => { const d = new Date(t + "T12:00"); d.setDate(d.getDate() + n); return isoLokal(d); };
+  const von = tag(heute, -STRECKE_NACH), bis = tag(heute, STRECKE_VOR);
+  const rechnungen = (state.rechnungen || []).filter(kaGueltig);
+  const feiern = [];
+  const angebotMitVertrag = new Set(ka.vertraege.map(v => v.angebot_id).filter(Boolean));
+  for (const v of ka.vertraege) if (v.datum) feiern.push({ am: v.datum, v, a: (state.angebote || []).find(a => a.id === v.angebot_id) || null });
+  for (const a of state.angebote || []) {
+    const am = veranstaltungAm(a);
+    if (am && a.status !== "abgelehnt" && !angebotMitVertrag.has(a.id)) feiern.push({ am, a, v: null });
+  }
+  const zeilen = [];
+  for (const f of feiern) {
+    if (f.am < von || f.am > bis) continue;
+    const { v, a } = f;
+    const zu = r => (v && r.vertrag_id === v.id) || (a && (r.angebot_id === a.id || r.id === a.rechnung_id));
+    const schluss = rechnungen.find(r => r.rechnungsart !== "anzahlung" && zu(r));
+    const anz = rechnungen.filter(r => r.rechnungsart === "anzahlung" && zu(r));
+    const bar = v ? vertragBar(v) : angebotBar(a);
+    const s = [];
+    // Angebot
+    if (!a) s.push(["ohne", "ohne Angebot"]);
+    else if (a.status === "angenommen" || v) s.push(["fertig", "Angenommen"]);
+    else if (nachfassenFaellig(a)) s.push(["spaet", keineAntwort(a).replace(/^k/, "K")]);
+    else s.push(["jetzt", "Wartet auf Antwort"]);
+    // Vertrag
+    if (!v) s.push(["ohne", "ohne Vertrag"]);
+    else if (v.status === "unterschrieben") s.push(["fertig", "Unterschrieben"]);
+    else if (v.status === "verschickt") s.push(["jetzt", "Wartet auf Unterschrift"]);
+    else s.push(["jetzt", "Entwurf"]);
+    // Rechnung
+    if (bar) s.push(["fertig", "Bar bezahlt"]);
+    else if (schluss) s.push(["fertig", `Rechnung ${esc(schluss.nummer)}`]);
+    else if (f.am <= heute) s.push([f.am < tag(heute, -14) ? "spaet" : "jetzt", "Jetzt schreiben"]);
+    else if (anz.length) s.push(["fertig", `Anzahlung ${euroGanz(anz.reduce((x, r) => x + r.gesamt, 0))}`]);
+    else s.push(["", "Nach der Feier"]);
+    // Bezahlt
+    const offen = [schluss, ...anz].filter(r => r && istOffen(r));
+    const ueber = offen.map(zahlungsziel).filter(z => z && z.rest < 0).sort((x, y) => x.rest - y.rest)[0];
+    if (bar || (schluss && !offen.length)) s.push(["fertig", "Bezahlt"]);
+    else if (ueber) s.push(["spaet", `${-ueber.rest} ${-ueber.rest === 1 ? "Tag" : "Tage"} überfällig`]);
+    else if (offen.length) s.push(["jetzt", offen.some(r => r.rechnungsart === "anzahlung") ? "Anzahlung offen" : "Zahlung offen"]);
+    else if (anz.length) s.push(["", "Rest nach der Feier"]);
+    else s.push(["", "Bezahlt"]);
+    if (s.every(([st]) => st === "fertig" || st === "ohne")) continue;     // alles erledigt – nicht mehr zeigen
+    const kunde = (v || a).kunde || {};
+    zeilen.push({ am: f.am, kunde: kunde.name || "", anlass: v?.anlass || (a ? anlassVon(a) : ""),
+      betrag: schluss ? schluss.gesamt : v ? v.gage : a.gesamt, schritte: s });
+  }
+  return zeilen.sort((x, y) => x.am.localeCompare(y.am)).slice(0, STRECKE_MAX);
+}
+
+function feierStreckeHtml(heute = kaHeute()) {
+  const zeilen = feierStrecke(heute);
+  if (!zeilen.length) return "";
+  const kopf = ["Angebot", "Vertrag", "Rechnung", "Bezahlt"];
+  return `<section class="start-strecke" aria-labelledby="start-strecke-titel">
+    <div class="start-titel"><h3 id="start-strecke-titel">Deine Feiern</h3><small>offen und in den nächsten 6 Wochen</small></div>
+    <table class="strecke"><thead><tr><th>Datum</th><th>Feier</th>${kopf.map(k => `<th>${k}</th>`).join("")}<th class="rechts">Betrag</th></tr></thead>
+    <tbody>${zeilen.map(z => {
+      const d = new Date(z.am + "T12:00"), aktuell = z.schritte.findIndex(([st]) => st !== "fertig" && st !== "ohne");
+      return `<tr><td class="st-tag"><b>${fmtDate(z.am).slice(0, 6)}</b><span>${TAG_KURZ[d.getDay()]}</span></td>
+        <td class="feier"><button type="button" class="link" data-akte="${esc(z.kunde)}" title="Kundenakte öffnen">${esc(z.anlass || "Feier")}</button><span>${esc(z.kunde)}</span></td>
+        ${z.schritte.map(([st, t], i) => `<td class="schritt-zelle${i === aktuell ? " aktuell" : ""}"><span class="schritt ${st}"><i aria-hidden="true"></i>${t}</span></td>`).join("")}
+        <td class="betrag">${euroCent(z.betrag || 0)}</td></tr>`;
+    }).join("")}</tbody></table>
+    <p class="legende">Grün ist der nächste Schritt, Rot ist zu spät. Ein Klick auf die Feier öffnet die Kundenakte.</p></section>`;
+}
+
 function kaStartChips(heute) {
   const chips = [];
   for (const v of ka.vertraege) {

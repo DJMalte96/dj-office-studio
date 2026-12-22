@@ -3,13 +3,13 @@ SZENARIO = "basis"
 
 
 def lauf(pg, URL, ok, ENGINE, B, DATEIEN):
-    pg.set_viewport_size({"width": 1300, "height": 900})
+    pg.set_viewport_size({"width": 1100, "height": 900})
     pg.goto(URL); pg.wait_for_timeout(2500)
     pg.evaluate("localStorage.removeItem('leiste'); document.querySelectorAll('dialog[open]').forEach(d => d.close())")
     pg.reload(); pg.wait_for_timeout(2500)
     pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d => d.close())")
     schmal = lambda: pg.evaluate("document.documentElement.classList.contains('leiste-schmal')")   # noqa: E731
-    ok("1300 px: von selbst schmal", schmal())
+    ok("1100 px: von selbst schmal", schmal())
     ok("Name beim Darüberfahren", pg.get_attribute("nav [data-tab=ausgaben]", "title") == "Ausgaben")
     pg.click("#leiste-knopf"); pg.wait_for_timeout(400)
     ok("ausgeklappt", not schmal() and pg.locator("header .brand").is_visible())

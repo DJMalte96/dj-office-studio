@@ -135,6 +135,13 @@ def daten_im_hintergrund():
     for tage, name, anlass, preis in ((-20, "Familie Erfunden", "Geburtstag", 610), (-3, "Hotel Beispiel", "Firmenfeier", 900)):
         ok(c.post("/api/angebote", json={"nummer": f"A-{Y}-{tage * -1:02d}", "datum": tag(tage), "gueltig_bis": tag(tage + 30),
                                          "kunde": {"name": name, **ADR}, "positionen": [{"beschreibung": f"DJ – {anlass} 19:00 bis 1:00 Uhr", "preis": preis}]}))
+    # zwei Feiern mit Vertrag – für „Deine Feiern“ auf der Startseite
+    v = ok(c.post("/api/vertraege", json={}))["vertrag"]["id"]
+    c.put(f"/api/vertraege/{v}", json={"kunde": {"name": "Jana Beispiel", **ADR}, "anlass": "Hochzeit", "datum": tag(24), "von": "18:00", "bis": "02:00", "gage": 1200})
+    c.post(f"/api/vertraege/{v}/status", json={"status": "verschickt"})
+    v = ok(c.post("/api/vertraege", json={}))["vertrag"]["id"]
+    c.put(f"/api/vertraege/{v}", json={"kunde": {"name": "Oskar Probe", **ADR}, "anlass": "Geburtstagsfeier", "datum": tag(-4), "von": "19:00", "bis": "01:00", "gage": 620})
+    c.post(f"/api/vertraege/{v}/unterschrieben", data={"weg": "vorort", "am": tag(-30)}, content_type="multipart/form-data")
     # Ausgaben übers Jahr
     for t, lief, betrag, kat, was in (("01-20", "Musikpool Beispiel", "29,90", "musik", "Musikpool Januar"),
                                       ("02-11", "Technikhaus Muster", "189,00", "technik", "Funkmikrofon"),
@@ -236,7 +243,8 @@ with sync_playwright() as pw:
     # ================================================================ 2 Rundgang
     kapitel("Rundgang durch die App", "Startseite, Menü, Suche und Hell/Dunkel")
     f.text("Für das Video haben wir ein Jahr mit erfundenen Daten gefüllt", "Alle Namen und Beträge sind ausgedacht", 3.2)
-    f.zeige(".start-hero, .hero, #tab-start > :first-child", "Die Startseite: was heute wichtig ist", "Überfällige Rechnungen, Angebote ohne Antwort, Fristen – mit Knöpfen zum Erledigen", 4.5)
+    f.zeige(".start-kopf", "Die Startseite: was heute wichtig ist", "Überfällige Rechnungen, Angebote ohne Antwort, Fristen – ein Klick führt hin", 4.5)
+    f.zeige(".start-strecke", "Deine Feiern auf einen Blick", "Je Feier Angebot, Vertrag, Rechnung und Zahlung – was fehlt oder zu spät ist, ist markiert", 4.5, block="start")
     f.nach_oben()
     f.zeige("nav", "Links das Menü", "Rechnungen, Angebote und Verträge oben – darunter Finanzen und deine Stammdaten", 4.0, block="start")
     f.klick("#leiste-knopf", 1.2)
@@ -456,6 +464,7 @@ with sync_playwright() as pw:
                                 ("mail", "E-Mail und WhatsApp", "Versand direkt aus der App – mit deinen eigenen Texten"),
                                 ("belege", "Belege & Ablage", "Postfach, Ordner und Paperless – Belege kommen von selbst"),
                                 ("fahrten", "Finanzen & Fahrten", "Steuer-Fristen, Rücklage, Zeitaufwand, Steuerberater & DATEV"),
+                                ("datenschutz", "Datenschutz", "Datenschutzhinweis für deine Kunden und dein Verarbeitungsverzeichnis – fertig als PDF"),
                                 ("sicherung", "Datensicherung", "Mit Passwort verschlüsselt, auf Wunsch täglich in einen Cloud-Ordner – und ein Datencheck im Hintergrund"),
                                 ("meldungen", "Benachrichtigungen", "In Home Assistant an der Glocke, am Desktop als Mitteilung")):
         f.text(titel, unter)

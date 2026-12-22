@@ -10,7 +10,7 @@ def lauf(pg, URL, ok, ENGINE, B, DATEIEN):
 
     # ---------- Benachrichtigungen ----------
     pg.click("#einstellungen-btn"); pg.wait_for_timeout(1200)
-    ok("8 Themen links", pg.locator(".eins-nav button").count() == 8)
+    ok("9 Themen links", pg.locator(".eins-nav button").count() == 9)
     pg.click(".eins-nav [data-thema=meldungen]"); pg.wait_for_timeout(500)
     ok("aus: Einstellungen verborgen", not pg.locator("#mel-teil").is_visible())
     pg.check("#mel-an"); pg.wait_for_timeout(200)

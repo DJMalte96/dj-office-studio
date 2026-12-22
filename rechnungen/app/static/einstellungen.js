@@ -12,6 +12,7 @@ const EINST_THEMEN = [
   ["fahrten", "Finanzen & Fahrten", `<path d="M5 16h14l-1.5-5.5A2 2 0 0 0 15.6 9H8.4a2 2 0 0 0-1.9 1.5z"/><circle cx="8" cy="17.5" r="1.5"/><circle cx="16" cy="17.5" r="1.5"/>`],
   ["sicherung", "Datensicherung", `<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>`],
   ["meldungen", "Benachrichtigungen", `<path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9"/><path d="M10 19a2 2 0 0 0 4 0"/>`],
+  ["datenschutz", "Datenschutz", `<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>`],
   ["app", "Über die App", `<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>`],
 ];
 (() => {

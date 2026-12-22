@@ -103,7 +103,7 @@ STANDARD = [
     ("datenschutz", "Datenschutz", False,
      "Der DJ verwendet die Daten des Veranstalters nur zur Durchführung und Abrechnung dieses Vertrags und bewahrt sie im "
      "Rahmen der gesetzlichen Aufbewahrungsfristen auf. Eine Weitergabe an Dritte erfolgt nicht, außer an einen Ersatz-DJ "
-     "im Ausfall."),
+     "im Ausfall. Näheres steht im Datenschutzhinweis des DJ, den er mit dem Vertrag oder auf Wunsch zusendet."),
 ]
 STANDARD_IDS = {s[0] for s in STANDARD}
 # Teile, die die App selbst ausfüllt – beim Hochladen eines eigenen Vertrags nicht vorausgewählt

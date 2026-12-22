@@ -43,6 +43,7 @@ import pruefung
 import betriebspruefung
 import nachweise
 import verfahren
+import datenschutz
 import steuerfristen
 import umsatzsteuer
 import handbuch
@@ -88,6 +89,7 @@ app.register_blueprint(iab.bp)          # Investitionsabzugsbetrag (seit 1.26)
 app.register_blueprint(steuerbescheid.bp)   # Steuerbescheide (seit 1.27)
 app.register_blueprint(nachweise.bp)    # Verlauf je Ausgabe, Geschenke, Bewirtungsbeleg (seit 1.23)
 app.register_blueprint(verfahren.bp)    # Verfahrensdokumentation (seit 1.23)
+app.register_blueprint(datenschutz.bp)  # Datenschutzhinweis und Verarbeitungsverzeichnis (seit 1.30)
 app.register_blueprint(steuerfristen.bp)  # Steuer-Fristen (seit 1.23)
 app.register_blueprint(umsatzsteuer.bp)   # Umstieg auf Umsatzsteuer, Voranmeldung (seit 1.28)
 app.register_blueprint(neuigkeiten.bp)  # „Was ist neu?“ nach einem Update (seit 1.22)
@@ -215,6 +217,7 @@ FELDER = {
     "km_satz": (float, 0.30),
     "startadresse": (str, ""),        # leer = Absenderadresse
     "kartendienst": (bool, False),    # Strecken über OpenStreetMap berechnen (überträgt Adressen)
+    "datenschutz_anhang": (bool, False),   # seit 1.30: Datenschutzhinweis an Angebots- und Vertragsmails hängen
     "fahrt_standard": (bool, True),   # neue Rechnungen: „Fahrt erfassen“ an
     "startnummer": (int, 1), "angebot_startnummer": (int, 1), "angebot_gueltigkeit_tage": (int, 30),
     # seit 1.17: Nummernformat – Präfix, Jahr davor, jedes Jahr wieder ab 1
@@ -1666,6 +1669,8 @@ def _versand_beleg(art, beleg_id, mahnung_id=None, a=None):
                  "stufe": "", "frist": "", "absender": a.get("name", ""), "telefon": a.get("telefon", "")}
         werte["vorname"] = mail.vorname(werte["kunde"]) or werte["kunde"]
         anhaenge = [(vertraege.dateiname(v), vertraege.pdf_bytes(v)), *vertraege.anlagen_dateien()]
+        if a.get("datenschutz_anhang"):   # seit 1.30
+            anhaenge.append((datenschutz.hinweis_dateiname(), datenschutz.hinweis_pdf(a)))
         return v | {"versand": [], "bezahlt": False, "storno_von": None}, None, anhaenge, werte
     if art in ("angebot", "nachfrage"):
         beleg = db.get_offer(beleg_id) or abort(404)
@@ -1679,6 +1684,8 @@ def _versand_beleg(art, beleg_id, mahnung_id=None, a=None):
     anhaenge = [(pdf_filename(beleg), beleg_pdf(beleg, absender_fuer(beleg, a)))]
     if art in ("rechnung", "mahnung") and zugferd.ist_xrechnung(beleg):   # seit 1.27: XRechnung zusätzlich als XML
         anhaenge.append((xrechnung_dateiname(beleg), xrechnung_xml(beleg, absender_fuer(beleg, a))))
+    if art == "angebot" and a.get("datenschutz_anhang"):   # seit 1.30: Datenschutzhinweis zum Angebot
+        anhaenge.append((datenschutz.hinweis_dateiname(), datenschutz.hinweis_pdf(a)))
     if mahnung:
         anhaenge.insert(0, (mahnung_filename(beleg, mahnung),
                             build_mahnung_pdf(beleg, mahnung, absender_fuer(mahnung, a), _faellig_am(beleg))))

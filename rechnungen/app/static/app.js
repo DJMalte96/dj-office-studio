@@ -2823,6 +2823,10 @@ function sicherungStand() {
   return { tage, faellig, faelligAm, letzte: s.letzte };
 }
 
+/* Seit 1.30 (Neudesign): „Heute wichtig“ als Zeilen – die Zeichen vorne (€ ↻ ⇪ ✎ …) fallen weg, die Zeile spricht für sich */
+const ohneZeichen = t => String(t).replace(/^[^\p{L}\p{N}<]+\s+/u, "");
+const ohneZeichenHtml = h => h.replace(/(<button\b[^>]*>)([^\p{L}\p{N}<]+\s+)/u, "$1");
+
 async function renderStart() {
   const box = $("#start");
   // seit 1.23: alles gleichzeitig laden (vorher nacheinander – spürbar langsamer auf dem Raspberry Pi)
@@ -2981,14 +2985,15 @@ async function renderStart() {
   box.innerHTML = `
     <section class="start-kopf">
       <div>
-        <h2>${gruss}${vorname ? `, ${esc(vorname)}` : ""}!</h2>
+        <h2>${gruss}${vorname ? `, ${esc(vorname)}` : ""}</h2>
         <div class="datum">${jetzt.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</div>
-        <div class="wichtig">${wichtig.length || kaChips.length ? `<span class="wt">Heute wichtig</span>${wichtig.map(([s, t, attr]) => `<button type="button" class="start-chip ${s}" ${attr}>${t}</button>`).join("")}${kaChips.join("")}`
-          : `<span class="ruhig">✓ Alles erledigt${erster ? ` · als Nächstes: ${fmtDate(erster[0]).slice(0, 6)} ${esc(erster[1][0].lang)}` : ""}</span>`}</div>
       </div>
-      <div class="knoepfe"><button type="button" data-start="neu">＋ Neue Rechnung</button><button type="button" data-start="angebot-neu">＋ Neues Angebot</button>
-        <button type="button" data-start="beleg">⇪ Beleg hochladen</button></div>
+      <div class="knoepfe"><button type="button" data-start="neu">Neue Rechnung</button><button type="button" data-start="angebot-neu">Neues Angebot</button>
+        <button type="button" data-start="beleg">Beleg hochladen</button></div>
+      <div class="wichtig">${wichtig.length || kaChips.length ? `<h3 class="wt">Heute wichtig</h3><div class="wichtig-liste">${wichtig.map(([s, t, attr]) => `<button type="button" class="start-chip ${s}" ${attr}>${ohneZeichen(t)}</button>`).join("")}${kaChips.map(ohneZeichenHtml).join("")}</div>`
+        : `<span class="ruhig">Alles erledigt${erster ? `. Als Nächstes am ${fmtDate(erster[0]).slice(0, 6)}: ${esc(erster[1][0].lang)}` : ""}</span>`}</div>
     </section>
+    ${feierStreckeHtml(heute)}
     ${zeit}
     ${spalten.length ? `<section class="start-pinnwand" style="--spalten:${spalten.length}">${spalten.join("")}</section>` : ""}
     ${leer.length ? `<div class="start-leer">${leer.map(t => `<span>✓ ${t}</span>`).join("")}</div>` : ""}

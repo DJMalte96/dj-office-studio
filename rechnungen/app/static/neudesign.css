@@ -1,0 +1,235 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Console (deal 2/3, seed ro-app-djs-rechnungen-angebote-848a·9dda8a7f·2026-12-22·r0) · redesign: full (1.30)
+ * nav: Menüleiste links (18 Ziele in 5 Gruppen), am Handy Leiste unten · signature: der Weg jeder Feier auf der Startseite (Angebot, Vertrag, Rechnung, bezahlt) · states: leer, offen, überfällig, bezahlt
+ * console: Grafit (dunkel), Papier (hell), Akzent aus der Wahl in den Einstellungen (Neon-Grün voreingestellt) · axes: dark/grotesk-sans/chromatic-green · posture: restrained · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: P, die Startseite trug viele gleich laute Schilder; jetzt führt die Feier-Strecke, „Heute wichtig“ sind ruhige Zeilen */
+/* Hallmark · waive 49a: die Zeilen unter „Heute wichtig“ sind Listeneinträge mit Inhaltstext – am Handy umbrechen statt abschneiden (kein Hover zum Nachlesen) · waive 56: alle th einer Tabelle sind zusammen eine Kopfzeile · answered F19: 700 nur für Beträge in alten Tabellen */
+
+/* ==========================================================================
+   Neudesign 1.30 – wird nach design.css geladen und legt das neue Aussehen
+   über die ganze App: Grafit-Flächen mit feinen Linien statt Schatten und
+   Leuchten, Host Grotesk für Text, eine Ziffernschrift für Beträge, Daten und
+   Nummern. Akzentfarben (Neon, Gold, Violett, Blau) bleiben wählbar.
+   ========================================================================== */
+
+@font-face { font-family: "Host Grotesk"; src: url("fonts/HostGrotesk.woff2") format("woff2"); font-weight: 300 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible Mono"; src: url("fonts/AtkinsonHyperlegibleMono.woff2") format("woff2"); font-weight: 200 800; font-style: normal; font-display: swap; }
+
+/* ---------- Tokens ---------- */
+:root {
+  --schrift: "Host Grotesk", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --schrift-zahl: "Atkinson Hyperlegible Mono", ui-monospace, Menlo, Consolas, monospace;
+  --schrift-mono: var(--schrift-zahl);
+  /* hell: Papier */
+  --bg: oklch(97.5% 0.006 85); --card: oklch(99.5% 0.003 85); --tief: oklch(95% 0.007 85);
+  --text: oklch(21% 0.01 60); --text-2: oklch(34% 0.01 60); --muted: oklch(47% 0.012 60);
+  --border: oklch(88% 0.008 85); --linie: oklch(91% 0.008 85); --border-stark: oklch(78% 0.01 85); --feldrand: oklch(62% 0.012 60);
+  --input-bg: oklch(99.5% 0.003 85);
+  --akzent-text: color-mix(in oklab, var(--neon) 48%, oklch(25% 0.06 150));   /* Akzent als Schrift auf Papier */
+  --gruen-weich: color-mix(in oklab, var(--neon) 18%, var(--card));
+  --kuehl: oklch(50% 0.13 250); --kuehl-weich: oklch(94% 0.03 250);
+  --rot: oklch(52% 0.19 25); --rot-weich: oklch(95% 0.03 25);
+  --gelb-t: oklch(50% 0.12 70); --gelb-weich: oklch(95% 0.045 80);
+  /* Menüleiste und Startseiten-Kopf bleiben in beiden Modi dunkel */
+  --leiste-grund: oklch(15% 0.008 250); --leiste-tinte: oklch(93% 0.005 250); --leiste-gedaempft: oklch(68% 0.01 250);
+  --leiste-linie: oklch(27% 0.01 250); --leiste-hover: oklch(20% 0.009 250);
+  --kopf-grund: oklch(15% 0.008 250); --kopf-flaeche: oklch(20% 0.009 250); --kopf-tinte: oklch(95% 0.005 250);
+  --kopf-gedaempft: oklch(72% 0.01 250); --kopf-linie: oklch(28% 0.01 250); --kopf-linie-2: oklch(42% 0.012 250);
+  --kopf-rot: oklch(80% 0.1 25); --kopf-gelb: oklch(86% 0.1 85);
+  --logo-grund: oklch(21% 0.008 250); --logo-platte: oklch(28% 0.009 250);
+  --radius: 10px; --radius-knopf: 6px; --radius-chip: 4px;
+  --shadow: none; --shadow-hover: none; --zweit-schatten: none; --knopf-schatten: none;
+  --shadow-lg: 0 18px 50px -18px oklch(20% 0.01 60 / .35);
+  --primary-soft: color-mix(in oklab, var(--neon) 20%, transparent);
+}
+[data-theme="dark"] {
+  /* dunkel: Grafit in drei Stufen */
+  --bg: oklch(17% 0.008 250); --card: oklch(21% 0.009 250); --tief: oklch(14% 0.007 250);
+  --text: oklch(95% 0.005 250); --text-2: oklch(83% 0.008 250); --muted: oklch(72% 0.01 250);
+  --border: oklch(31% 0.01 250); --linie: oklch(27% 0.01 250); --border-stark: oklch(42% 0.012 250); --feldrand: oklch(52% 0.012 250);
+  --input-bg: oklch(14% 0.007 250);
+  --akzent-text: var(--neon); --gruen-weich: color-mix(in oklab, var(--neon) 16%, var(--card));
+  --kuehl: oklch(77% 0.12 245); --kuehl-weich: oklch(29% 0.05 245);
+  --rot: oklch(73% 0.16 25); --rot-weich: oklch(27% 0.05 25);
+  --gelb-t: oklch(83% 0.13 80); --gelb-weich: oklch(28% 0.05 80);
+  --leiste-grund: oklch(13.5% 0.007 250); --leiste-linie: oklch(24% 0.01 250); --leiste-hover: oklch(19% 0.009 250);
+  --shadow-lg: 0 24px 60px -20px oklch(5% 0 0 / .7);
+}
+
+/* ---------- Grund ---------- */
+html, body, [data-theme="dark"] body { background: var(--bg); }
+body { font-family: var(--schrift); font-size: 15px; letter-spacing: 0; font-feature-settings: normal; }
+input, select, textarea, button { font-family: inherit; }
+h1, h2, h3 { font-weight: 560; letter-spacing: -.02em; text-wrap: balance; }
+main > .tab > h2:first-child, .tab-kopf h2 { font-weight: 520; letter-spacing: -.025em; }
+
+/* Ziffernschrift für alles, was die App gerechnet oder vergeben hat */
+table.list td.num, .stat-gross, .start-jahr-zahlen b, .total span, .start-karte .z1 span:last-child,
+.start-tag .n, .kachel-wert, .start-spalte h3 small, .strecke .st-tag b, .strecke .betrag, .start-ag .dat b {
+  font-family: var(--schrift-zahl); font-variant-numeric: tabular-nums slashed-zero; letter-spacing: -.01em; }
+.start-karte .z1 span:last-child, table.list td.num { font-weight: 500; }
+
+/* ---------- Menüleiste: eine ruhige Fläche ---------- */
+@media (min-width: 1000px) {
+  body, [data-theme="dark"] body {
+    background: linear-gradient(90deg, var(--leiste-grund) 0, var(--leiste-grund) var(--leiste), transparent var(--leiste)) scroll, var(--bg);
+  }
+  header { background: var(--leiste-grund); border-right: 1px solid var(--leiste-linie); color: var(--leiste-tinte); }
+  header .menu-kopf, header .menu-kopf.active, [data-theme="dark"] header .menu-kopf.active,
+  header .menu-kopf:hover { color: var(--leiste-gedaempft); font-weight: 500; font-size: 12.5px; }
+  header nav button, header .menu-liste button { color: var(--leiste-tinte); font-weight: 450; font-size: 14px; border-radius: var(--radius-knopf); }
+  header nav button:hover, header .menu-liste button:hover { background: var(--leiste-hover); color: var(--leiste-tinte); }
+  header nav button.active, header .menu-liste button.active, [data-theme="dark"] header nav button.active {
+    background: var(--leiste-hover); box-shadow: 0 0 0 1px var(--leiste-linie) inset; color: var(--leiste-tinte); font-weight: 560; }
+  header nav button.active::after { display: none; }
+  header .nav-sym { color: var(--leiste-gedaempft); opacity: 1; }
+  header button.active .nav-sym { color: var(--neon); }
+  header .theme-toggle { border-radius: var(--radius-knopf); background: transparent; border-color: var(--leiste-linie); color: var(--leiste-tinte); }
+  header .theme-toggle:hover, header .theme-toggle.active { background: var(--leiste-hover); border-color: var(--leiste-linie); color: var(--leiste-tinte); }
+
+  /* Logo und Name groß, der Name zweizeilig */
+  header h1 { font-size: 21px; gap: 12px; color: var(--leiste-tinte); }
+  header .logo { width: 46px; height: 46px; border-radius: 11px; box-shadow: none; }
+  header .brand { display: grid; line-height: 1.05; font-weight: 600; letter-spacing: -.03em; }
+  header .brand .zusatz { color: var(--leiste-gedaempft); font-size: 15px; font-weight: 450; letter-spacing: -.01em; }
+  .leiste-schmal header .logo { width: 40px; height: 40px; }
+}
+/* Logo: die Platte hebt sich von der dunklen Leiste ab (das Logo-SVG malt mit diesen Farben) */
+.logo rect:first-child { fill: var(--logo-grund); }
+.logo circle:first-of-type { fill: var(--logo-platte); }
+
+/* ---------- Kopfzeile je Seite: nur noch der Ort, keine Suche ---------- */
+#seitenkopf { min-height: 0; padding-bottom: 8px; }
+.sk-pfad { font-size: 14px; color: var(--muted); }
+.sk-pfad b { color: var(--text); font-weight: 560; }
+
+/* ---------- Flächen: feine Linie statt Schatten ---------- */
+.card, .start-agenda, .start-jahr-zahlen div, .start-tag, .start-spalte, .start-strecke {
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: none; }
+.card:hover { box-shadow: none; }
+.start-spalte { padding: 0; overflow: hidden; }
+.start-spalte h3 { margin: 0; padding: 12px 16px; border-bottom: 1px solid var(--border); font-weight: 560; font-size: 15.5px; }
+.start-spalte .mehr { margin: 0; padding: 8px; border-top: 1px solid var(--linie); }
+.start-karte, .start-karte:hover { background: transparent; border: 0; border-bottom: 1px solid var(--linie); border-radius: 0; box-shadow: none;
+  padding: 12px 16px; transform: none; }
+.start-karte:last-of-type { border-bottom: 0; }
+.start-karte.rot::before, .start-karte.gelb::before, .start-karte.gruen::before, .start-ag::before { display: none; }
+.start-karte.rot { box-shadow: inset 2px 0 0 var(--rot); }
+.start-karte, .start-jahr-zahlen div, .kachel, .start-ag { transition: background-color var(--uebergang); }
+.start-karte:hover { background: color-mix(in oklab, var(--text) 3%, transparent); }
+.start-karte small b { color: var(--rot); font-weight: 560; }
+.start-jahr-zahlen { display: grid; gap: 1px; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--border); }
+.start-jahr-zahlen div { border: 0; border-radius: 0; }
+.start-jahr-zahlen b { font-weight: 450; font-size: 28px; letter-spacing: -.04em; }
+.start-titel h3, .start-jahr h3 { font-weight: 560; font-size: 16px; }
+.start-plakette { border-radius: var(--radius-knopf); box-shadow: none; }
+
+/* ---------- Startseiten-Kopf: dunkel, ruhig, „Heute wichtig“ als Zeilen ---------- */
+.start-kopf, [data-theme="dark"] .start-kopf {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 40px; align-items: start;
+  border-radius: var(--radius); background: var(--kopf-grund); border: 1px solid var(--kopf-linie); box-shadow: none; padding: 32px 36px 20px; color: var(--kopf-tinte); }
+.start-kopf::before, .start-kopf::after { display: none; }
+.start-kopf h2 { font-weight: 500; font-size: 40px; letter-spacing: -.035em; color: var(--kopf-tinte); margin: 0; overflow-wrap: normal; }
+.start-kopf .datum { margin-top: 4px; color: var(--kopf-gedaempft); }
+.start-kopf .knoepfe { display: grid; gap: 8px; min-width: 210px; align-self: start; }
+.start-kopf .knoepfe button { border-radius: var(--radius-knopf); background: var(--kopf-flaeche); border: 1px solid var(--kopf-linie-2);
+  color: var(--kopf-tinte); box-shadow: none; font-weight: 520; text-align: center; padding: 8px 16px; }
+.start-kopf .knoepfe button:hover { background: var(--kopf-linie); border-color: var(--kopf-linie-2); }
+.start-kopf .knoepfe button:first-child { background: var(--neon); border-color: var(--neon); color: var(--on-primary); }
+.start-kopf .knoepfe button:first-child:hover { background: color-mix(in oklab, var(--neon) 86%, white); }
+.start-kopf .wichtig { grid-column: 1 / -1; display: block; margin: 0; padding-top: 16px; border-top: 1px solid var(--kopf-linie); }
+.start-kopf .wt { display: block; margin: 0 0 4px; font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--kopf-gedaempft); }
+.start-kopf .ruhig { color: var(--kopf-tinte); font-weight: 500; }
+.wichtig-liste { display: grid; }
+.start-kopf .start-chip, .start-kopf .start-chip:hover {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; margin: 0; padding: 8px 4px; text-align: left;
+  background: transparent; border: 0; border-bottom: 1px solid var(--kopf-linie); border-radius: 0; box-shadow: none;
+  color: var(--kopf-tinte); font-size: 15px; font-weight: 450; backdrop-filter: none; }
+.start-kopf .wichtig-liste > :last-child { border-bottom: 0; }
+.start-kopf button.start-chip::after { content: ""; flex: none; margin-left: auto; width: 7px; height: 7px; border-top: 1.5px solid currentColor;
+  border-right: 1.5px solid currentColor; transform: rotate(45deg); opacity: .55; transition: opacity var(--uebergang); }
+.start-kopf button.start-chip:hover::after { opacity: 1; }
+.start-kopf button.start-chip:hover { color: var(--kopf-tinte); background: linear-gradient(90deg, var(--kopf-flaeche), transparent); }
+.start-kopf .start-chip.rot { color: var(--kopf-rot); }
+.start-kopf .start-chip.rot:hover { color: var(--kopf-rot); }
+.start-kopf .stamm-chip { display: flex; }
+.start-kopf .stamm-chip .link { flex: 1; min-width: 0; text-align: left; color: var(--kopf-tinte); font-size: 15px; font-weight: 450; padding: 0; text-decoration: none; }
+.start-kopf .stamm-chip .link.aus { flex: none; color: var(--kopf-gedaempft); padding: 4px 8px; border-radius: var(--radius-knopf); }
+.start-kopf .stamm-chip .link.aus:hover { background: var(--kopf-flaeche); color: var(--kopf-tinte); }
+.start-kopf :focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
+
+/* ---------- Signatur: der Weg jeder Feier ---------- */
+.start-strecke { padding: 0; overflow: hidden; margin-top: 20px; }
+.start-strecke .start-titel { display: flex; align-items: baseline; gap: 12px; padding: 12px 16px; margin: 0; border-bottom: 1px solid var(--border); }
+.start-strecke .start-titel h3 { margin: 0; }
+.start-strecke .start-titel small { margin-left: auto; color: var(--muted); }
+.strecke { width: 100%; border-collapse: collapse; }
+.strecke th { text-align: left; font-weight: 500; font-size: 13px; color: var(--muted); padding: 8px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.strecke td { padding: 12px; border-bottom: 1px solid var(--linie); vertical-align: middle; }
+.strecke tbody tr:last-child td { border-bottom: 0; }
+.strecke tr > :first-child { padding-left: 16px; } .strecke tr > :last-child { padding-right: 16px; }
+.strecke .rechts { text-align: right; }
+.strecke .st-tag { width: 76px; }
+.strecke .st-tag b { display: block; font-size: 18px; font-weight: 400; letter-spacing: -.03em; line-height: 1.1; }
+.strecke .st-tag span { font-size: 12.5px; color: var(--muted); }
+.strecke .feier { min-width: 150px; }
+.strecke .feier .link, .strecke .feier .link:hover { display: block; padding: 4px 0; margin: -4px 0; min-height: 0; background: none; border: 0; box-shadow: none; font-weight: 540; font-size: 15px; color: var(--text); text-align: left; text-decoration: none; }
+.strecke .feier .link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.strecke .feier span { font-size: 13px; color: var(--muted); }
+.schritt { display: flex; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.3; color: var(--muted); }
+.schritt i { width: 18px; height: 18px; flex: none; border-radius: 50%; border: 1px solid var(--border-stark); display: grid; place-items: center; }
+.schritt.fertig { color: var(--text-2); }
+.schritt.fertig i { background: var(--text-2); border-color: var(--text-2); }
+.schritt.fertig i::after { content: ""; width: 8px; height: 4px; border-left: 1.5px solid var(--card); border-bottom: 1.5px solid var(--card); transform: translateY(-1px) rotate(-45deg); }
+.schritt.jetzt { color: var(--akzent-text); font-weight: 560; }
+.schritt.jetzt i { border: 2px solid var(--akzent-text); }
+.schritt.spaet { color: var(--rot); font-weight: 560; }
+.schritt.spaet i { border: 2px solid var(--rot); }
+.schritt.ohne i { border-style: dashed; }
+.strecke .betrag { text-align: right; white-space: nowrap; }
+.start-strecke .legende { margin: 0; padding: 8px 16px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+
+/* ---------- Knöpfe und Felder ---------- */
+button { border-radius: var(--radius-knopf); font-weight: 520; background: var(--neon); color: var(--on-primary); }
+button:hover { background: color-mix(in oklab, var(--neon) 86%, white); box-shadow: none; }
+button:active { transform: translateY(1px); }
+button.secondary, .start-karte button.secondary { background: var(--card); border: 1px solid var(--border-stark); color: var(--text); box-shadow: none; }
+button.secondary:hover { background: var(--tief); border-color: var(--feldrand); box-shadow: none; }
+/* In Tabellen und Karten ist kein Knopf grün gefüllt – nur die eine Hauptaktion je Seite */
+table.list button.small:not(.secondary, .danger, .link, .kunde-link, .icon), .start-karte button.small:not(.secondary) {
+  background: var(--card); color: var(--text); border: 1px solid var(--border-stark); box-shadow: none; }
+table.list button.small:not(.secondary, .danger, .link, .kunde-link, .icon):hover, .start-karte button.small:not(.secondary):hover {
+  background: var(--tief); border-color: var(--feldrand); }
+input, select, textarea { border-radius: var(--radius-knopf); background: var(--input-bg); border-color: var(--feldrand); box-shadow: none; }
+input:hover, select:hover, textarea:hover { border-color: var(--text-2); }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--akzent-text); }
+
+/* Zustände tragen eine Tönung, keinen Punkt */
+.frist, .chip, .badge, .tag, .status-pill { border-radius: var(--radius-chip); font-weight: 520; }
+.frist::before { display: none; }
+.frist.rot { background: var(--rot-weich); color: var(--rot); }
+.frist.gelb { background: var(--gelb-weich); color: var(--gelb-t); }
+.frist.gruen, [data-theme="dark"] .frist.gruen { background: var(--gruen-weich); color: var(--akzent-text); }
+
+/* Namenskürzel: ruhig, eine Linie statt Farbfläche */
+.avatar, [data-theme="dark"] .avatar { background: var(--tief); color: var(--text-2); box-shadow: 0 0 0 1px var(--border); font-family: var(--schrift-zahl); font-weight: 500; }
+
+dialog.dialog { border-radius: 12px; border: 1px solid var(--border-stark); }
+
+/* ---------- Handy ---------- */
+@media (max-width: 760px) {
+  .start-kopf, [data-theme="dark"] .start-kopf { grid-template-columns: minmax(0, 1fr); padding: 24px 20px 12px; }
+  .start-kopf h2 { font-size: 30px; }
+  .start-kopf .knoepfe { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-width: 0; }
+  .start-kopf .knoepfe button:first-child { grid-column: 1 / -1; }
+  .strecke thead { display: none; }
+  .strecke tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 16px; border-bottom: 1px solid var(--linie); }
+  .strecke tbody tr:last-child { border-bottom: 0; }
+  .strecke td, .strecke tr > :first-child, .strecke tr > :last-child { padding: 0; border: 0; }
+  .strecke td.schritt-zelle { display: none; }
+  .strecke .st-tag { grid-column: 1; grid-row: 1 / span 2; width: auto; min-width: 60px; }
+  .strecke .feier { grid-column: 2; grid-row: 1; min-width: 0; }
+  .strecke .betrag { grid-column: 3; grid-row: 1; }
+  .strecke td.schritt-zelle.aktuell { display: block; grid-column: 2 / -1; grid-row: 2; }
+  .start-strecke .start-titel { flex-wrap: wrap; }
+  .start-strecke .start-titel small { margin-left: 0; flex-basis: 100%; }
+}

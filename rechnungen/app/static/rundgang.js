@@ -51,7 +51,9 @@
     if (el && s.karte) el = el.closest(".card") || el;
     if (el) {
       // unter die (feste) Kopfzeile scrollen; kleine Bereiche mittig, große oben
-      const kopf = $("header")?.getBoundingClientRect().bottom || 0, r = el.getBoundingClientRect();
+      // Kopfzeile nur abziehen, wenn sie oben quer liegt – die Seitenleiste (header) ist so hoch wie das Fenster
+      const hk = $("header")?.getBoundingClientRect(), kopf = hk && hk.height < innerHeight / 2 ? hk.bottom : 0;
+      const r = el.getBoundingClientRect();
       const frei = innerHeight - kopf - (istHandy() ? 260 : 0);
       const ziel = r.height < frei * .5 ? kopf + (frei - r.height) / 2 : kopf + 16;
       window.scrollTo({ top: Math.max(0, scrollY + r.top - ziel), behavior: "instant" });

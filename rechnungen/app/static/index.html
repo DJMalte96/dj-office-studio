@@ -8,8 +8,9 @@
   <script src="static/theme.js"></script>
   <link rel="stylesheet" href="static/tokens.css">
   <link rel="stylesheet" href="static/style.css">
-  <link rel="preload" href="static/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="static/fonts/HostGrotesk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="static/design.css">
+  <link rel="stylesheet" href="static/neudesign.css">
 </head>
 <body class="auf-start">
   <header>
@@ -788,6 +789,27 @@
               <p class="mini-hinweis">Einmal am Tag kommt eine Meldung mit allem, was <b>neu</b> ansteht – jeder Punkt nur einmal, überfällige Rechnungen nach einer Woche noch einmal. Neue Belege aus dem Postfach melden sich gleich nach dem Abholen. Gemeldet wird, solange die App läuft (am Computer: solange sie geöffnet ist).</p>
             </div>
           </div>
+        </div>
+        <div class="card" data-thema="datenschutz" id="ds-hinweis-karte">
+          <h3>Datenschutzhinweis für Kunden <span class="h2-sub">Informationen nach Art. 13 DSGVO</span></h3>
+          <p class="hint">Wer Daten von Kunden speichert, muss ihnen sagen, was damit passiert. Die App schreibt den Hinweis aus deinen Einstellungen: Genannt wird nur, was du wirklich nutzt – etwa Mail-Versand, Steuerberater oder den Kartendienst. Ein Vorschlag, keine Rechtsberatung.</p>
+          <details class="vd-vorschau"><summary>Text ansehen</summary><div id="ds-hinweis-text"></div></details>
+          <label class="inline"><input type="checkbox" name="datenschutz_anhang">
+            Den Hinweis als PDF an Angebote und Verträge hängen, wenn sie per Mail rausgehen</label>
+          <div class="knopf-zeile"><button type="button" class="secondary" id="ds-hinweis-pdf">PDF ansehen</button></div>
+          <p class="mini-hinweis">Im Vertrag weist der Abschnitt „Datenschutz“ auf den Hinweis hin. Ändert sich etwas (neuer Mail-Anbieter, Kartendienst an oder aus), passt sich der Text von selbst an.</p>
+        </div>
+        <div class="card" data-thema="datenschutz" id="ds-vvt-karte">
+          <h3>Verzeichnis der Verarbeitungstätigkeiten <span class="h2-sub">für deine Unterlagen (Art. 30 DSGVO)</span></h3>
+          <p class="hint">Beschreibt, welche Daten du wofür verarbeitest, wer sie bekommt, wie lange du sie aufhebst und wie du sie schützt. Die Datenschutzbehörde kann es verlangen. Die App füllt es aus deinen Einstellungen; Punkte, die du selbst erledigen musst, stehen unter „Maßnahmen“.</p>
+          <details class="vd-vorschau"><summary>Text ansehen</summary><div id="ds-vvt-text"></div></details>
+          <label>Eigene Ergänzungen <span class="opt">(optional – z. B. „Musikwünsche per Formular auf meiner Webseite“)</span>
+            <textarea id="ds-notiz" rows="3" maxlength="4000"></textarea></label>
+          <div class="knopf-zeile">
+            <button type="button" class="secondary" id="ds-vvt-pdf">PDF ansehen</button>
+            <button type="button" class="secondary" id="ds-vvt-ablegen" title="Speichert die aktuelle Fassung unter Unterlagen → Gewerbe">In Unterlagen ablegen</button>
+          </div>
+          <p class="mini-hinweis" id="ds-fassungen"></p>
         </div>
         <div class="card akzent-karte" data-thema="app">
           <h3>Aussehen</h3>
@@ -2043,5 +2065,6 @@
   <script src="static/steuerschaetzung.js"></script>
   <script src="static/eigenbeleg.js"></script>
   <script src="static/umsatzsteuer.js"></script>
+  <script src="static/datenschutz.js"></script>
 </body>
 </html>
