@@ -18,7 +18,7 @@ async function stundenLaden(jahr) {
       <td class="num">${euro2(x.gage)}${x.fahrtkosten ? `<br><small class="muted">− ${euro2(x.fahrtkosten)} Fahrt</small>` : ""}</td>
       <td class="num" title="${esc(Object.entries(x.stunden).map(([k, v]) => `${AW_NAMEN[k]} ${stdZahl(v)}`).join(" · ") + (x.km && !x.eigen.includes("fahrt") ? (x.fahrzeit_route ? " · Fahrzeit laut Route" : " · Fahrzeit geschätzt (60 km/h)") : ""))}">${stdZahl(x.summe_stunden)}${x.geschaetzt.length ? `<br><small class="muted">teils geschätzt</small>` : ""}</td>
       <td class="num"><b>${x.pro_stunde != null ? euro2(x.pro_stunde) : "–"}</b></td>
-      <td class="btns"><button type="button" class="small secondary" data-std-act="zeit" title="Zeitaufwand eintragen">⏱ Zeiten</button></td>
+      <td class="btns"><button type="button" class="small secondary" data-std-act="zeit" title="Zeitaufwand eintragen">Zeiten</button></td>
     </tr>`).join("");
 }
 
@@ -79,7 +79,7 @@ async function stundenInAkte() {
     const je = new Map(d.auftritte.map(x => [x.rechnung_id, x]));
     felder.forEach(f => {
       const x = je.get(Number(f.dataset.std));
-      if (x && x.pro_stunde != null) { f.textContent = ` · ⏱ ${euroGanz(x.pro_stunde)}/Std.`; f.title = `${stdZahl(x.summe_stunden)} Std. insgesamt`; }
+      if (x && x.pro_stunde != null) { f.textContent = ` · ${euroGanz(x.pro_stunde)}/Std.`; f.title = `${stdZahl(x.summe_stunden)} Std. insgesamt`; }
     });
   } catch (_) { /* nur Zusatz */ }
 }
@@ -128,7 +128,7 @@ $("#euer-datev").addEventListener("click", async () => {
   if (d.ohne_beleg) h.push(`${d.ohne_beleg} Ausgabe${d.ohne_beleg === 1 ? "" : "n"} ohne Beleg – im ZIP fehlt dafür die Datei.`);
   $("#datev-hinweise").innerHTML = h.map(t => `<li>${esc(t)}</li>`).join("");
   $("#datev-body").innerHTML = d.buchungen.map(b => `<tr${b.sonstiges ? ' class="dv-sonst"' : ""}>
-      <td>${fmtDate(b.datum)}</td><td>${esc(b.beleg)}${b.beleg_datei ? " 📎" : b.ohne_beleg ? ' <small class="muted" title="ohne Beleg">–</small>' : ""}</td>
+      <td>${fmtDate(b.datum)}</td><td>${esc(b.beleg)}${b.beleg_datei ? ` ${ICON_KLAMMER}` : b.ohne_beleg ? ' <small class="muted" title="ohne Beleg">–</small>' : ""}</td>
       <td>${esc(b.text)}</td><td>${dvKonto(b.soll, b.soll_name)}</td><td>${dvKonto(b.haben, b.haben_name)}</td>
       <td class="num">${euro2(b.betrag)}${b.bu ? `<br><small class="muted" title="BU-Schlüssel (Vorsteuer)">BU ${esc(b.bu)}</small>` : ""}</td></tr>`).join("")
     || `<tr><td colspan="6" class="muted">Für ${d.jahr} gibt es noch keine Buchungen.</td></tr>`;

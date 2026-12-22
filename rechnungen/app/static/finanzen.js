@@ -93,8 +93,8 @@ function renderAusgaben() {
       <td>${esc(a.beschreibung)}${a.privatanteil ? ` <small class="muted">(${esc(a.privatanteil)} % privat)</small>` : ""}${a.teil_von || geteilt.has(a.id) ? ` <span class="chip-abo" title="Teil eines aufgeteilten Belegs">TEIL</span>` : ""}</td>
       <td><span class="chip k-${esc(a.kategorie)}">${esc(a.kategorie_name)}</span></td>
       <td class="num">${euro2(a.betrag)}${fxNeben(a, true)}</td>
-      <td>${a.beleg_datei ? `<a href="#" class="beleg-link" data-act="beleg" title="Beleg öffnen">📎</a>`
-        : `<a href="#" class="nachreichen${a.beleg_erwartet ? " fehlt" : ""}" data-act="nachreichen" title="${esc(a.beleg_erwartet ? "Beleg kommt noch" : a.notiz ? `ohne Beleg: ${a.notiz}` : "ohne Beleg")} – Beleg nachreichen">📎 ${a.beleg_erwartet ? "fehlt noch" : "nachreichen"}</a>`}</td>
+      <td>${a.beleg_datei ? `<a href="#" class="beleg-link" data-act="beleg" title="Beleg öffnen" aria-label="Beleg öffnen">${ICON_KLAMMER}</a>`
+        : `<a href="#" class="nachreichen${a.beleg_erwartet ? " fehlt" : ""}" data-act="nachreichen" title="${esc(a.beleg_erwartet ? "Beleg kommt noch" : a.notiz ? `ohne Beleg: ${a.notiz}` : "ohne Beleg")} – Beleg nachreichen">${ICON_KLAMMER} ${a.beleg_erwartet ? "fehlt noch" : "nachreichen"}</a>`}</td>
       <td class="btns"><button type="button" class="small secondary" data-act="bearbeiten" title="${a.gesperrt ? "Ansehen" : "Bearbeiten"}">${a.gesperrt ? "Ansehen" : "✎"}</button></td>
     </tr>`;
   let html = "";
@@ -395,7 +395,7 @@ async function oeffneBeleg(id) {
   const v = $("#beleg-vorschau");
   if (!a || !a.beleg_datei) {
     v.innerHTML = `<div class="ohne-beleg"><b>Ohne Beleg</b><br>Für Ausgaben ohne Quittung (z. B. Parkautomat) bitte in der Notiz festhalten, warum es keinen Beleg gibt.`
-      + (a ? `<br><button type="button" class="small" id="beleg-nachreichen-knopf">📎 Beleg nachreichen</button>
+      + (a ? `<br><button type="button" class="small" id="beleg-nachreichen-knopf">${ICON_KLAMMER} Beleg nachreichen</button>
         <br><small>Taucht der Beleg doch noch auf (PDF, Foto, Mail), hängst du ihn hier an – Betrag und Kategorie bleiben, wie sie sind.</small>`
         + (a.status === "ok" ? `<br><button type="button" class="small secondary" id="eigenbeleg-knopf">✍ Eigenbeleg erstellen</button>
         <br><small>Gibt es keinen Beleg (Automat, verloren)? Dann ein Ersatzbeleg mit deiner Unterschrift.</small>` : "") : "")
@@ -649,7 +649,7 @@ async function ladeAnlagen() {
     const kaufjahr = (a.anschaffung_am || "").slice(0, 4);
     const anteil = kaufjahr === anl.jahr && a.nutzungsdauer > 1 ? `<small>${13 - Number(a.anschaffung_am.slice(5, 7))} von 12 Monaten</small>` : "";
     return `<tr data-id="${a.id}">
-      <td><b>${esc(a.bezeichnung)}</b>${a.gesperrt ? ` <span class="lock" title="Ein abgeschlossenes Jahr liegt ab dem Kauf – Kauf und Abschreibung stehen fest">🔒</span>` : ""}<small>${a.ausgabe_id ? `aus Ausgabe ${esc(a.ausgabe_lieferant || "")}${a.ausgabe_mit_beleg ? " · 📎" : ""}` : a.restwert_start != null ? "aus Vorjahren übernommen" : "von Hand erfasst"}${a.abgang_am ? ` · Abgang ${fmtDate(a.abgang_am)}` : ""}</small></td>
+      <td><b>${esc(a.bezeichnung)}</b>${a.gesperrt ? ` <span class="lock" title="Ein abgeschlossenes Jahr liegt ab dem Kauf – Kauf und Abschreibung stehen fest">${ICON_SCHLOSS}</span>` : ""}<small>${a.ausgabe_id ? `aus Ausgabe ${esc(a.ausgabe_lieferant || "")}${a.ausgabe_mit_beleg ? ` · ${ICON_KLAMMER}` : ""}` : a.restwert_start != null ? "aus Vorjahren übernommen" : "von Hand erfasst"}${a.abgang_am ? ` · Abgang ${fmtDate(a.abgang_am)}` : ""}</small></td>
       <td>${a.anschaffung_am ? fmtDate(a.anschaffung_am) : `vor ${a.start_jahr}`}</td>
       <td class="num">${a.kosten != null ? euro2(a.kosten) : `<small>Restwert 1.1.${String(a.start_jahr).slice(2)}</small>${euro2(a.restwert_start)}`}</td>
       <td>${a.restwert_start != null ? `noch ${a.rest_nutzungsdauer} J. ab ${a.start_jahr}` : a.nutzungsdauer === 1 ? "1 Jahr" : `${a.nutzungsdauer} Jahre`}</td>
@@ -1397,11 +1397,11 @@ function gesperrtZeile(vor, jahr) {
   if (!istZu(jahr)) { da?.remove(); return; }
   const z = da || document.createElement("div");
   z.className = "gesperrt-zeile";
-  z.innerHTML = `<span>🔒 <b>${jahr} ist abgeschlossen</b> – Einträge lassen sich ansehen, aber nicht ändern.</span>
+  z.innerHTML = `<span>${ICON_SCHLOSS} <b>${jahr} ist abgeschlossen</b> – Einträge lassen sich ansehen, aber nicht ändern.</span>
     <a href="#" data-abschluss-oeffnen="${jahr}">${jahr} wieder öffnen</a>`;
   if (!da) vor.before(z);
 }
-const schlossChip = j => ` <span class="lock" title="${j} ist abgeschlossen">🔒 ${j}</span>`;
+const schlossChip = j => ` <span class="lock" title="${j} ist abgeschlossen">${ICON_SCHLOSS} ${j}</span>`;
 
 /* Editor nur zum Ansehen: Felder gestrichelt, Speichern/Löschen weg, Hinweis mit „wieder öffnen“.
    felder: nur diese sperren (sonst alle); jahr = null hebt den Lesemodus auf. */
@@ -1421,7 +1421,7 @@ function lesemodus(box, jahr, { felder = null, knoepfe = true, text = null } = {
     box.querySelectorAll("button[type=submit], .ja-weg").forEach(b => { if (!b.hidden) { b.hidden = true; b.dataset.jaAus = "1"; } });
   }
   const ziel = box.querySelector(".actions") || box.querySelector("form") || box;
-  ziel.insertAdjacentHTML("beforebegin", `<div class="gesperrt-zeile lesen"><span>🔒 ${text || `${jahr} ist abgeschlossen – nur ansehen.`}</span>
+  ziel.insertAdjacentHTML("beforebegin", `<div class="gesperrt-zeile lesen"><span>${ICON_SCHLOSS} ${text || `${jahr} ist abgeschlossen – nur ansehen.`}</span>
     <a href="#" data-abschluss-oeffnen="${jahr}">${jahr} wieder öffnen</a></div>`);
 }
 
@@ -1436,7 +1436,7 @@ function renderAbschlussBand(st) {
   $("#euer-pruefliste-karte").classList.toggle("hidden", st.status === "zu");
   if (st.status === "zu") {
     const summe = a.pruefsumme;
-    b.innerHTML = `<div><b>🔒 ${j} abgeschlossen</b> am ${fmtDate(a.abgeschlossen_am.slice(0, 10))} · Gewinn ${euro2(a.gewinn)}
+    b.innerHTML = `<div><b>${ICON_SCHLOSS} ${j} abgeschlossen</b> am ${fmtDate(a.abgeschlossen_am.slice(0, 10))} · Gewinn ${euro2(a.gewinn)}
         <p class="hint">Fassung ${a.fassung} · Prüfsumme ${summe.slice(0, 4)}…${summe.slice(-4)}${st.abweichung ? " · <b>⚠ Die EÜR weicht heute vom Abschluss ab</b> (z. B. durch eine geänderte Berechnung in einer neuen Version) – bitte prüfen" : ""}</p></div>
       <div class="knoepfe"><button type="button" class="secondary" data-abschluss="paket">⇩ Paket</button>
         <button type="button" class="secondary" data-abschluss="blatt">Abschlussblatt</button>
@@ -1444,7 +1444,7 @@ function renderAbschlussBand(st) {
   } else if (st.status === "offen") {
     const wieder = st.fassungen.length ? ` Zuletzt wieder geöffnet am ${fmtDate(st.fassungen.at(-1).geoeffnet_am.slice(0, 10))}: „${esc(st.fassungen.at(-1).grund)}“.` : "";
     b.innerHTML = `<div><b>${j} ist noch offen</b><p class="hint">Wenn alles drin ist, kannst du das Jahr abschließen. Bis dahin lässt sich alles ändern – ein Jahr wird nie von selbst gesperrt.${wieder}</p></div>
-      <div class="knoepfe"><button type="button" data-abschluss="start">🔒 ${j} abschließen …</button></div>`;
+      <div class="knoepfe"><button type="button" data-abschluss="start">${ICON_SCHLOSS} ${j} abschließen …</button></div>`;
   } else {
     b.innerHTML = `<div><b>${j} läuft noch</b><p class="hint">Abschließen geht ab dem ${fmtDate(st.abschliessbar_ab)} – nach den 10 Tagen um den Jahreswechsel.</p></div>`;
   }
@@ -1521,17 +1521,17 @@ function abschlussSchritt3() {
   const j = abs.jahr;
   schrittAnzeigen(3);
   $("#abschluss-inhalt").innerHTML = `<p>Die App legt ein Paket an und sperrt ${j} gegen Änderungen.</p>
-    <div class="paket"><b>📦 Jahresabschluss_${j}_Fassung_${(abs.daten.status.fassungen.at(-1)?.fassung || 0) + 1}.zip</b><ul>
+    <div class="paket"><b>Jahresabschluss_${j}_Fassung_${(abs.daten.status.fassungen.at(-1)?.fassung || 0) + 1}.zip</b><ul>
       <li>Abschlussblatt (PDF) mit allen Zahlen und Prüfsumme</li>
       <li>EÜR, Rechnungen, Einnahmen, Ausgaben, Fahrten, Anlagenverzeichnis (Tabellen)</li>
       <li>alle Rechnungen und Belege von ${j} im Original</li></ul></div>
     <ul class="ja-liste">
       <li><span class="z">✓</span><div>Ansehen, herunterladen und Rechnungen erneut schicken geht weiter</div><span></span></li>
       <li><span class="z">✓</span><div>Offene Rechnungen von ${j} kannst du später als bezahlt markieren – das ändert ${j} nicht</div><span></span></li>
-      <li><span class="z">🔒</span><div>Ändern, löschen und neue Einträge mit Datum ${j} gehen erst nach „${j} wieder öffnen“</div><span></span></li></ul>
+      <li><span class="z">${ICON_SCHLOSS}</span><div>Ändern, löschen und neue Einträge mit Datum ${j} gehen erst nach „${j} wieder öffnen“</div><span></span></li></ul>
     <label class="ja-bestaetigen"><input type="checkbox" id="abschluss-geprueft"> Ich habe die Zahlen geprüft.</label>`;
   $("#abschluss-aktionen").innerHTML = `<button type="button" class="secondary" data-abschluss="zurueck2">← Zurück</button>
-    <button type="button" data-abschluss="abschliessen" disabled>🔒 ${j} abschließen</button>`;
+    <button type="button" data-abschluss="abschliessen" disabled>${ICON_SCHLOSS} ${j} abschließen</button>`;
   $("#abschluss-geprueft").addEventListener("change", e => { $("[data-abschluss=abschliessen]").disabled = !e.target.checked; });
 }
 
@@ -1542,12 +1542,12 @@ async function abschlussAusfuehren(btn) {
     await api(`abschluss/${abs.jahr}`, { method: "POST", body: { bestaetigt: true } });
   } catch (e) {
     btn.disabled = false;
-    btn.textContent = `🔒 ${abs.jahr} abschließen`;
+    btn.innerHTML = `${ICON_SCHLOSS} ${Number(abs.jahr)} abschließen`;
     return toast(e.message, true);
   }
   $("#abschluss-dialog").close();
   await ladeAbschlussZu();
-  toast(`🔒 ${abs.jahr} abgeschlossen – Paket und Abschlussblatt liegen unter EÜR & Export.`);
+  toast(`${abs.jahr} abgeschlossen – Paket und Abschlussblatt liegen unter EÜR & Export.`);
   ue.jahr = String(abs.jahr);
   ladeEuer();
   renderStartFinanzen();
@@ -1714,7 +1714,7 @@ async function ladeJahreEinstellungen() {
   const fz = v => v === "betrieb" ? "Betriebsfahrzeug" : "Privatfahrzeug";
   $("#jahre-tabelle").innerHTML = `<table class="jahre"><thead><tr><th>Jahr</th><th>Kleinunternehmer</th><th>Fahrzeug</th><th></th></tr></thead><tbody>${jahre.map(x =>
     x.status === "zu"
-      ? `<tr><td>${x.jahr}</td><td>${x.kleinunternehmer ? "✓ ja" : "nein"}</td><td>${fz(x.fahrzeug)}</td><td><span class="lock">🔒 abgeschlossen</span></td></tr>`
+      ? `<tr><td>${x.jahr}</td><td>${x.kleinunternehmer ? "✓ ja" : "nein"}</td><td>${fz(x.fahrzeug)}</td><td><span class="lock">${ICON_SCHLOSS} abgeschlossen</span></td></tr>`
       : `<tr data-jahr="${x.jahr}"><td>${x.jahr}</td><td><label class="inline" style="margin:0"><input type="checkbox" data-k="kleinunternehmer"${x.kleinunternehmer ? " checked" : ""}> ja</label></td>
          <td><select data-k="fahrzeug"><option value="privat"${x.fahrzeug !== "betrieb" ? " selected" : ""}>Privatfahrzeug</option>
            <option value="betrieb"${x.fahrzeug === "betrieb" ? " selected" : ""}>Betriebsfahrzeug</option></select></td><td><span class="hint">offen</span></td></tr>`).join("")}</tbody></table>`;
@@ -1986,7 +1986,7 @@ function passtZeigen(a) {
   if (!p) { box.innerHTML = ""; return; }
   box.innerHTML = `<div><b>Gehört dieser Beleg zu einer Ausgabe ohne Beleg?</b><br>${esc(p.lieferant || "Ausgabe")}${p.beschreibung ? ` · ${esc(p.beschreibung)}` : ""}
     · ${fmtDate(p.bezahlt_am || p.belegdatum)} · ${euro2(p.betrag)}</div>
-    <button type="button" class="small" data-passt="${p.id}">📎 Dort anhängen</button>`;
+    <button type="button" class="small" data-passt="${p.id}">${ICON_KLAMMER} Dort anhängen</button>`;
 }
 $("#beleg-passt").addEventListener("click", async e => {
   const b = e.target.closest("[data-passt]");
@@ -2219,7 +2219,7 @@ function checklisteZeigen(c, st) {
     ? `<li class="haken${p.an ? " ok" : ""}"><label><input type="checkbox" data-cl-haken="${p.schluessel}"${p.an ? " checked" : ""}${istZu(c.jahr) ? " disabled" : ""}> ${esc(p.text)}</label></li>`
     : `<li class="${p.stufe}">${{ ok: "✓", warn: "⚠", info: "ℹ" }[p.stufe]} ${esc(p.text)}${link(p)}${p.klein ? `<small>${esc(p.klein)}</small>` : ""}</li>`).join("");
   const offen = st && st.status === "offen";
-  $("#checkliste-knoepfe").innerHTML = `${offen ? `<button type="button"${fertig ? "" : ' class="secondary"'} data-cl="abschluss">🔒 ${c.jahr} abschließen …</button>` : ""}
+  $("#checkliste-knoepfe").innerHTML = `${offen ? `<button type="button"${fertig ? "" : ' class="secondary"'} data-cl="abschluss">${ICON_SCHLOSS} ${c.jahr} abschließen …</button>` : ""}
     <button type="button" class="secondary" data-cl="stb">✉ An den Steuerberater senden …</button>`;
 }
 $("#euer-pruefliste-karte").addEventListener("change", async e => {

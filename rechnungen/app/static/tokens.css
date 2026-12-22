@@ -1,0 +1,208 @@
+/* Hallmark · checked: 2026-12-22 · genre: modern-minimal (inferred) · shape: app screen · surface: absolute
+ * floor: offen 49a (Stammkunden-Hinweise am Handy zweizeilig, Wortlaut bleibt), 56 (Tabellenkopf klebt im eigenen Bildlaufbereich), 34/76 nur in der Datei-Ansicht ohne Server · fixed: 1, 2, 3, 4, 5, 6, 9, 10, 11, 33, 50, 7a · copy: verbatim
+ * built: the project · redesign: polish · v2.0.0 */
+/* Hallmark · waive 7b · chip-fg und on-primary sind reines Schwarz auf Neon · Neon auf Schwarz ist die Marke von DJ Office Studio, der Dunkel-Modus bleibt so */
+/* Hallmark · waive 39b · button.small und Textlinks in Tabellenzeilen · dichte Rechnungstabellen brauchen kleine Inline-Knöpfe neben Beträgen */
+/* Hallmark · waive 72 · kleine Symbolknöpfe in Listen · Symbolknöpfe für Mail, QR und Bearbeiten sitzen eng in Rechnungszeilen */
+
+/* ==========================================================================
+   Farben und Schriften an einem Ort (seit 1.31, Hallmark-Feinschliff).
+   Wird vor style.css und design.css geladen. Die Blöcke unten stehen in der
+   bisherigen Reihenfolge; die feste Palette am Ende ersetzt Farbwerte, die
+   vorher direkt in einzelnen Regeln standen (gleicher Wert, nur benannt).
+   ========================================================================== */
+
+/* ---- aus style.css ---- */
+:root {
+  --neon: #4ade80;
+  --bg: #f3f3f3;
+  --card: #ffffff;
+  --text: #0a0a0a;
+  --muted: #5f5f5f;
+  --border: #e3e3e3;
+  --input-bg: #fafafa;
+  --primary: var(--neon);          /* Flächen (Buttons, Schalter, Fokus) */
+  --primary-d: #34c56c;
+  --on-primary: #000000;           /* Text auf Neon-Flächen */
+  --ink: #000000;                  /* Akzent-Text: auf Weiß schwarz, auf Schwarz neon */
+  --primary-soft: rgba(74, 222, 128, .22);
+  --chip-bg: #000000; --chip-fg: var(--neon);
+  --danger: #e11d48;
+  --danger-soft: rgba(225, 29, 72, .08);
+  --ok: var(--neon);
+  --radius: 14px;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 4px 16px rgba(0, 0, 0, .06);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, .18);
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #000000; --card: #0c0c0c; --text: #ffffff; --muted: #9a9a9a; --border: #242424;
+  --input-bg: #050505; --ink: var(--neon); --primary-soft: rgba(74, 222, 128, .13);
+  --chip-bg: var(--neon); --chip-fg: #000000;
+  --danger-soft: rgba(225, 29, 72, .15);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 4px 16px rgba(0, 0, 0, .4);
+}
+:root { --gelb: #d97706; --gelb-soft: rgba(245, 158, 11, .14); }
+[data-theme="dark"] { --gelb: #fbbf24; --gelb-soft: rgba(245, 158, 11, .16); }
+:root { --ein: #1baf7a; --aus: #2a78d6; }
+[data-theme="dark"] { --ein: #199e70; --aus: #256abf; }
+
+/* ---- aus design.css ---- */
+:root {
+  --neon: #4ade80; --akzent-rgb: 74, 222, 128; --akzent-hell: #5ee894; --akzent-tief: #3fd277;
+  --akzent-stark: #22c55e; --akzent-stark-rgb: 34, 197, 94; --primary-d: #3fd277; --on-primary: #03140a;
+}
+:root[data-akzent="gold"] {
+  --neon: #e9c46a; --akzent-rgb: 233, 196, 106; --akzent-hell: #f3d68a; --akzent-tief: #d8ad4b;
+  --akzent-stark: #c9962e; --akzent-stark-rgb: 201, 150, 46; --primary-d: #d8ad4b; --on-primary: #1f1500;
+}
+:root[data-akzent="violett"] {
+  --neon: #a78bfa; --akzent-rgb: 167, 139, 250; --akzent-hell: #bba5fc; --akzent-tief: #9472f5;
+  --akzent-stark: #7c5cf0; --akzent-stark-rgb: 124, 92, 240; --primary-d: #9472f5; --on-primary: #12062e;
+}
+:root[data-akzent="blau"] {
+  --neon: #60a5fa; --akzent-rgb: 96, 165, 250; --akzent-hell: #7db7fc; --akzent-tief: #4a90f0;
+  --akzent-stark: #2f7de6; --akzent-stark-rgb: 47, 125, 230; --primary-d: #4a90f0; --on-primary: #04122b;
+}
+:root {
+  --bg: #f5f5f3;
+  --card: #ffffff;
+  --text: #0c0d0f;
+  --muted: #6a6e75;
+  --border: rgba(12, 13, 15, .085);
+  --border-stark: rgba(12, 13, 15, .14);
+  --input-bg: #fafaf9;
+  --primary-soft: rgba(var(--akzent-rgb), .16);
+  --radius: 18px;
+  --linie: rgba(12, 13, 15, .06);
+  --shadow: 0 0 0 1px rgba(12, 13, 15, .035), 0 1px 2px rgba(12, 13, 15, .04), 0 10px 30px -14px rgba(12, 13, 15, .14);
+  --shadow-hover: 0 0 0 1px rgba(12, 13, 15, .05), 0 2px 4px rgba(12, 13, 15, .05), 0 18px 40px -16px rgba(12, 13, 15, .2);
+  --shadow-lg: 0 0 0 1px rgba(12, 13, 15, .05), 0 24px 60px -20px rgba(12, 13, 15, .35);
+  --knopf-schatten: 0 1px 0 rgba(255, 255, 255, .45) inset, 0 1px 2px rgba(3, 20, 10, .18), 0 4px 12px -4px rgba(var(--akzent-stark-rgb), .45);
+  --zweit-schatten: 0 1px 2px rgba(12, 13, 15, .06);
+  --uebergang: .18s cubic-bezier(.2, .7, .2, 1);
+}
+[data-theme="dark"] {
+  --bg: #08090a;
+  --card: #111214;
+  --text: #f4f4f5;
+  --muted: #9a9ca3;
+  --border: rgba(255, 255, 255, .075);
+  --border-stark: rgba(255, 255, 255, .14);
+  --input-bg: #0c0d0f;
+  --linie: rgba(255, 255, 255, .055);
+  --primary-soft: rgba(var(--akzent-rgb), .12);
+  --shadow: 0 0 0 1px rgba(255, 255, 255, .03), 0 1px 2px rgba(0, 0, 0, .6), 0 12px 32px -16px rgba(0, 0, 0, .8);
+  --shadow-hover: 0 0 0 1px rgba(255, 255, 255, .06), 0 18px 40px -16px rgba(0, 0, 0, .9);
+  --shadow-lg: 0 0 0 1px rgba(255, 255, 255, .07), 0 30px 70px -20px rgba(0, 0, 0, .9);
+  --knopf-schatten: 0 1px 0 rgba(255, 255, 255, .35) inset, 0 0 0 1px rgba(var(--akzent-rgb), .4), 0 6px 20px -6px rgba(var(--akzent-rgb), .45);
+  --zweit-schatten: 0 1px 0 rgba(255, 255, 255, .04) inset;
+}
+
+/* ---- Schriften ---- */
+:root {
+  --schrift: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --schrift-mono: ui-monospace, Menlo, Consolas, monospace;
+  --schrift-info: Georgia, "Times New Roman", serif;   /* nur das kursive „i“ der Info-Knöpfe */
+}
+
+/* ---- feste Palette (vorher direkt in Regeln) ---- */
+:root {
+  --f-toast: #0b100d;   /* fast schwarz, leicht zum Grün getönt */
+  --f-bernstein-43: #d9a400;
+  --f-bernstein-44: #e0a100;
+  --f-bernstein-48: #c9962e;
+  --f-bernstein-65: #fcd34d;
+  --f-bernstein-75: #f3d68a;
+  --f-bernstein-77: #fde68a;
+  --f-bernstein-96: #fffbeb;
+  --f-blau-50: #2a78d6;
+  --f-blau-50-a13: rgba(42, 120, 214, .13);
+  --f-blau-50-a16: rgba(42, 120, 214, .16);
+  --f-blau-54: #2f7de6;
+  --f-blau-60: #3b82f6;
+  --f-blau-65: #7c5cf0;
+  --f-blau-74: #7db7fc;
+  --f-blau-94: #eceef1;
+  --f-blau-97: #f6f7f8;
+  --f-grau-04: #0b0b0b;
+  --f-grau-04-2: #0a0b0c;
+  --f-grau-04-a38: rgba(8, 9, 10, .38);
+  --f-grau-05: #0c0d0f;
+  --f-grau-05-a04: rgba(12, 13, 15, .04);
+  --f-grau-05-a06: rgba(12, 13, 15, .06);
+  --f-grau-05-a08: rgba(12, 13, 15, .08);
+  --f-grau-05-a20: rgba(12, 13, 15, .2);
+  --f-grau-06: #0f1012;
+  --f-grau-07: #111;
+  --f-grau-08: #121316;
+  --f-grau-11: #1b1b1b;
+  --f-grau-15: #262626;
+  --f-grau-17: #2c2c2c;
+  --f-grau-20: #333;
+  --f-grau-27: #444;
+  --f-grau-33: #555;
+  --f-grau-40: #666;
+  --f-grau-50-a30: rgba(127, 127, 127, .3);
+  --f-grau-54: #8a8a8a;
+  --f-grau-57: #8b8f97;
+  --f-grau-63: #9c9fa6;
+  --f-grau-66: #a9a9a9;
+  --f-grau-81: #c9d2cc;
+  --f-grau-95: #f2f2f2;
+  --f-grau-96: #f4f4f5;
+  --f-grau-96-a38: rgba(244, 244, 245, .38);
+  --f-grau-96-a55: rgba(244, 244, 245, .55);   /* Gruppen in der Seitenleiste (lesbar auf Schwarz) */
+  --f-grau-96-a45: rgba(244, 244, 245, .45);
+  --f-grau-96-a66: rgba(244, 244, 245, .66);
+  --f-grau-96-a75: rgba(244, 244, 245, .75);
+  --f-gruen-29: #15803d;
+  --f-gruen-31: #128c4b;
+  --f-gruen-34: #1e8e3e;
+  --f-gruen-39: #1fa855;
+  --f-gruen-45: #22c55e;
+  --f-gruen-45-a12: rgba(34, 197, 94, .12);
+  --f-gruen-55: #3ddc84;
+  --f-gruen-58: #4ade80;
+  --f-gruen-58-a00: rgba(74, 222, 128, 0);
+  --f-gruen-58-a12: rgba(74, 222, 128, .12);
+  --f-gruen-58-a18: rgba(74, 222, 128, .18);
+  --f-gruen-58-a20: rgba(74, 222, 128, .2);
+  --f-gruen-58-a30: rgba(74, 222, 128, .30);
+  --f-gruen-64: #5ee894;
+  --f-orange-31: #92400e;
+  --f-orange-37: #b45309;
+  --f-orange-50: #f59e0b;
+  --f-orange-50-a10: rgba(245, 158, 11, .1);
+  --f-orange-50-a14: rgba(245, 158, 11, .14);
+  --f-orange-50-a30: rgba(245, 158, 11, .3);
+  --f-orange-50-a45: rgba(245, 158, 11, .45);
+  --f-rot-46: #c0392b;
+  --f-rot-50: #e11d48;
+  --f-rot-50-a18: rgba(225, 29, 72, .18);
+  --f-rot-55: #d64545;
+  --f-rot-60-a14: rgba(244, 63, 94, .14);
+  --f-rot-60-a55: rgba(244, 63, 94, .55);
+  --f-schwarz: #000;
+  --f-schwarz-a06: rgba(0, 0, 0, .06);
+  --f-schwarz-a08: rgba(0, 0, 0, .08);
+  --f-schwarz-a10: rgba(0, 0, 0, .1);
+  --f-schwarz-a18: rgba(0, 0, 0, .18);
+  --f-schwarz-a25: rgba(0, 0, 0, .25);
+  --f-schwarz-a30: rgba(0, 0, 0, .3);
+  --f-schwarz-a35: rgba(0, 0, 0, .35);
+  --f-schwarz-a45: rgba(0, 0, 0, .45);
+  --f-schwarz-a50: rgba(0, 0, 0, .5);
+  --f-schwarz-a55: rgba(0, 0, 0, .55);
+  --f-tuerkis-60-a08: rgba(56, 189, 248, .08);
+  --f-violett-82: #bba5fc;
+  --f-weiss: #fff;
+  --f-weiss-a035: rgba(255, 255, 255, .035);
+  --f-weiss-a05: rgba(255, 255, 255, .05);
+  --f-weiss-a06: rgba(255, 255, 255, .06);
+  --f-weiss-a08: rgba(255, 255, 255, .08);
+  --f-weiss-a09: rgba(255, 255, 255, .09);
+  --f-weiss-a10: rgba(255, 255, 255, .1);
+  --f-weiss-a20: rgba(255, 255, 255, .2);
+  --f-weiss-a50: rgba(255, 255, 255, .5);
+}

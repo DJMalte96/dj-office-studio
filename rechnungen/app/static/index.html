@@ -6,6 +6,7 @@
   <title>DJ Office Studio</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%230b0b0b'/%3E%3Ccircle cx='18' cy='22' r='13' fill='%231a1a1a'/%3E%3Ccircle cx='18' cy='22' r='4.6' fill='%234ade80'/%3E%3Cpath d='M32 7 L32 15 L25.5 21.5' fill='none' stroke='%23e8e8e8' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
   <script src="static/theme.js"></script>
+  <link rel="stylesheet" href="static/tokens.css">
   <link rel="stylesheet" href="static/style.css">
   <link rel="preload" href="static/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="static/design.css">
@@ -24,7 +25,7 @@
         <circle cx="32" cy="7" r="2.4" fill="#e8e8e8"/>
         <rect x="23.4" y="20" width="4" height="3" rx="1" transform="rotate(45 25.4 21.5)" fill="#e8e8e8"/>
       </svg>
-      <span class="brand">DJ Office <em>Studio</em></span>
+      <span class="brand">DJ Office <span class="zusatz">Studio</span></span>
     </h1>
     <button type="button" id="leiste-knopf" class="leiste-knopf" title="Menüleiste einklappen" aria-label="Menüleiste ein- oder ausklappen">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/><path class="zu" d="m16 10-2 2 2 2"/><path class="auf" d="m13 10 2 2-2 2"/></svg>
@@ -278,7 +279,7 @@
           <h2>Alle Angebote</h2>
           <div class="row">
             <button type="button" id="btn-angebot-import" class="secondary">⇪ Alte Angebote importieren</button>
-            <button type="button" class="secondary" data-schnell hidden title="Leistung, Tag und Uhrzeit wählen, Extras ankreuzen – Preis, Zuschlag und Summe kommen aus deiner Preisliste">⚡ Schnell-Angebot</button>
+            <button type="button" class="secondary" data-schnell hidden title="Leistung, Tag und Uhrzeit wählen, Extras ankreuzen – Preis, Zuschlag und Summe kommen aus deiner Preisliste">Schnell-Angebot</button>
             <button type="button" id="btn-angebot-neu">＋ Neues Angebot</button>
           </div>
         </div>
@@ -310,8 +311,8 @@
           <div><h2>Preiskalkulator</h2>
             <p class="hint">Deine Preise je Jahr an einem Ort – nur für dich. Angebot und Rechnung schlagen sie dir vor; bereits geschriebene Belege ändern sich nie.</p></div>
           <span class="kalk-kopf-rechts"><span class="mini-hinweis kalk-status" id="kalk-status" role="status"></span>
-            <button type="button" class="small secondary" data-schnell hidden>⚡ Schnell-Angebot</button>
-            <button type="button" class="small secondary" id="pb-oeffnen" hidden title="Deine Preise als PDF für Kunden – du wählst, was draufkommt">📄 Preisblatt für Kunden …</button></span>
+            <button type="button" class="small secondary" data-schnell hidden>Schnell-Angebot</button>
+            <button type="button" class="small secondary" id="pb-oeffnen" hidden title="Deine Preise als PDF für Kunden – du wählst, was draufkommt">Preisblatt für Kunden …</button></span>
         </div>
         <div class="kalk-jahre" id="kalk-jahre"></div>
         <div class="kalk-neu" id="kalk-neu" hidden></div>
@@ -362,7 +363,7 @@
         <p class="hint">Du hast schon einen Vertrag? Als PDF, Word (.docx) oder Text hochladen. Die App erkennt die Abschnitte (§ 1, § 2 … oder 1., 2. …)
           und übernimmt die gewünschten in deine Vorlage – Kunde, Termin, Ort und Gage füllt sie weiter selbst aus. Oder ein PDF geht unverändert als Anlage mit (z. B. AGB).</p>
         <label class="dropzone" id="vt-eigen-drop"><input type="file" id="vt-eigen-datei" accept=".pdf,.docx,.txt,application/pdf">
-          <strong>Vertrag hierher ziehen oder auswählen</strong><span>PDF · Word (.docx) · Text (.txt)</span></label>
+          <strong>Vertrag hierher ziehen oder auswählen</strong><span>PDF, Word (.docx) oder Text (.txt)</span></label>
         <div id="vt-eigen-ergebnis"></div>
         <div id="vt-anlagen"></div>
       </div>
@@ -446,7 +447,7 @@
               </div>
               <div class="pdf-logo-zeile">
                 <span class="label-text">Logo <span class="opt">(freiwillig)</span></span>
-                <img id="pdf-logo-bild" alt="Dein Logo" class="hidden">
+                <img id="pdf-logo-bild" alt="Dein Logo" class="hidden" data-slot="logo">
                 <button type="button" class="secondary klein" id="pdf-logo-hoch">Logo hochladen</button>
                 <button type="button" class="secondary klein hidden" id="pdf-logo-weg">Entfernen</button>
                 <input type="file" id="pdf-logo-datei" accept="image/png,image/jpeg,image/webp" hidden>
@@ -596,7 +597,7 @@
             <label>Aufbau <span class="opt">(Std.)</span><input name="aufwand_aufbau" inputmode="decimal"></label>
             <label>Abbau <span class="opt">(Std.)</span><input name="aufwand_abbau" inputmode="decimal"></label>
           </div>
-          <p class="hint">Standard für jeden Auftritt, bei dem du nichts Eigenes einträgst (Finanzen → Dein Stundenlohn → ⏱ Zeiten). Braucht ein Anlass weniger oder mehr Zeit – z. B. Kofferjob –, trägst du das beim <button type="button" class="gehe" data-gehe="textbausteine">Rechnungsposten</button> ein. Die Spielzeit kommt aus den Uhrzeiten der Rechnung, die Fahrzeit aus den Kilometern der Fahrt (60 km/h).</p>
+          <p class="hint">Standard für jeden Auftritt, bei dem du nichts Eigenes einträgst (Finanzen → Dein Stundenlohn → Zeiten). Braucht ein Anlass weniger oder mehr Zeit – z. B. Kofferjob –, trägst du das beim <button type="button" class="gehe" data-gehe="textbausteine">Rechnungsposten</button> ein. Die Spielzeit kommt aus den Uhrzeiten der Rechnung, die Fahrzeit aus den Kilometern der Fahrt (60 km/h).</p>
         </div>
         <div class="card" id="datev-karte" data-thema="fahrten">
           <h2>Steuerberater &amp; DATEV <span class="h2-sub">Export per Mail und Buchungsstapel unter EÜR &amp; Export</span></h2>
@@ -802,7 +803,7 @@
           <div><strong>DJ Office Studio</strong> <span class="hint">Version <span id="app-version">–</span></span>
             <span id="update-status" class="nur-desktop"></span></div>
           <span class="info-links">
-            <button type="button" class="small" id="handbuch-oeffnen">📖 Handbuch</button>
+            <button type="button" class="small" id="handbuch-oeffnen">Handbuch</button>
             <button type="button" class="small secondary" id="einrichtung-starten">Einrichtung wiederholen</button>
             <button type="button" class="small secondary" id="rundgang-starten">Rundgang starten</button>
             <a href="#" id="hinweis-zeigen" class="mehr">Hinweise &amp; Lizenz</a>
@@ -839,7 +840,7 @@
         <label class="dropzone" id="beleg-drop">
           <input type="file" id="beleg-dateien" multiple accept=".pdf,.xml,.eml,.msg,.mbox,.jpg,.jpeg,.png,.heic,.heif,.webp,application/pdf,application/xml,text/xml,image/*,message/rfc822,application/mbox">
           <strong>Belege hierher ziehen</strong>
-          <span>PDF-Rechnungen · E-Rechnungen (XML, ZUGFeRD) · Fotos (JPG, PNG, HEIC) · Kauf-Mails (.eml, .msg) · ganze Mail-Ordner (.mbox) – auch viele auf einmal</span>
+          <span>PDF-Rechnungen, E-Rechnungen (XML, ZUGFeRD), Fotos (JPG, PNG, HEIC), Kauf-Mails (.eml, .msg) und ganze Mail-Ordner (.mbox) – auch viele auf einmal</span>
           <span class="hint" id="beleg-status">oder klicken zum Auswählen</span>
         </label>
         <p class="ordner-stand" id="ordner-stand" hidden></p>
@@ -872,7 +873,7 @@
       <div class="card doppelt-karte hidden" id="doppelt-karte" aria-live="polite"></div>
       <div class="card hidden" id="ausgaben-neu-karte">
         <div class="row between"><h2>Neu – bitte prüfen <span class="h2-sub" id="ausgaben-neu-anzahl"></span></h2>
-          <button type="button" id="alle-pruefen">Alle nacheinander prüfen →</button></div>
+          <button type="button" id="alle-pruefen">Alle nacheinander prüfen</button></div>
         <div class="neu-liste" id="ausgaben-neu"></div>
       </div>
       <div class="card">
@@ -880,7 +881,7 @@
           <input id="ausgaben-suche" placeholder="Ausgaben durchsuchen …">
           <select id="ausgaben-jahr" aria-label="Jahr"></select>
           <select id="ausgaben-kategorie" aria-label="Kategorie"><option value="">Alle Kategorien</option></select>
-          <button type="button" class="small secondary hidden" id="ohne-beleg-filter" aria-pressed="false" title="Nur Ausgaben ohne Beleg zeigen">📎 Ohne Beleg <span id="ohne-beleg-anzahl"></span></button>
+          <button type="button" class="small secondary hidden" id="ohne-beleg-filter" aria-pressed="false" title="Nur Ausgaben ohne Beleg zeigen">Ohne Beleg <span id="ohne-beleg-anzahl"></span></button>
           <div class="umschalter" id="ausgaben-ansicht"><button type="button" data-ansicht="einzeln">Einzeln</button><button type="button" data-ansicht="gruppiert">Zusammengefasst</button></div>
         </div>
         <table class="list ausgaben-tabelle">
@@ -1119,7 +1120,7 @@
         <p class="mini-hinweis">Nur eine Schätzung nach dem Einkommensteuertarif (§ 32a EStG) mit Solidaritätszuschlag und Kirchensteuer – ohne Kinderfreibeträge und Gewerbesteuer. Der DJ-Anteil ist der Unterschied zur Steuer ohne den DJ-Gewinn. Keine Steuerberatung.</p>
       </div>
       <div class="card je-karte" id="je-karte" hidden>
-        <h2>🎯 Jahresend-Check <span class="h2-sub" id="je-unter"></span></h2>
+        <h2>Jahresend-Check <span class="h2-sub" id="je-unter"></span></h2>
         <p class="hint">Was du bis zum 31.12. noch wissen solltest – gerechnet mit deiner Steuer-Schätzung. Keine Steuerberatung: Kauf nichts nur wegen der Steuer.</p>
         <ul class="je-liste" id="je-liste"></ul>
       </div>
@@ -1131,7 +1132,7 @@
       </div>
       <div class="card" id="stunden-karte" hidden>
         <h2>Dein Stundenlohn <span class="h2-sub" id="stunden-schnitt"></span></h2>
-        <p class="hint">Was je Stunde Arbeit übrig bleibt: Gage ohne Umsatzsteuer minus Fahrtkosten, geteilt durch alle Stunden – Spielzeit, Vorbereitung, Auf- und Abbau, Fahrt. Vorbereitung, Auf- und Abbau sind geschätzt, bis du mit ⏱ Zeiten deine echten einträgst. Nur zur Orientierung – zählt nicht in der EÜR.</p>
+        <p class="hint">Was je Stunde Arbeit übrig bleibt: Gage ohne Umsatzsteuer minus Fahrtkosten, geteilt durch alle Stunden – Spielzeit, Vorbereitung, Auf- und Abbau, Fahrt. Vorbereitung, Auf- und Abbau sind geschätzt, bis du mit „Zeiten“ deine echten einträgst. Nur zur Orientierung – zählt nicht in der EÜR.</p>
         <p class="hint stunden-wo">Geschätzte Zeiten ändern: je Anlass unter <button type="button" class="gehe" data-gehe="textbausteine">Stammdaten → Rechnungsposten</button> (z. B. Kofferjob mit kürzerem Aufbau als Hochzeit), sonst gilt der Standard unter <button type="button" class="gehe" data-gehe="einstellungen" data-thema="fahrten" data-ziel="#aufwand-karte">⚙ Einstellungen → Finanzen &amp; Fahrten</button>.</p>
         <table class="list stunden-tabelle"><thead><tr><th>Feier</th><th>Kunde</th><th class="num">Gage</th><th class="num">Stunden</th><th class="num">pro Stunde</th><th></th></tr></thead>
           <tbody id="stunden-body"></tbody></table>
@@ -1492,7 +1493,7 @@
     <form method="dialog" id="ul-form" autocomplete="off" novalidate>
       <h2 id="ul-titel">Unterlage hinzufügen</h2>
       <label class="ul-datei" id="ul-datei-label"><input type="file" id="ul-datei" accept="application/pdf,.pdf,image/jpeg,image/png,image/heic,image/heif,.heic,.heif">
-        <span class="ul-datei-feld"><b id="ul-datei-name">PDF oder Foto auswählen</b><small>oder hierher ziehen · am Handy geht auch die Kamera · bis 30 MB</small></span></label>
+        <span class="ul-datei-feld"><b id="ul-datei-name">PDF oder Foto auswählen</b><small>oder hierher ziehen, am Handy geht auch die Kamera, bis 30 MB</small></span></label>
       <label>Name <input name="titel" id="ul-name" maxlength="200" placeholder="z. B. Gewerbeanmeldung" required></label>
       <div class="row">
         <label>Bereich <select name="bereich" id="ul-bereich"></select></label>
@@ -1805,9 +1806,9 @@
       <h2 id="sign-titel">Vertrag unterschreiben</h2><p class="hint" id="sign-info"></p>
       <div class="sign-felder">
         <div class="sign-feld"><div class="kopf"><b id="sign-kunde">Veranstalter</b><button type="button" class="small secondary" data-sign-leer="0">Löschen</button></div>
-          <canvas data-pad="0"></canvas><small>Hier unterschreiben</small></div>
+          <canvas data-pad="0" aria-label="Unterschriftsfeld Veranstalter"></canvas><small>Hier unterschreiben</small></div>
         <div class="sign-feld"><div class="kopf"><b id="sign-dj">DJ</b><button type="button" class="small secondary" data-sign-leer="1">Löschen</button></div>
-          <canvas data-pad="1"></canvas><small>Hier unterschreiben</small></div>
+          <canvas data-pad="1" aria-label="Unterschriftsfeld DJ"></canvas><small>Hier unterschreiben</small></div>
       </div>
       <div class="vt-zwei"><label>Ort<input id="sign-ort" maxlength="80"></label><label>Datum<input id="sign-am" type="date"></label></div>
       <div class="actions"><button type="button" class="secondary" data-sign="zu">Abbrechen</button><button type="button" data-sign="ok" id="sign-ok" disabled>Unterschreiben &amp; speichern</button></div>
@@ -1823,7 +1824,7 @@
     </form>
   </dialog>
   <dialog id="handbuch" class="dialog handbuch" aria-label="Handbuch">
-    <div class="hb-kopf"><h2>📖 Handbuch</h2><input id="hb-suche" type="search" placeholder="Im Handbuch suchen …" aria-label="Im Handbuch suchen">
+    <div class="hb-kopf"><h2>Handbuch</h2><input id="hb-suche" type="search" placeholder="Im Handbuch suchen …" aria-label="Im Handbuch suchen">
       <button type="button" class="secondary" data-hb="zu">Schließen</button></div>
     <div class="hb-raster"><div class="hb-inhalt-nav" id="hb-nav" role="navigation" aria-label="Abschnitte"></div><div class="hb-text" id="hb-text">Lädt …</div></div>
   </dialog>
@@ -1859,7 +1860,7 @@
     </div>
     <form id="ein-form" autocomplete="off" novalidate>
       <section data-schritt="willkommen">
-        <h2 id="ein-titel">Willkommen bei DJ Office Studio 👋</h2>
+        <h2 id="ein-titel">Willkommen bei DJ Office Studio</h2>
         <p>In ein paar kurzen Schritten trägst du alles ein, was auf deine Rechnungen und Angebote gehört: Absender, Steuer, Bankverbindung, Nummern und Aussehen. Jeder Schritt wird beim „Weiter“ gleich in den Einstellungen gespeichert.</p>
         <p class="hint">Nichts davon ist endgültig – alles lässt sich später unter ⚙ Einstellungen ändern. Einen Schritt, für den du gerade keine Angaben hast, kannst du überspringen.</p>
         <div class="ein-gewaehr" id="ein-gewaehr">
@@ -1964,7 +1965,7 @@
       </section>
 
       <section data-schritt="fertig" hidden>
-        <h2>Fertig eingerichtet 🎉</h2>
+        <h2>Fertig eingerichtet</h2>
         <div class="ein-brief" id="ein-brief"></div>
         <p class="ein-offen hidden" id="ein-offen"></p>
         <p class="hint">Alles lässt sich unter ⚙ Einstellungen ändern; dort findest du auch „Einrichtung wiederholen“. Lust auf einen kurzen Rundgang durch die App?</p>

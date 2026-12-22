@@ -117,7 +117,7 @@ def lauf(pg, URL, ok, ENGINE, B, DATEIEN):
     shot(pg, "#tab-kunden .card >> nth=1", "k4_kunden")
     pg.locator("#tab-kunden [data-akte]", has_text="Sportverein").click(); pg.wait_for_timeout(1200)
     t = pg.inner_text("#kundenakte")
-    ok("Akte Sportverein: Bar mit Foto, Umsatz 700", "bar bezahlt" in t and "📎 Foto" in t and "700 €" in t)
+    ok("Akte Sportverein: Bar mit Foto, Umsatz 700", "bar bezahlt" in t and "Foto" in t and "700 €" in t)
     pg.click("#kundenakte [data-ka=zu]")
     pg.locator("#tab-kunden [data-akte]", has_text="Musikverein").click(); pg.wait_for_timeout(1200)
     t = pg.inner_text("#kundenakte")

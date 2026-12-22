@@ -8,7 +8,7 @@
     ["Gewerbeanmeldung", "gewerbe"], ["Steuernummer vom Finanzamt", "finanzamt"], ["Betriebshaftpflicht", "versicherung"],
     ["GEMA-Vertrag", "gema_ksk"], ["KSK-Bescheid", "gema_ksk"], ["Personalausweis", "nachweise"],
   ];
-  const SYMBOL = { gewerbe: "🏪", finanzamt: "§", versicherung: "🛡", gema_ksk: "♫", vertraege: "✍", nachweise: "🪪", sonstiges: "📄" };
+  const SYMBOL = { gewerbe: "⌂", finanzamt: "§", versicherung: "◈", gema_ksk: "♫", vertraege: "✍", nachweise: "▭", sonstiges: "▤" };
   const groesse = b => !b ? "" : b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
   const istBild = u => /\.(jpe?g|png|heic|heif)$/i.test(u.datei_name || "");
   const norm = t => String(t ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -42,7 +42,7 @@
         <button type="button" class="small secondary" data-ul-act="ansehen">Ansehen</button>
         <button type="button" class="icon" data-ul-act="laden" title="Herunterladen" aria-label="Herunterladen">⇩</button>
         <button type="button" class="icon" data-ul-act="bearbeiten" title="Bearbeiten" aria-label="Bearbeiten">✎</button>
-        <button type="button" class="icon" data-ul-act="loeschen" title="In den Papierkorb" aria-label="In den Papierkorb">🗑</button>
+        <button type="button" class="icon" data-ul-act="loeschen" title="In den Papierkorb" aria-label="In den Papierkorb">${ICON_MUELL}</button>
       </div></div>`;
   }
 
@@ -56,7 +56,7 @@
       ...ul.bereiche.filter(b => anzahl(b.id)).map(b => `<button type="button" role="tab" data-ul-filter="${b.id}"${ul.filter === b.id ? ' class="aktiv"' : ""}>${SYMBOL[b.id] || ""} ${esc(b.name)} <span>${anzahl(b.id)}</span></button>`)].join("") : "";
 
     const fristen = ul.liste.filter(u => u.frist_stand && !u.frist_erledigt).sort((a, b) => a.gueltig_bis < b.gueltig_bis ? -1 : 1);
-    $("#ul-fristen").innerHTML = fristen.length ? `<div class="card ul-fristen"><h2>⏰ Fristen <span class="h2-sub">abgelaufen oder in den nächsten 30 Tagen</span></h2>
+    $("#ul-fristen").innerHTML = fristen.length ? `<div class="card ul-fristen"><h2>Fristen <span class="h2-sub">abgelaufen oder in den nächsten 30 Tagen</span></h2>
       ${fristen.map(u => `<div class="ul-fz" data-ul="${u.id}"><span class="ul-frist ${u.frist_stand}">${esc(fristText(u))}</span><b>${esc(u.titel)}</b>
         <span class="ul-fz-k"><button type="button" class="small secondary" data-ul-act="ansehen">Ansehen</button>
         <button type="button" class="small secondary" data-ul-act="bearbeiten" title="Neue Frist eintragen, z. B. nach der Verlängerung">Neue Frist</button>
@@ -75,7 +75,7 @@
 
     const box = $("#ul-papierkorb"), offen = box.querySelector("details")?.open;
     box.classList.toggle("hidden", !ul.papierkorb.length);
-    box.innerHTML = ul.papierkorb.length ? `<details${offen ? " open" : ""}><summary><h2>🗑 Papierkorb <span class="h2-sub">${ul.papierkorb.length} ${ul.papierkorb.length === 1 ? "Unterlage" : "Unterlagen"} – wiederherstellen oder endgültig löschen</span></h2></summary>
+    box.innerHTML = ul.papierkorb.length ? `<details${offen ? " open" : ""}><summary><h2>Papierkorb <span class="h2-sub">${ul.papierkorb.length} ${ul.papierkorb.length === 1 ? "Unterlage" : "Unterlagen"} – wiederherstellen oder endgültig löschen</span></h2></summary>
       <table class="list"><tbody>${ul.papierkorb.map(u => `<tr data-ul="${u.id}">
         <td><b>${esc(u.titel)}</b><br><small>${esc(u.bereich_name)} · ${esc(u.datei_name || "")}</small></td>
         <td><small>gelöscht am ${fmtDate((u.geloescht_am || "").slice(0, 10))}</small></td>

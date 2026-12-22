@@ -442,7 +442,7 @@ async function oeffneAkte(name) {
     ${Object.keys(k.jahre).length ? `<div class="ka-jahre">${Object.entries(k.jahre).sort().map(([j, s]) => `<span>${j}: ${euroGanz(s)}</span>`).join("")}</div>` : ""}
     <table class="ka-liste">${eintraege.map((x, i) => `<tr data-i="${i}"><td><span class="ka-art">${x.art}</span> ${esc(x.nr || "")}</td>
       <td>${x.datum ? fmtDate(x.datum) : "–"}<br><small>${esc(x.text || "")}</small></td><td class="num">${euroCent(x.betrag || 0)}</td>
-      <td>${esc(x.status || "")}${x.rid ? `<span class="ka-std" data-std="${x.rid}"></span>` : ""}${x.foto ? ` · <a href="api/barzahlungen/${x.foto}/beleg" class="ka-foto">📎 Foto</a>` : ""}</td></tr>`).join("")
+      <td>${esc(x.status || "")}${x.rid ? `<span class="ka-std" data-std="${x.rid}"></span>` : ""}${x.foto ? ` · <a href="api/barzahlungen/${x.foto}/beleg" class="ka-foto">${ICON_KLAMMER} Foto</a>` : ""}</td></tr>`).join("")
       || `<tr><td class="hint">Noch nichts für diesen Kunden.</td></tr>`}</table>`;
   ka.akte = { name, stamm, eintraege, erinnerung };
   if (!$("#kundenakte").open) $("#kundenakte").showModal();

@@ -73,7 +73,7 @@ async function garantienLaden() {
       <td>${esc(g.lieferant)}${g.beschreibung ? `<br><small class="muted">${esc(g.beschreibung)}</small>` : ""}</td>
       <td>${fmtDate(g.belegdatum)}</td><td class="num">${euro2(g.betrag)}</td>
       <td class="${g.bald ? "frist-bald" : ""}">${fmtDate(g.garantie_bis)}<br><small class="muted">${g.tage < 0 ? "abgelaufen" : g.tage === 0 ? "endet heute" : `noch ${g.tage} Tag${g.tage === 1 ? "" : "e"}`}</small></td>
-      <td class="btns">${g.hat_beleg ? `<button type="button" class="small secondary" data-gar="beleg" title="Kaufbeleg öffnen">📎 Beleg</button>` : ""}
+      <td class="btns">${g.hat_beleg ? `<button type="button" class="small secondary" data-gar="beleg" title="Kaufbeleg öffnen">${ICON_KLAMMER} Beleg</button>` : ""}
         <button type="button" class="small secondary" data-gar="ausgabe" title="Ausgabe öffnen">✎</button></td></tr>`).join("");
 }
 $("#garantien-body").addEventListener("click", e => {

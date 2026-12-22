@@ -9,7 +9,7 @@ async function sicherungStatusLaden() {
   const st = sp.st, box = $("#sp-box");
   box.classList.toggle("an", st.gesetzt);
   box.innerHTML = st.gesetzt
-    ? `<div class="sp-kopf"><b>🔒 Sicherungen sind verschlüsselt</b><button type="button" class="small secondary" data-sp-box>Passwort ändern</button></div>
+    ? `<div class="sp-kopf"><b>${ICON_SCHLOSS} Sicherungen sind verschlüsselt</b><button type="button" class="small secondary" data-sp-box>Passwort ändern</button></div>
        <small>Passwort festgelegt am ${fmtDate(st.seit)}. Beim Herunterladen und Einspielen fragt die App jedes Mal danach.</small>
        ${st.desktop ? `<small>Automatische Tagessicherung: ebenfalls verschlüsselt – ganz ohne Eingabe.</small>` : ""}`
     : `<div class="sp-kopf"><b>Sicherungs-Passwort</b><button type="button" class="small" data-sp-box>Passwort festlegen</button></div>

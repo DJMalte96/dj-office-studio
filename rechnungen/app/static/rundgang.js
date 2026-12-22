@@ -5,7 +5,7 @@
   // =====================================================================
   const istHandy = () => matchMedia("(max-width: 700px)").matches;
   const SCHRITTE = [
-    { titel: "Willkommen bei DJ Office Studio 👋",
+    { titel: "Willkommen bei DJ Office Studio",
       text: "In zwei Minuten zeige ich dir, wo alles ist: Rechnungen und Angebote schreiben, Belege sammeln und am Jahresende alles für den Steuerberater. Du kannst jederzeit abbrechen – der Rundgang lässt sich unter ⚙ Einstellungen wiederholen." },
     { ziel: "nav", tab: "start", titel: "Das Menü",
       text: "Hier erreichst du alles: Start, Rechnungen, Angebote, Finanzen und die Stammdaten (Kunden, Rechnungsposten, Zahlungsbedingungen)." },
@@ -153,10 +153,10 @@
     ["Preiskalkulator (Preisliste je Jahr, Extras, Anfahrt)", "preise", "€"],
     ["Finanzen – Übersicht", "finanzen", "◔"], ["Ausgaben", "ausgaben", "↧"], ["Fahrten", "fahrten", "➜"], ["Anschaffungen", "anschaffungen", "▣"],
     ["EÜR & Export", "euer", "§"], ["Kunden", "kunden", "◉"], ["Rechnungsposten", "textbausteine", "♪"], ["Zahlungsbedingungen", "zahlungsbedingungen", "€"],
-    ["Neuer Vertrag", "vertrag-neu", "✍"], ["Verträge", "vertraege", "✍"], ["Vertragsvorlage", "vertragsvorlage", "§"], ["Unterlagen (Gewerbeanmeldung, Bescheide …)", "unterlagen", "📁"],
+    ["Neuer Vertrag", "vertrag-neu", "✍"], ["Verträge", "vertraege", "✍"], ["Vertragsvorlage", "vertragsvorlage", "§"], ["Unterlagen (Gewerbeanmeldung, Bescheide …)", "unterlagen", "▤"],
     ["Einstellungen", "einstellungen", "⚙"], ["Datensicherung herunterladen", "sichern", "⇩"], ["Rundgang starten", "rundgang", "?"],
     ["Einrichtung wiederholen", "einrichtung", "✓"],
-    ["Handbuch (Anleitung)", "handbuch", "📖"], ["Belege aus dem Postfach", "postfach", "✉"],
+    ["Handbuch (Anleitung)", "handbuch", "?"], ["Belege aus dem Postfach", "postfach", "✉"],
     ["Aufbewahrungsfristen, Jahr aufräumen, alte Kundendaten (DSGVO)", "aufbewahrung", "⌛"],
     ["Zuschläge für Silvester, Feiertage, Sonntag (Preiskalkulator)", "zuschlaege", "％"],
     ["Prüfung & Speicher (Sicherung prüfen, Datencheck)", "pruefung", "✓"],
@@ -165,16 +165,16 @@
     ["Was ist neu?", "neuigkeiten", "★"],
     ["Steuer-Fristen (Vorauszahlung, Steuererklärung)", "steuerfristen", "§"],
     ["Verfahrensdokumentation (GoBD, Papierbelege wegwerfen)", "verfahrensdoku", "▤"],
-    ["Bewirtung und Geschenke an Kunden", "bewirtung", "🍽"],
-    ["Schnell-Angebot aus der Preisliste", "schnell-angebot", "⚡"],
+    ["Bewirtung und Geschenke an Kunden", "bewirtung", "◎"],
+    ["Schnell-Angebot aus der Preisliste", "schnell-angebot", "↯"],
     ["Checkliste vor der Steuererklärung (Jahr abschließen)", "checkliste", "☑"],
     ["Doppelt bezahlt? (gleiche Ausgabe zweimal erfasst)", "ausgaben", "⧉"],
     ["Steuer-Schätzung (wie viel Steuer auf den Gewinn?)", "steuer-schaetzung", "§"],
     ["Investitionsabzug § 7g (Anschaffung planen)", "iab", "⇣"],
-    ["Preisblatt für Kunden (PDF mit deinen Preisen)", "preisblatt", "📄"],
-    ["Steuerbescheid erfassen (Einspruchsfrist, Vorauszahlungen)", "bescheid", "📄"],
-    ["Jahresend-Check (was spart eine Anschaffung noch?)", "jahresende", "🎯"],
-    ["Rücklage fürs Finanzamt (wie viel zurücklegen?)", "ruecklage", "🏦"],
+    ["Preisblatt für Kunden (PDF mit deinen Preisen)", "preisblatt", "▤"],
+    ["Steuerbescheid erfassen (Einspruchsfrist, Vorauszahlungen)", "bescheid", "§"],
+    ["Jahresend-Check (was spart eine Anschaffung noch?)", "jahresende", "◎"],
+    ["Rücklage fürs Finanzamt (wie viel zurücklegen?)", "ruecklage", "€"],
     ["Eigenbeleg (Ausgabe ohne Quittung)", "eigenbeleg", "✍"],
     ["XRechnung für Behörden (Leitweg-ID)", "xrechnung", "E"],
   ];
@@ -239,10 +239,10 @@
       return `<span class="sym">✍</span><span class="txt"><b>${markiere(`${v.name} · ${v.kunde.name || "ohne Kunde"}`, q)}</b>
         <small>${v.datum ? fmtDate(v.datum) : "ohne Termin"} · ${esc(v.anlass || "")}</small></span><span class="rechts">${fmtEuro(v.gage)} · ${esc(v.status)}</span>`; }
     if (t.art === "beleg") { const b = t.b;
-      return `<span class="sym">${b.ausschnitt ? "🔍" : "↧"}</span><span class="txt"><b>${markiere(b.lieferant || "Beleg", q)}</b><small>${fmtDate(b.belegdatum)} · ${b.ausschnitt ? `„${markiere(b.ausschnitt, q)}“` : esc(b.beschreibung || b.kategorie_name || "")}</small></span>
+      return `<span class="sym">${b.ausschnitt ? "⌕" : "↧"}</span><span class="txt"><b>${markiere(b.lieferant || "Beleg", q)}</b><small>${fmtDate(b.belegdatum)} · ${b.ausschnitt ? `„${markiere(b.ausschnitt, q)}“` : esc(b.beschreibung || b.kategorie_name || "")}</small></span>
         <span class="rechts">${fmtEuro(b.betrag || 0)}${b.status === "neu" ? " · zu prüfen" : ""}</span>`; }
     if (t.art === "unterlage") { const u = t.u;
-      return `<span class="sym">📁</span><span class="txt"><b>${markiere(u.titel, q)}</b><small>${esc(u.bereich_name)}${u.datum ? ` · ${fmtDate(u.datum)}` : ""}</small></span>
+      return `<span class="sym">▤</span><span class="txt"><b>${markiere(u.titel, q)}</b><small>${esc(u.bereich_name)}${u.datum ? ` · ${fmtDate(u.datum)}` : ""}</small></span>
         <span class="rechts">${u.gueltig_bis ? `bis ${fmtDate(u.gueltig_bis)}` : ""}</span>`; }
     return `<span class="sym">${t.s[2]}</span><span class="txt"><b>${markiere(t.s[0], q)}</b><small>Seite öffnen</small></span>`;
   }

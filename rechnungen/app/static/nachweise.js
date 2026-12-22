@@ -54,7 +54,7 @@ $("#bewirtung-blatt").addEventListener("click", e => {
 
 // ---------- Änderungsverlauf je Ausgabe ----------
 
-Object.assign(VERLAUF_ZEICHEN, { uebernommen: "✓", papierkorb: "🗑", wieder: "↺", geloescht: "✕", beleg: "📎" });
+Object.assign(VERLAUF_ZEICHEN, { uebernommen: "✓", papierkorb: ICON_MUELL, wieder: "↺", geloescht: "✕", beleg: ICON_KLAMMER });
 
 async function zeigeAusgabeVerlauf(a) {
   let liste;

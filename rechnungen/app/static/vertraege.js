@@ -24,7 +24,7 @@ async function ladeVertraege() {
       <td class="num">${euroCent(v.gage)}</td>
       <td><span class="vt-status ${v.status}">${VT_STATUS[v.status]}</span>${v.status === "verschickt" && v.verschickt_am ? `<br><small>am ${fmtDate(v.verschickt_am)}</small>`
         : v.status === "unterschrieben" && v.unterschrieben ? `<br><small>${VT_WEG[v.unterschrieben.weg]} · ${fmtDate(v.unterschrieben.am)}${v.hat_unterschrift_datei
-          ? ` · <a href="api/vertraege/${v.id}/unterschrift">📎 ${esc(v.unterschrieben.dateiname || "Datei")}</a>` : ""}</small>` : ""}</td>
+          ? ` · <a href="api/vertraege/${v.id}/unterschrift">${ICON_KLAMMER} ${esc(v.unterschrieben.dateiname || "Datei")}</a>` : ""}</small>` : ""}</td>
       <td class="btns">${v.status === "entwurf" ? `<button type="button" class="small secondary" data-vt-act="verschickt" title="z. B. per WhatsApp oder ausgedruckt übergeben">Als verschickt vermerken</button>` : ""}
         ${v.status !== "unterschrieben" ? `<button type="button" class="small" data-vt-act="unterschrieben">✓ Unterschrieben</button>` : ""}
         <button type="button" class="small secondary" data-vt-act="oeffnen">Ansehen</button>
@@ -148,7 +148,7 @@ function felderFuellen() {
   $("#vt-gesperrt").innerHTML = v.status === "verschickt"
     ? `Verschickt am ${fmtDate(v.verschickt_am)} – der Text steht fest. <button type="button" class="small secondary" data-vt="bearbeiten">Wieder bearbeiten</button>`
     : v.status === "unterschrieben" ? `Unterschrieben am ${fmtDate(v.unterschrieben?.am)} (${{ datei: "als Datei zurückgekommen", mail: "per Mail bestätigt", vorort: "vor Ort", hier: "auf diesem Gerät" }[v.unterschrieben?.weg] || "–"})${v.hat_unterschrift_datei
-      ? ` · <a href="api/vertraege/${v.id}/unterschrift">📎 ${esc(v.unterschrieben.dateiname || "Datei")}</a>` : ""} – nur noch zum Ansehen.` : "";
+      ? ` · <a href="api/vertraege/${v.id}/unterschrift">${ICON_KLAMMER} ${esc(v.unterschrieben.dateiname || "Datei")}</a>` : ""} – nur noch zum Ansehen.` : "";
   $("#vertrag [data-vt=senden]").disabled = v.status === "unterschrieben";
 }
 
@@ -373,7 +373,7 @@ function zeigeVorlage(offen) {
         <button type="button" class="small secondary" data-v-runter="${i}" title="nach unten"${i < vl.length - 1 ? "" : " disabled"}>↓</button>
         ${a.herkunft !== "standard" ? `<button type="button" class="small secondary" data-v-weg="${i}">Abschnitt entfernen</button>` : ""}</div></details>`).join("");
   $("#vt-anlagen").innerHTML = (vtState.anlagen || []).length ? `<h3 class="vt-anlagen-titel">Anlagen zu jedem Vertrag</h3>${vtState.anlagen.map(a =>
-    `<div class="vt-anlage"><a href="api/vertragsvorlage/anlagen/${a.id}" target="_blank" rel="noopener">📎 ${esc(a.name)}</a>
+    `<div class="vt-anlage"><a href="api/vertragsvorlage/anlagen/${a.id}" target="_blank" rel="noopener">${ICON_KLAMMER} ${esc(a.name)}</a>
       <button type="button" class="icon del" data-anlage-weg="${a.id}" title="Anlage entfernen" aria-label="Anlage entfernen">✕</button></div>`).join("")}` : "";
 }
 async function vorlageSpeichern(offen) {
@@ -517,7 +517,7 @@ async function dokPapierkorb() {
     if (!box) continue;
     const offen = box.querySelector("details")?.open;
     box.classList.toggle("hidden", !liste.length);
-    box.innerHTML = liste.length ? `<details${offen ? " open" : ""}><summary><h2>🗑 Papierkorb <span class="h2-sub">${liste.length} ${art === "angebote"
+    box.innerHTML = liste.length ? `<details${offen ? " open" : ""}><summary><h2>Papierkorb <span class="h2-sub">${liste.length} ${art === "angebote"
       ? (liste.length === 1 ? "Angebot" : "Angebote") : (liste.length === 1 ? "Vertrag" : "Verträge")} – wiederherstellen oder endgültig löschen</span></h2></summary>
       <table class="list"><tbody>${liste.map(x => `<tr data-pk-id="${x.id}">
         <td><b>${esc(art === "angebote" ? `Angebot ${x.nummer}` : x.name)}</b><br><small>${esc(x.kunde.name || "– ohne Kunde –")}</small></td>

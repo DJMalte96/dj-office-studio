@@ -677,7 +677,7 @@ async function kundenNotizZeigen(k) {
     try { notiz = ((await api("kunden")).find(x => x.id === k.id) || {}).notiz; } catch (e) { notiz = ""; }
     if (state.kundeId !== k.id) return;   // inzwischen anderer Kunde
   }
-  box.textContent = notiz ? `📝 ${notiz}` : "";
+  box.textContent = notiz || "";
   box.classList.toggle("hidden", !notiz);
 }
 $("#r-erechnung").addEventListener("change", () => { state.eAuto = false; leitwegZeigen(); });
@@ -1464,6 +1464,11 @@ const ICON_QR = `<svg class="ico" viewBox="0 0 24 24" width="17" height="17" fil
 const ICON_KOPIE = `<svg class="ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 8.5V5.5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"/></svg>`;
 const OHNE_UEBERWEISUNG = /\bbar\b|bereits|beglichen|erhalten/i;
 const ICON_VERLAUF = `<svg class="ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4v4.5H8"/><path d="M12 7.5V12l3 2"/></svg>`;
+
+/* seit 1.31 (Hallmark-Feinschliff): Strich-Symbole statt Emojis 🔒 📎 🗑 */
+const ICON_SCHLOSS = `<svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>`;
+const ICON_KLAMMER = `<svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m20 11.5-7.8 7.8a5 5 0 0 1-7.1-7.1l8.3-8.3a3.3 3.3 0 0 1 4.7 4.7l-8.3 8.3a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6"/></svg>`;
+const ICON_MUELL = `<svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg>`;
 const ICON_EURO = `<svg class="ico" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 6.5A7 7 0 1 0 17.5 17.5"/><path d="M4.5 10.5h9M4.5 13.5h9"/></svg>`;
 /* Seit 1.17: offener Rest nach Teilzahlungen */
 const offenRest = r => (r.offen_betrag ?? r.gesamt);
@@ -1502,7 +1507,7 @@ const NAECHSTE_MAHNUNG = ["Zahlungserinnerung", "1. Mahnung", "2. Mahnung"];
 const MAHN_KURZ = { 1: "Erinnerung", 2: "1. Mahnung", 3: "2. Mahnung" };
 
 const schloss = r => r.festgeschrieben
-  ? ` <span class="schloss" title="${esc("Festgeschrieben – Änderungen nur per Storno" + absenderInfo(r.absender))}">🔒</span>` : "";
+  ? ` <span class="schloss" title="${esc("Festgeschrieben – Änderungen nur per Storno" + absenderInfo(r.absender))}">${ICON_SCHLOSS}</span>` : "";
 function absenderInfo(a) {
   if (!a) return "";
   const woher = { nachgetragen: " (nachträglich festgehalten – kann vom Original abweichen)",
@@ -1564,7 +1569,7 @@ function renderOffen() {
           <button type="button" class="icon senden" data-act="senden" title="Per E-Mail senden, herunterladen oder teilen" aria-label="Senden">${ICON_MAIL}</button>
           <button type="button" class="icon senden" data-act="kopie" title="Als neue Rechnung kopieren (z. B. für Stammkunden)" aria-label="Kopieren">${ICON_KOPIE}</button>
           <button type="button" class="icon senden" data-act="verlauf" title="Verlauf: erstellt, geändert, verschickt, gemahnt, bezahlt …" aria-label="Verlauf">${ICON_VERLAUF}</button>
-          ${r.festgeschrieben ? "" : `<button type="button" class="icon" data-act="lock" title="Festschreiben (z. B. nach dem Versenden) – danach nur noch Storno">🔒</button>`}
+          ${r.festgeschrieben ? "" : `<button type="button" class="icon" data-act="lock" title="Festschreiben (z. B. nach dem Versenden) – danach nur noch Storno">${ICON_SCHLOSS}</button>`}
           <button type="button" class="icon del" data-act="${r.festgeschrieben ? "storno" : "del"}"
             title="${r.festgeschrieben ? "Rechnung stornieren" : "Rechnung löschen"}">✕</button>
         </td>
@@ -1696,7 +1701,7 @@ function renderArchiv() {
     <tr data-id="${r.id}"${auswahl.has(r.id) ? ' class="markiert"' : ""}>
       <td class="auswahl-spalte"><input type="checkbox" class="auswahl"${auswahl.has(r.id) ? " checked" : ""} title="Markieren (Herunterladen / Paperless)"></td>
       <td>${esc(r.nummer)}${artChip(r)}${schloss(r)}${stornoChip(r)}${versandChip(r)}${r.paperless_am
-        ? plChip(r) : ""}${origChip(r)}${r.gesperrt ? ` <span class="lock" title="Einnahme in einem abgeschlossenen Jahr">🔒 ${(r.storno_von ? r.datum : r.bezahlt_am || "").slice(0, 4)}</span>` : ""}</td>
+        ? plChip(r) : ""}${origChip(r)}${r.gesperrt ? ` <span class="lock" title="Einnahme in einem abgeschlossenen Jahr">${ICON_SCHLOSS} ${(r.storno_von ? r.datum : r.bezahlt_am || "").slice(0, 4)}</span>` : ""}</td>
       <td>${fmtDate(r.datum)}</td>
       <td><span class="mit-avatar">${avatar(r.kunde.name)}<span><button type="button" class="kunde-link" data-akte="${esc(r.kunde.name)}" title="Kundenakte öffnen">${esc(r.kunde.name)}</button><br><small>${esc(r.kunde.ort)}</small></span></span></td>
       <td class="num">${fmtEuro(r.gesamt)}</td>
@@ -2179,7 +2184,7 @@ $("#qr-bezahlt").addEventListener("click", async () => {
 
 // ---------- Änderungsverlauf je Rechnung (seit 1.21) ----------
 
-const VERLAUF_ZEICHEN = { angelegt: "＋", geaendert: "✎", festgeschrieben: "🔒", versand: "✉", mahnung: "!", zahlung: "€",
+const VERLAUF_ZEICHEN = { angelegt: "＋", geaendert: "✎", festgeschrieben: ICON_SCHLOSS, versand: "✉", mahnung: "!", zahlung: "€",
   bezahlt: "✓", offen: "↺", paperless: "⇪", storno: "✕" };
 function verlaufZeit(z) {
   if (!z) return "Zeitpunkt unbekannt";
@@ -2294,7 +2299,7 @@ async function ladeEntwurf() {
   $("#versand-kopie").checked = e.kopie;
   $("#versand-eigene").textContent = e.absender_email;
   $("#versand-anhaenge").innerHTML = e.anhaenge.map((n, i) =>
-    `<a href="${versandPdfs()[i]}" target="_blank" rel="noopener" class="anhang">📎 ${esc(n)}</a>`).join("");
+    `<a href="${versandPdfs()[i]}" target="_blank" rel="noopener" class="anhang">${ICON_KLAMMER} ${esc(n)}</a>`).join("");
   $("#versand-frueher").textContent = e.versand.length
     ? "Bereits gesendet: " + e.versand.map(v => `${fmtDate(v.zeitpunkt.slice(0, 10))} an ${v.an}`).join(" · ") : "";
   pruefeEmailSpeichern();
@@ -2302,7 +2307,7 @@ async function ladeEntwurf() {
   $("#wa-nummer").value = e.telefon;
   $("#wa-text").value = e.wa_text;
   $("#wa-anhaenge").innerHTML = e.anhaenge.map((n, i) =>
-    `<a href="${versandPdfs()[i]}" target="_blank" rel="noopener" class="anhang">📎 ${esc(n)}</a>`).join("");
+    `<a href="${versandPdfs()[i]}" target="_blank" rel="noopener" class="anhang">${ICON_KLAMMER} ${esc(n)}</a>`).join("");
   const teilen = kannTeilen();
   $("#wa-oeffnen").classList.toggle("secondary", teilen);
   $("#wa-hinweis").textContent = teilen
@@ -2442,7 +2447,7 @@ async function oeffneNachfrage(a) {
   $("#nachfrage-an").value = e.an;
   $("#nachfrage-betreff").value = e.betreff;
   $("#nachfrage-text").value = e.text;
-  $("#nachfrage-datei").textContent = "📎 " + e.anhaenge[0];
+  $("#nachfrage-datei").textContent = e.anhaenge[0];
   $("#nachfrage-anhang").checked = true;
   $("#nachfrage-kopie").checked = e.kopie;
   $("#nachfrage").showModal();
@@ -2519,7 +2524,7 @@ const STAMM = {
     zeile: t => `${esc(t.titel)}<br><small>${esc(t.text)}</small>`,
     info: t => { const z = [["Vorbereitung", t.aufwand_vorbereitung], ["Aufbau", t.aufwand_aufbau], ["Abbau", t.aufwand_abbau]]
       .filter(([, v]) => v != null).map(([n, v]) => `${n} ${String(v).replace(".", ",")} Std.`);
-      return z.length ? `<small class="muted">⏱ ${z.join(" · ")}</small>` : ""; },
+      return z.length ? `<small class="muted">${z.join(" · ")}</small>` : ""; },
   },
   zahlungsbedingungen: {
     titel: "Zahlungsbedingungen", einzahl: "Zahlungsbedingung",
@@ -2865,22 +2870,22 @@ async function renderStart() {
   if (state.absender && !state.absender.vollstaendig) wichtig.push(["rot", "⚙ Angaben für Rechnungen fehlen", `data-start="einstellungen"`]);
   if (ueber.length) wichtig.push(["rot", `€ ${ueber.length} Rechnung${ueber.length === 1 ? "" : "en"} überfällig`, `data-start="zu-karte" data-ziel=".start-karte.rot"`]);
   for (const r of offen.filter(r => r.vorFeier !== null).slice(0, 3))
-    wichtig.push([r.vorFeier <= 3 ? "rot" : "gelb", `💶 Anzahlung ${esc(r.kunde.name.split(" ")[0])} offen – Feier ${feierWann(r.vorFeier)}`,
+    wichtig.push([r.vorFeier <= 3 ? "rot" : "gelb", `Anzahlung ${esc(r.kunde.name.split(" ")[0])} offen – Feier ${feierWann(r.vorFeier)}`,
       `data-start="zu-karte" data-ziel='.start-karte[data-rechnung="${r.id}"]'`]);
   const heuteFaellig = offen.filter(r => r.ziel && r.ziel.rest === 0).length;
   if (heuteFaellig) wichtig.push(["gelb", `€ ${heuteFaellig} heute fällig`, `data-start="zu-karte" data-ziel=".start-karte.gelb"`]);
   if (faellig.length) wichtig.push(["gelb", `↻ ${faellig.length} Abo${faellig.length === 1 ? "" : "s"} fällig`, `data-start="ausgaben"`]);
   if (belegPunkt) wichtig.push(["gelb", `⇪ ${esc(belegPunkt.text.replace(" noch nicht geprüft", " zu prüfen"))}`, `data-start="belege"`]);
-  if (ohneDatum) wichtig.push(["gelb", "📅 Bezahlt-Datum fehlt", `data-start="bezahlt-am"`]);
+  if (ohneDatum) wichtig.push(["gelb", "Bezahlt-Datum fehlt", `data-start="bezahlt-am"`]);
   const baldAb = angebote.filter(a => a.rest !== null && a.rest >= 0 && a.rest <= 3).length;
   if (baldAb) wichtig.push(["gelb", `✎ ${baldAb} Angebot${baldAb === 1 ? " läuft" : "e laufen"} bald ab`, `data-start="angebote"`]);
   const [vertraege, bar, ruhe, kundenListe, fehlend, kuend, garant, unterlagenFristen, pruefKurz, steuer, steuerStart] = await zweite;
   [ka.vertraege, ka.bar, ka.ruhe, ka.kunden] = [vertraege, bar, ruhe, kundenListe];
-  if (fehlend.anzahl) wichtig.push(["gelb", `📎 ${fehlend.anzahl} Beleg${fehlend.anzahl === 1 ? " fehlt" : "e fehlen"} noch`, `data-start="ohne-beleg" data-jahr="${esc(fehlend.jahre[0] || "")}"`]);
+  if (fehlend.anzahl) wichtig.push(["gelb", `${fehlend.anzahl} Beleg${fehlend.anzahl === 1 ? " fehlt" : "e fehlen"} noch`, `data-start="ohne-beleg" data-jahr="${esc(fehlend.jahre[0] || "")}"`]);
   for (const k of kuend.slice(0, 3)) wichtig.push(["gelb", `✂ ${esc(k.lieferant)} kündigen bis ${fmtDate(k.kuendigen_bis)}?`, `data-start="abos" title="${esc(`Verlängert sich am ${fmtDate(k.verlaengert_am)}`)}"`]);
   for (const u of unterlagenFristen.slice(0, 3))   // seit 1.20: Unterlagen mit Frist
-    wichtig.push([u.frist_stand === "abgelaufen" ? "rot" : "gelb", `📁 ${esc(u.titel)} ${u.frist_stand === "abgelaufen" ? "abgelaufen" : `bis ${fmtDate(u.gueltig_bis)}`}`, `data-start="unterlage" data-id="${u.id}"`]);
-  for (const g of garant.filter(g => g.bald).slice(0, 3)) wichtig.push(["gelb", `🛡 Garantie ${esc(g.lieferant || g.beschreibung || "Gerät")} bis ${fmtDate(g.garantie_bis)}`, `data-start="garantie" data-id="${g.id}" title="${esc(g.beschreibung || "")}"`]);
+    wichtig.push([u.frist_stand === "abgelaufen" ? "rot" : "gelb", `${esc(u.titel)} ${u.frist_stand === "abgelaufen" ? "abgelaufen" : `bis ${fmtDate(u.gueltig_bis)}`}`, `data-start="unterlage" data-id="${u.id}"`]);
+  for (const g of garant.filter(g => g.bald).slice(0, 3)) wichtig.push(["gelb", `Garantie ${esc(g.lieferant || g.beschreibung || "Gerät")} bis ${fmtDate(g.garantie_bis)}`, `data-start="garantie" data-id="${g.id}" title="${esc(g.beschreibung || "")}"`]);
   const vtOffen = ka.vertraege.filter(v => v.status === "verschickt").length;
   if (vtOffen) wichtig.push(["gelb", `✍ ${vtOffen} ${vtOffen === 1 ? "Vertrag" : "Verträge"} nicht unterschrieben zurück`, `data-start="vertraege"`]);
   const nachfassen = angebote.filter(nachfassenFaellig).length;
@@ -2894,12 +2899,12 @@ async function renderStart() {
     wichtig.push([f.tage < 0 ? "rot" : "gelb", `§ ${esc(f.titel)} ${f.tage < 0 ? "überfällig" : `bis ${fmtDate(f.datum)}`}`,
       `data-start="steuerfrist" data-schluessel="${esc(f.schluessel)}"`]);
   for (const b of steuerStart.bescheide || [])   // seit 1.27: Steuerbescheid – Einspruchsfrist, Nachzahlung
-    wichtig.push([b.tage <= 3 ? "rot" : "gelb", b.art === "einspruch" ? `📄 Bescheid ${b.jahr}: Einspruch bis ${fmtDate(b.datum)}`
-      : `💸 Nachzahlung ${euroGanz(b.betrag)} ${b.tage < 0 ? "überfällig" : `bis ${fmtDate(b.datum)}`}`,
+    wichtig.push([b.tage <= 3 ? "rot" : "gelb", b.art === "einspruch" ? `Bescheid ${b.jahr}: Einspruch bis ${fmtDate(b.datum)}`
+      : `Nachzahlung ${euroGanz(b.betrag)} ${b.tage < 0 ? "überfällig" : `bis ${fmtDate(b.datum)}`}`,
       `data-start="bescheid" data-id="${b.id}" title="${esc(b.text)}"`]);
   if (steuerStart.ruecklage)   // seit 1.27: Rücklage einmal im Monat
-    wichtig.push(["gelb", `🏦 ${euroGanz(steuerStart.ruecklage.offen)} fürs Finanzamt zurücklegen`, `data-start="ruecklage"`]);
-  if (steuerStart.jahresende) wichtig.push(["gruen", `🎯 Jahresend-Check ${jahr}`, `data-start="jahresende"`]);
+    wichtig.push(["gelb", `${euroGanz(steuerStart.ruecklage.offen)} fürs Finanzamt zurücklegen`, `data-start="ruecklage"`]);
+  if (steuerStart.jahresende) wichtig.push(["gruen", `Jahresend-Check ${jahr}`, `data-start="jahresende"`]);
   const kaChips = kaStartChips(heute);   // Vertrag → Rechnung, Stammkunden (kundenakte.js)
   const erster = Object.entries(termine).filter(([t]) => t > heute).sort(([a], [b]) => a < b ? -1 : 1)[0];
 
@@ -2922,7 +2927,7 @@ async function renderStart() {
     const inTagen = t => { const n = Math.round((new Date(t + "T12:00") - new Date(heute + "T12:00")) / 864e5); return n === 1 ? "morgen" : `in ${n} Tagen`; };
     zeit = `<section class="start-zeit"><div class="start-titel"><h3>Demnächst</h3><small>ab morgen · bis ${fmtDate(grenze)}</small></div>
       ${kommend.length ? `<div class="start-agenda">${kommend.map(x => `<div class="start-ag ${x.art}"><span class="dat"><b>${TAG_KURZ[new Date(x.t + "T12:00").getDay()]} ${fmtDate(x.t).slice(0, 6)}</b><small>${inTagen(x.t)}</small></span>
-        <span>${esc(x.lang)}</span></div>`).join("")}</div>` : `<div class="start-ruhig">🎧 In den nächsten Wochen wird nichts fällig.</div>`}</section>`;
+        <span>${esc(x.lang)}</span></div>`).join("")}</div>` : `<div class="start-ruhig">In den nächsten Wochen wird nichts fällig.</div>`}</section>`;
   }
 
   // ---------- Pinnwand: nur Spalten mit Inhalt ----------
@@ -2997,7 +3002,7 @@ async function renderStart() {
     <section class="start-status">
       <button type="button" class="start-plakette${sich.faellig ? " rot" : ""}" data-start="sichern">⇩ Sicherung ${sich.tage === null ? "noch nie" : tageText(sich.tage)} – jetzt sichern</button>
       ${anteil !== null ? `<button type="button" class="start-plakette${anteil >= 80 || erwartet > 100 ? " gelb" : ""}" data-start="finanzen"${erwartet ? ` title="Mit offenen Rechnungen und gebuchten Feiern erwartet: ${Math.round(erwartet)} %"` : ""}>Kleinunternehmer-Grenze ${Math.round(anteil)} %${erwartet ? ` <span class="erwartet">→ ~${Math.round(erwartet)} %</span>` : ""} <span class="mini"><i style="width:${anteil}%"></i></span></button>` : ""}
-      ${abschluss.hinweis ? `<span class="start-plakette"><button type="button" class="link" data-start="abschluss" data-jahr="${Number(abschluss.hinweis)}">🔒 ${Number(abschluss.hinweis)} abschließen</button>
+      ${abschluss.hinweis ? `<span class="start-plakette"><button type="button" class="link" data-start="abschluss" data-jahr="${Number(abschluss.hinweis)}">${ICON_SCHLOSS} ${Number(abschluss.hinweis)} abschließen</button>
         <button type="button" class="link aus" data-start="abschluss-aus" data-jahr="${Number(abschluss.hinweis)}" title="Hinweis ausblenden" aria-label="Hinweis ausblenden">✕</button></span>` : ""}
     </section>`;
 }

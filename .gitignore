@@ -24,3 +24,4 @@ beispielmails/
 
 # Tutorial-Sprecher: Stimme und gesprochene Sätze (docs/video/tutorial.py)
 docs/video/.stimme/
+.hallmark/
